@@ -1,4 +1,4 @@
-"""uf status [<change>] [--json], uf task <change> <task> start|pass|fail [--message]."""
+"""uf next [<change>], uf status [<change>] [--json], uf task <change> <task> start|pass|fail [--message]."""
 
 import argparse
 import json
@@ -6,17 +6,34 @@ import sys
 from pathlib import Path
 
 from ultra_flow import journal, project, state
+from ultra_flow.next import render
 
 
-def _state(args: argparse.Namespace) -> Path | None:
+def _project(args: argparse.Namespace) -> project.Project | None:
     p = project.find(Path(args.project))
     if p is None:
         print(f"uf: no uf project at {args.project}", file=sys.stderr)
-    return p.state if p else None
+    return p
+
+
+def add_change(p: argparse.ArgumentParser) -> None:
+    p.add_argument("change", nargs="?")
+
+
+def next_step(args: argparse.Namespace) -> int:
+    p = _project(args)
+    if p is None:
+        return 2
+    try:
+        print(render(p, args.change))
+    except (OSError, ValueError) as exc:
+        print(f"uf: {exc}", file=sys.stderr)
+        return 1
+    return 0
 
 
 def add_status(p: argparse.ArgumentParser) -> None:
-    p.add_argument("change", nargs="?")
+    add_change(p)
     p.add_argument("--json", action="store_true")
 
 
@@ -27,9 +44,10 @@ def _line(s: dict) -> str:
 
 
 def status(args: argparse.Namespace) -> int:
-    s = _state(args)
-    if s is None:
+    p = _project(args)
+    if p is None:
         return 2
+    s = p.state
     try:
         rows = [journal.status(s, c) for c in ([args.change] if args.change else journal.open_changes(s))]
     except (OSError, ValueError) as exc:
@@ -47,19 +65,20 @@ def add_task(p: argparse.ArgumentParser) -> None:
 
 
 def task(args: argparse.Namespace) -> int:
-    s = _state(args)
-    if s is None:
+    p = _project(args)
+    if p is None:
         return 2
+    s = p.state
     try:
         ids = [t["id"] for t in state.read_json(s / "changes" / args.change / "contract.json")["tasks"]]
+        if args.task not in ids:
+            raise state.StateError(f"{args.change} has no task {args.task!r} (tasks: {', '.join(ids)})")
+        if args.result == "start":
+            journal.append(s, args.change, "task_start", task=args.task)
+        else:
+            journal.append(s, args.change, "task_result", task=args.task, result=args.result, message=args.message)
+        print(render(p, args.change))
     except (OSError, ValueError, KeyError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1
-    if args.task not in ids:
-        print(f"uf: {args.change} has no task {args.task!r} (tasks: {', '.join(ids)})", file=sys.stderr)
-        return 1
-    if args.result == "start":
-        journal.append(s, args.change, "task_start", task=args.task)
-    else:
-        journal.append(s, args.change, "task_result", task=args.task, result=args.result, message=args.message)
     return 0
