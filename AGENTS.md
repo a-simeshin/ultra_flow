@@ -40,3 +40,31 @@ CI (`.github/workflows/ci.yml`) runs both. A change is done when CI is green.
 - This repo carries no product hooks in `.claude/`: the dev session must not be
   gated by the product under construction. Test the product through
   `bench/live.py` and the adapters, never by installing it here.
+
+## Autonomous development through GitHub
+
+The backlog lives in GitHub issues: one milestone per epic in execution order
+(`01 E8` ... `12 E7`), one tracking issue per epic (label `epic`), and task
+issues titled `E8-01: ...` with labels `epic:<id>`, `size:<S|M>`,
+`executor:<claude|codex>` and `blocked` while dependencies are open. The
+`**Depends on:**` line of each task is the dependency graph.
+
+The loop, one task at a time:
+
+1. `python3 dev/next_issue.py --sync` picks the next ready task.
+2. Label it `status:in-progress`; branch `<key>-<slug>` from `main`
+   (for example `e8-01-package-layout`).
+3. Implement exactly the issue scope. `executor:claude` tasks are done by
+   Claude Code itself; `executor:codex` tasks are delegated to Codex with the
+   issue body as the brief, and checked by artifact (diff, tests,
+   `git status --porcelain` empty).
+4. Open a PR with `Closes #<n>` and the acceptance checklist ticked with
+   evidence (commands and their results).
+5. Wait for CI. Red means fix, not report. Merge when green.
+6. Tick the task in its epic tracking issue; close the epic when every task
+   is closed. Run `dev/next_issue.py --sync` again.
+
+If a task turns out wrong or too big, edit or split the issue (keeping its key
+prefix) before writing code, and say why in a comment. Decisions not covered
+by `docs/backlog.md` are taken with the most reversible default and recorded
+in the PR description.
