@@ -88,7 +88,35 @@ def next_check(req: dict) -> dict:
     return {"verdict": "fail", "reason": "uf: the state moved this turn; end your answer with this block:\n\n" + req.get("next", "")}
 
 
-BUILTINS = {"next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
+BOOTSTRAP_LIMIT = 2400  # characters: about 600 tokens at 4 characters per token
+APPROVAL = ("Approval: nothing outside openspec/changes/ is written before the human approves the change, "
+            "by typing `approve <code>` from its Next block or running the approve command; uf records it.")
+
+
+def bootstrap(req: dict) -> dict:
+    """The session bootstrap: project, open changes and states, how approval works, the session.bootstrap slot."""
+    from pathlib import Path
+
+    from ultra_flow import journal, project, slot_cli
+    from ultra_flow.next import render
+
+    p = project.find(Path(req["project"]))
+    if p is None:
+        return {"verdict": "pass"}
+    states = [journal.status(p.state, c) for c in journal.open_changes(p.state)]
+    lines = [f"ultra_flow is active in {p.root} (session {(req.get('event') or {}).get('session_id') or 'unknown'}).",
+             "Open changes: " + (", ".join(f"{s['change']} ({s['state']})" for s in states) or "none") + ".",
+             APPROVAL, "Run `uf next` for the next step at any time."]
+    lines += [render(p, s["change"]) for s in states if s["state"] == "building"]
+    lines += [t for t in [slot_cli.text("session.bootstrap", p)] if t]
+    text = "\n".join(lines)
+    if len(text) > BOOTSTRAP_LIMIT:
+        return {"verdict": "fail", "context": text[:BOOTSTRAP_LIMIT],
+                "reason": f"uf: the session bootstrap has {len(text)} characters, over {BOOTSTRAP_LIMIT}; shorten the session.bootstrap slot"}
+    return {"verdict": "pass", "context": text}
+
+
+BUILTINS = {"bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
 
 
 def main(module_id: str) -> int:

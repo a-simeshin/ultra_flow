@@ -1,0 +1,8 @@
+id = "bootstrap"
+description = "Tell the agent once per session, and again after compaction, how this uf project works"
+events = ["session_start", "prompt"]
+command = ["uf", "module", "run", "bootstrap"]
+fail = "open"
+default_mode = "block"
+core = true
+fixtures = ["fixtures/fail", "fixtures/pass"]

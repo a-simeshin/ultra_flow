@@ -5,7 +5,7 @@ from test_park_cancel import git
 from test_status import uf
 
 from ultra_flow.hooks.event import Event
-from ultra_flow.hooks.gates import marker_context
+from ultra_flow.hooks.gates import bootstrap
 
 repo = test_status.repo
 
@@ -52,6 +52,6 @@ def test_resume_preserves_edits(repo):
     assert git(repo, "diff", "--stat", "HEAD", "--", "a", "b").strip() in block
     assert "git restore --source=HEAD --staged --worktree -- a b`" in block
     assert " c |" not in block
-    event = Event("session_start", "claude-code", cwd=str(repo))
-    assert block.strip() in marker_context(event).context
+    event = Event("session_start", "claude-code", cwd=str(repo), session_id="s-stuck", source="compact")
+    assert block.strip() in bootstrap(event).context
     assert git(repo, "status", "--porcelain") == before
