@@ -8,6 +8,8 @@ from pathlib import Path
 from ultra_flow import __version__, runtimes
 from ultra_flow.hooks import dialects
 
+PLUGIN = "ultra_flow"
+PREFIX = {"plugin": f"{PLUGIN}:", "flat": "uf-"}
 FLOW = Path(__file__).resolve().parents[3] / "flow"
 SLOT_NAME = re.compile(r"[A-Za-z0-9._-]+")
 SLOT = re.compile(r"{{SLOT:(" + SLOT_NAME.pattern + r")}}")
@@ -24,8 +26,8 @@ def matcher(runtime: dict, tools: list[str]) -> str:
 def fill(text: str, runtime: dict, slots: dict[str, str] | None = None) -> str:
     text = text.replace("{{TOOL:read}}", matcher(runtime, ["read"]))
     style = runtime["command_style"]
-    for name in ("approve",):
-        text = text.replace(f"{{{{CMD:{name}}}}}", style.replace("x", f"ultra_flow:{name}") if style == "/x" else style.replace("x", name))
+    prefix = PREFIX[runtime["namespace"]]
+    text = re.sub(r"{{CMD:([\w.-]+)}}", lambda m: style.replace("x", prefix + m[1]), text)
 
     def instruction(match: re.Match) -> str:
         name = match[1]
@@ -40,6 +42,20 @@ def dump(data: dict) -> str:
     return json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+def prompts(runtime: dict, flow: dict, kind: str) -> dict[str, str]:
+    """Plugin loaders qualify local names with the manifest name at discovery."""
+    prefix = PREFIX["flat"] if runtime["namespace"] == "flat" else ""
+    out = {}
+    for name, text in flow[kind].items():
+        path = f"{kind}/{prefix}{name}" + ("/SKILL.md" if kind == "skills" else "")
+        if prefix and text.startswith("---\n"):
+            header, sep, body = text[4:].partition("\n---")
+            header = re.sub(r"""^(name:[ \t]*["']?)""", rf"\g<1>{prefix}", header, count=1, flags=re.MULTILINE)
+            text = "---\n" + header + sep + body
+        out[path] = fill(text, runtime, flow["slots"])
+    return out
+
+
 def claude_code(runtime: dict, flow: dict) -> dict[str, str]:
     hooks: dict[str, list] = {}
     for h in flow["hooks"]:
@@ -49,12 +65,11 @@ def claude_code(runtime: dict, flow: dict) -> dict[str, str]:
         if h["fail_closed"]:
             cmd["onFailure"] = "block"
         hooks.setdefault(native_event(runtime, h["kind"]), []).append({"matcher": matcher(runtime, h.get("tools", [])), "hooks": [cmd]})
-    out = {
-        ".claude-plugin/plugin.json": dump({"name": "ultra_flow", "version": __version__, "description": "ultra_flow gates for Claude Code"}),
+    return {
+        ".claude-plugin/plugin.json": dump({"name": PLUGIN, "version": __version__, "description": "ultra_flow gates for Claude Code"}),
+        **prompts(runtime, flow, "commands"),
         "hooks/hooks.json": dump({"hooks": hooks}),
     }
-    out |= {f"commands/{name}": fill(text, runtime, flow["slots"]) for name, text in flow["commands"].items()}
-    return out
 
 
 def gigacode(runtime: dict, flow: dict) -> dict[str, str]:
@@ -78,6 +93,9 @@ def load_flow(root: Path = FLOW) -> dict:
             p.stem if directory == "slots" else p.name: p.read_text(encoding="utf-8")
             for p in sorted((root / directory).glob("*.md"))
         }
+    flow["skills"] = {
+        p.parent.name: p.read_text(encoding="utf-8") for p in sorted((root / "skills").glob("*/SKILL.md"))
+    }
     return flow
 
 
@@ -87,7 +105,8 @@ def render_all(root: Path = FLOW) -> dict[str, dict[str, str]]:
     for rid, fmt in FORMATTERS.items():
         runtime = runtimes.load(rid)
         rendered[rid] = fmt(runtime, flow)
-        rendered[rid] |= {f"agents/{name}": fill(text, runtime, flow["slots"]) for name, text in flow["agents"].items()}
+        rendered[rid].update(prompts(runtime, flow, "agents"))
+        rendered[rid].update(prompts(runtime, flow, "skills"))
     return rendered
 
 
