@@ -301,6 +301,8 @@ The ultra_flow prompts are written in English and receive the language through t
 | Class and decomposition rules | Recommendations live in a preinstalled OKF bundle, teams override them with their own OKF pages and hard floors in `.ultra_flow/classes.toml`. B1 (200 production lines per change) stays a separate gate that class rules cannot raise. S runs without subagents, M may use them, L and above decompose into M |
 | Knowledge priority | Project, then user global, then Context7, then internal and corporate systems (Obsidian, Confluence, Notion, wikis), then the uf bundle. Applied per topic with provenance in every injection; API facts come from Context7 at the project's versions; corporate pages marked `enforce: true` cannot be overridden by user pages |
 | Stacks | The top 25 stacks plus dbt and PySpark as data add-ons, built as language packs with framework packs on top, in three waves. Packs hold conventions, APIs come from Context7. Anything uncovered is a project stack with the same `stack.toml` contract, `extends` and `uf pack export` |
+| Single entry point | One skill, `ultra_flow:uf`, lets the agent manage all settings and stages of uf through validated `uf` commands; relaxations still need approval by phrase |
+| Network features | Context7, the update check and telemetry are switched separately, each asked about at setup; `UF_OFFLINE=1` turns all off; the offline kit and adapters inside the wheel make uf work without internet |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -371,6 +373,23 @@ Owner decision, 2026-12-31: in an ultra_flow project, a missing or wrong `uf` bl
 2. **Hooks call a small shim, not `uf` directly.** When `uf` is missing or outside the pinned range, the shim denies writes to product files and gives the reason and the exact command, for example `uv tool install "ultra-flow>=1.4,<2"`, as the Next block.
 3. **Fail-closed only in ultra_flow projects.** In a project without `.ultra_flow/` the shim always passes, so a person without uf is never affected.
 4. **The engineer's override.** `ULTRA_FLOW=off` in the session environment passes everything. The change report and the PR show it as weakened guarantees; using it is the engineer's responsibility.
+
+### Proxies, mirrors and machines without internet
+
+1. **uf has no network settings of its own; uv does the work.** Internal mirrors (Nexus, Artifactory) through `UV_DEFAULT_INDEX`, proxies through `HTTPS_PROXY`, a corporate CA through `UV_SYSTEM_CERTS=true` or `SSL_CERT_FILE`. `uf doctor` checks that the index is reachable and names the variable to set when TLS fails.
+2. **An offline kit with every release.** Each release attaches, per operating system, the uf wheel, the tree-sitter grammar and stack pack wheels, the uv binary and a one-line install command (`uv tool install ultra-flow --no-index --find-links ./wheels`), so an air-gapped machine installs without network.
+3. **Runtime adapters ship inside the wheel.** `uf install <runtime>` unpacks the adapter from the installed package, so neither network nor a marketplace is needed; the marketplace stays the convenient path with internet.
+4. **Each network feature is switched separately** (owner decision, 2026-12-31): Context7, the update check and telemetry are three independent settings, each asked about at setup with a one-line explanation of what it sends and where. `UF_OFFLINE=1` (or uv's `UV_OFFLINE`) turns all three off at once. Each call fails open with a visible line in the report.
+
+### One entry point: the uf skill
+
+Owner decision, 2026-12-31: the agent manages everything about uf through one skill, so the user only says what they want in chat.
+
+- **One skill, `ultra_flow:uf`,** maps any request about uf to `uf` commands: setup, profiles, stacks, packs, modules and their modes, principles, knowledge providers, network features, the tracker, coexistence mode, updates, `uf doctor`, `uf next`, and the stages of a change (groom, review, approve request, build, verify, done). Lifecycle skills such as `/ultra_flow:groom` remain as shortcuts into the same skill.
+- **Only through the CLI.** The skill never edits `.ultra_flow/` or runtime settings by hand; every change goes through a `uf` command that validates it, so a wrong value fails with a message instead of a broken file.
+- **The human stays in charge of relaxations.** Turning a module down, lowering a class floor, disabling a principle or a network feature is proposed by the skill and applied only after approval by phrase, exactly as in setup; tightening is applied directly.
+- **Self-describing.** `uf config list`, `uf modules`, `uf status` give the skill the current state with the source of each value, so it can explain any setting before changing it.
+- **Every answer ends with the Next block.**
 
 ## Enabling and customizing features
 
