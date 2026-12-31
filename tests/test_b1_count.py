@@ -121,9 +121,10 @@ def test_size(repo):
     assert text.startswith("S: 3 files; modules: .\nB1: 2 production lines (limit 1)\n")
     assert "  binary: asset file.bin\n" in text
     assert "  excluded: .ultra_flow/changes/demo/contract.json (change)" in text
+    assert ".ultra_flow/principles.toml (uf state)" in text
     data = json.loads(size("--base", "HEAD", "--json"))
     assert data["class"] == "S"
-    assert data["b1"] == {"counted": {"src/export.py": 1}, "excluded": {}, "binary": [], "total": 1, "limit": 1}
+    assert data["b1"] == {"counted": {"src/export.py": 1}, "excluded": {".ultra_flow/principles.toml": "uf state"}, "binary": [], "total": 1, "limit": 1}
 
 
 def test_before_first_commit(repo):
@@ -132,3 +133,12 @@ def test_before_first_commit(repo):
     git(repo, "add", "app.py")
     output = subprocess.check_output(["uf", "-C", str(repo), "size", "demo", "--json"])
     assert json.loads(output)["b1"]["counted"] == {"app.py": 1}
+
+
+def test_untracked_files_count_in_the_working_tree(repo):
+    base = commit(repo)
+    write(repo, "new.py", "# note\nx = 1\ny = 2\n")
+    (repo / "blob.bin").write_bytes(b"\0\1\2")
+    write(repo, "tests/test_new.py", "assert True\n")
+    report = count(repo, base, None, {})
+    assert report.counted == {"new.py": 2} and report.binary == ["blob.bin"] and "tests/test_new.py" in report.excluded

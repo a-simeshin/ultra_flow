@@ -36,6 +36,8 @@ def _exclude(path, product, globs):
         return "lockfile"
     if path.startswith(("openspec/", ".ultra_flow/changes/")):
         return "change"
+    if path.startswith(".ultra_flow/"):  # uf's own state (config, principles) is not production code
+        return "uf state"
     if product == "software" and (path.endswith(".md") or path.startswith("docs/")):
         return "documentation"
     if any(fnmatchcase(path, g) for g in globs):
@@ -76,6 +78,11 @@ def count(repo, base, head, principles) -> Report:
     product = config.product(p.state if p else None)
     globs = principles.get("b1", {}).get("exclude", [])
     added = added_lines(repo, base, head)
+    untracked = set()
+    if head is None:  # the working tree: a new file not yet staged is part of the change too
+        out = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=repo)
+        untracked = {os.fsdecode(f) for f in out.split(b"\0") if f} - set(added)
+        added |= {f: None for f in untracked}
     generated = _generated(repo, head, added)
     report = Report({}, {}, list(_binary(repo, base, head)))
     for path, numbers in added.items():
@@ -88,6 +95,9 @@ def count(repo, base, head, principles) -> Report:
             data = os.fsencode(os.readlink(file)) if file.is_symlink() else file.read_bytes()
         else:
             data = subprocess.check_output(["git", "show", "--end-of-options", f"{head}:{path}", "--"], cwd=repo)
+        if path in untracked and b"\0" in data:
+            report.binary.append(path)
+            continue
         text = data.decode("utf-8", errors="replace")
         if any(GENERATED.search(line) for line in text.split("\n", 5)[:5]):
             report.excluded[path] = "generated"
@@ -95,5 +105,5 @@ def count(repo, base, head, principles) -> Report:
         lines = code_lines(path, text)
         if file.suffix in HASH_COMMENTS:
             lines.difference_update(i for i, line in enumerate(text.split("\n"), 1) if line.lstrip().startswith("#"))
-        report.counted[path] = len(lines.intersection(numbers))
+        report.counted[path] = len(lines if numbers is None else lines.intersection(numbers))
     return report
