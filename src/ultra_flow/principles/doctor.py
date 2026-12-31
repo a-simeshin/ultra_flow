@@ -2,6 +2,8 @@
 
 import gettext
 import json
+import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from ultra_flow import approval_cli, config, state
@@ -79,7 +81,64 @@ def branch(project, t):
     return "ok", detail, ""
 
 
-CHECKS = {"A1": commands, "A3": tooling, "A4": branch}
+def _archunit(root: Path) -> bool:
+    pom = root / "pom.xml"
+    if pom.is_file():
+        try:
+            dependencies = ET.parse(pom).findall(".//{*}dependencies/{*}dependency")
+        except ET.ParseError:
+            dependencies = []
+        for dep in dependencies:
+            artifact = dep.findtext("{*}artifactId", "").strip()
+            if dep.findtext("{*}scope", "").strip() == "test" and (artifact == "archunit" or artifact.startswith("archunit-")):
+                return True
+    for name in ("build.gradle", "build.gradle.kts"):
+        path = root / name
+        if path.is_file():
+            gradle = re.sub(r"/\*.*?\*/|//[^\n]*", "", path.read_text(encoding="utf-8"), flags=re.DOTALL)
+            if re.search(r"""\btest(?:Implementation|Compile|CompileOnly|RuntimeOnly)\s*\(?\s*['"]com\.tngtech\.archunit:archunit\b""", gradle):
+                return True
+    return False
+
+
+def _boundaries(root: Path) -> bool:
+    package = root / "package.json"
+    if package.is_file():
+        try:
+            data = json.loads(package.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            data = {}
+        eslint = data.get("eslintConfig") if isinstance(data, dict) else None
+        plugins = eslint.get("plugins") if isinstance(eslint, dict) else None
+        if isinstance(plugins, list) and ("boundaries" in plugins or "eslint-plugin-boundaries" in plugins):
+            return True
+    for path in (*root.glob(".eslintrc*"), *root.glob("eslint.config.*")):
+        if path.is_file():
+            text = re.sub(r"/\*.*?\*/|//[^\n]*|#[^\n]*", "", path.read_text(encoding="utf-8"), flags=re.DOTALL)
+            if re.search(r"""['"]eslint-plugin-boundaries['"]|plugins['"]?\s*:\s*\[[^]]*['"]boundaries['"]""", text):
+                return True
+            if re.search(r"^\s*-\s*(?:eslint-plugin-)?boundaries\s*$", text, re.MULTILINE):
+                return True
+    return False
+
+
+def architecture(project, t):
+    root = project.root
+    tools = []
+    if (root / ".importlinter").is_file() or isinstance(config._read(root / "pyproject.toml").get("tool", {}).get("importlinter"), dict):
+        tools.append("import-linter")
+    if _archunit(root):
+        tools.append("ArchUnit")
+    if any(p.is_file() for p in root.glob(".dependency-cruiser.*")):
+        tools.append("dependency-cruiser")
+    if _boundaries(root):
+        tools.append("eslint-plugin-boundaries")
+    if tools:
+        return "ok", ", ".join(tools), ""
+    return "warn", t("No architecture linter detected"), t("Configure import-linter, ArchUnit, dependency-cruiser or eslint-plugin-boundaries")
+
+
+CHECKS = {"A1": commands, "A3": tooling, "A4": branch, "T11": architecture}
 
 
 def readiness(root: Path, as_json: bool) -> int:
