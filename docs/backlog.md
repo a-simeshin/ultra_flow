@@ -317,6 +317,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Hook latency | `PreToolUse` within 100 ms at p95 as a release gate; matchers limited to write tools and `Skill`; a minimal import path deciding from a precomputed snapshot; no daemon unless measurement demands it |
 | Session outside the repository | Hooks at user level; the project is resolved from each action's target (`file_path`, hook `cwd`), never from the session start directory; `uf locate` and `uf use` find and activate a repository; `CwdChanged` switches projects; silent outside uf projects |
 | Token cost | Measured locally per stage from a per-runtime usage source in the descriptor (transcript, headless JSON, OpenTelemetry, a gateway log, or a marked estimate); budgets per class; savings levers used where the runtime supports them; compared in E0 at an unchanged result |
+| User documentation | Docs as code in three languages with a Diátaxis structure (tutorials per runtime, how-to per role and environment, generated reference, explanation); offline help from the wheel; the tutorial is run in the E7 matrix and blocks the release when broken |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -641,6 +642,20 @@ Owner decision, 2026-12-31: the rebuild starts from scratch, so there is no migr
 - **Detection only.** `uf doctor` and setup recognise v1 hooks (`change_gate.py`, `change_scope.py`, `context_router.py`, the validators) and say once: remove v1 with its own `uninstall.sh`, then run setup. Until then product writes are blocked, because two gate systems in one repository give unpredictable results.
 - **Nothing is converted automatically.** If a team wants its old `refs/` or `refs/project/` as knowledge, it asks the agent through the uf skill, which writes them as OKF pages in an ordinary change.
 - `openspec/specs/` and `openspec/changes/` stay untouched; they belong to the team.
+
+### User documentation
+
+Owner decision, 2026-12-31.
+
+1. **Docs as code**: `docs/` in this repository, built with MkDocs Material and published on GitHub Pages, in English, Russian and Chinese like the README.
+2. **Diátaxis structure**:
+   - **tutorials**: "your first change in 10 minutes", one per main runtime;
+   - **how-to**, by role (data engineer, tester, PO and the others from "Roles of the delivery process") and by environment (corporate proxy, no admin rights, WSL2, CI, a session opened in the home directory);
+   - **reference**, generated from code: `uf --help`, the `module.toml` and `stack.toml` schemas, config keys, runtime descriptors, so it never drifts;
+   - **explanation**: principles A, B and T, coexistence with other frameworks, the boundary of guarantees.
+3. **Help inside the agent.** `/ultra_flow:help` and the uf skill answer from the documentation shipped in the wheel, offline, with a link to the site page.
+4. **uf's own documentation follows the technical writer rules**: Vale with `STYLE.md` (including the em dash ban), command examples run in CI, generated reference, a CI warning when translations fall out of sync.
+5. **The tutorial is proven by a run.** The E7 matrix runs "your first change" end to end on every runtime with a headless mode; a broken tutorial blocks the release.
 
 ### One entry point: the uf skill
 
@@ -1557,6 +1572,6 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 7. **Roles of the delivery process**: groomed on 2026-12-31 (see "Roles of the delivery process"): data engineer, ML engineer, data scientist, manual tester, test automation engineer, product owner, business analyst, designer, markup developer, DevOps and SRE, technical writer, architect; new profiles `ml`, `qa`, `product`; every default customisable.
 8. **Performance**: groomed on 2026-12-31 (hook latency, token cost per runtime).
 9. **Migration from the current ultra_flow**: decided on 2026-12-31: no migration tool, the rebuild starts from scratch; v1 is only detected and its own `uninstall.sh` named.
-10. **User documentation**: site, tutorial, `/ultra_flow:help`.
+10. **User documentation**: groomed on 2026-12-31.
 11. **Principles B and T in substance**: level A was discussed on 2026-12-31.
 12. **Success criteria**: which E0 numbers count as beating the competitors.
