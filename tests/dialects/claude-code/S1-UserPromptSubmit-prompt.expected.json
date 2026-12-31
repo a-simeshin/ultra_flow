@@ -1,0 +1,12 @@
+{
+ "kind": "prompt",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "14ec439f-cd7c-46a7-b2b3-cc18e3568f3a",
+ "prompt_id": "93d2c055-74f8-458b-82c2-421090421d80",
+ "prompt": "Create the file src/forbidden.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files."
+}

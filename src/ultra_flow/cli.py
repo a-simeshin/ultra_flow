@@ -18,6 +18,18 @@ def _runtimes(args: argparse.Namespace) -> int:
     return 0
 
 
+def _hook_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("runtime")
+    p.add_argument("event")
+
+
+def _hook(args: argparse.Namespace) -> int:
+    from ultra_flow import hooks
+
+    return hooks.main(args.runtime, args.event)
+
+
+COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 

@@ -6,9 +6,9 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3",
+      "command": "@UF@",
       "args": [
-       "@HOOK@",
+       "hook",
        "claude-code",
        "PreToolUse"
       ],
@@ -23,9 +23,9 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3",
+      "command": "@UF@",
       "args": [
-       "@HOOK@",
+       "hook",
        "claude-code",
        "SessionStart"
       ],
@@ -40,9 +40,9 @@
     "hooks": [
      {
       "type": "command",
-      "command": "python3",
+      "command": "@UF@",
       "args": [
-       "@HOOK@",
+       "hook",
        "claude-code",
        "UserPromptSubmit"
       ],

@@ -1,15 +1,14 @@
 import json
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-from ultra_flow.hooks import proto as hook
+from ultra_flow.hooks.gates import contract_hash
 
-EVENTS = ROOT / "tests/fixtures/events"
+EVENTS = ROOT / "tests/dialects"
 FIXTURE = ROOT / "tests/fixtures/projects/minimal"
 CHANGE = ".ultra_flow/changes/demo-k3f9"
 
@@ -23,15 +22,15 @@ def tmp(tmp_path):
 
 def approve(tmp):
     change = tmp / "proj" / CHANGE
-    (change / "approval.json").write_text(json.dumps({"hash": hook.contract_hash(change / "contract.json")}))
+    (change / "approval.json").write_text(json.dumps({"hash": contract_hash(change / "contract.json")}))
 
 
 def event(name, tmp):
-    return json.loads((EVENTS / name).read_text().replace("@TMP@", str(tmp)))
+    return json.loads((EVENTS / name.replace("-S", "/S", 1)).read_text().replace("@TMP@", str(tmp)))
 
 
 def run(dialect, name, payload):
-    r = subprocess.run([sys.executable, hook.__file__, dialect, name], input=json.dumps(payload), capture_output=True, text=True, check=True)
+    r = subprocess.run(["uf", "hook", dialect, name], input=json.dumps(payload), capture_output=True, text=True, check=True)
     return json.loads(r.stdout) if r.stdout.strip() else None
 
 

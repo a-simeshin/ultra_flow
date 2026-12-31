@@ -1,0 +1,14 @@
+{
+ "kind": "pre_tool",
+ "runtime": "gigacode",
+ "tool": "read",
+ "input": {
+  "file_path": "@TMP@/proj/.ultra_flow/changes/demo-k3f9/contract.json"
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/home",
+ "session_id": "8391441d-523a-43d0-8f23-fb69aa28a190",
+ "prompt_id": "8391441d-523a-43d0-8f23-fb69aa28a190########0",
+ "prompt": null
+}

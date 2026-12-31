@@ -1,0 +1,42 @@
+"""Claude Code hook JSON. GigaCode reuses it: its format is Claude Code compatible."""
+
+from ultra_flow import runtimes
+from ultra_flow.hooks.event import Event, Verdict
+
+KINDS = {
+    "SessionStart": "session_start", "UserPromptSubmit": "prompt", "PreToolUse": "pre_tool", "PostToolUse": "post_tool",
+    "Stop": "stop", "SubagentStop": "stop", "CwdChanged": "cwd_changed", "UserPromptExpansion": "prompt_expansion",
+}
+RUNTIME = "claude-code"
+
+
+def agent(payload: dict) -> str:
+    return "sub" if payload.get("agent_id") else "main"
+
+
+def parse(name: str, payload: dict, runtime: str = RUNTIME, agent_of=agent) -> Event:
+    tool_map = runtimes.load(runtime)["tool_map"]
+    native = payload.get("tool_name")
+    return Event(
+        kind=KINDS[name],
+        runtime=runtime,
+        tool=tool_map.get(native) if native else None,
+        input=payload.get("tool_input") or {},
+        agent=agent_of(payload),
+        source=payload.get("source"),
+        cwd=payload.get("cwd") or ".",
+        session_id=payload.get("session_id"),
+        prompt_id=payload.get("prompt_id"),
+        prompt=payload.get("prompt"),
+        raw=payload,
+    )
+
+
+def render(name: str, verdicts: list[Verdict]) -> dict | None:
+    denies = [v.reason for v in verdicts if v.decision == "deny"]
+    if denies and name == "PreToolUse":
+        return {"hookSpecificOutput": {"hookEventName": name, "permissionDecision": "deny", "permissionDecisionReason": "\n".join(denies)}}
+    context = "\n".join(v.context for v in verdicts if v.decision == "context" and v.context)
+    if context and name in ("SessionStart", "UserPromptSubmit", "PostToolUse"):
+        return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": context}}
+    return None
