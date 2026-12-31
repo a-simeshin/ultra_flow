@@ -312,6 +312,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Supply chain | `.ultra_flow/uf.lock` pins uf and packs by hash; releases carry PEP 740 attestations checked by `uf doctor --verify`; third-party packs only through a change; executable pack code falls under `uf trust`; SBOM per release |
 | Failures | A failing or timed-out hook blocks product writes only and says why, with an error id and log; `ULTRA_FLOW=off` is recorded and surfaced by `uf ci` in the PR; atomic state writes; `uf bug` drafts an issue the user may send |
 | Stuck and cancelled changes | Explicit change states; resume from the last commit in the next session; uncommitted work never discarded without the user; stuck detection hands the choice to the human; `uf park`, `uf cancel`, `uf revert` through a PR |
+| Approval in a team | The engineer approves the plan, the team approves the merge; a second plan reviewer can be required by class or path through a plan-only PR; team rules change only through a change guarded by CODEOWNERS; `uf ci` checks against the project config |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -569,6 +570,16 @@ Owner decision, 2026-12-31.
 5. **`uf park` and `uf resume`.** A parked change keeps its branches and frees its worktrees, for when another change is urgent.
 6. **`uf cancel` with a reason.** The change moves to `changes/archive/` marked cancelled; clean worktrees are removed; only merged branches are deleted (`git branch -d`); unmerged ones are listed and deleted only after the user's explicit yes.
 7. **Reverting a merged change: `uf revert <change>`** creates a new change with `git revert` of its commits, through a PR. Child changes of a decomposition are reverted in reverse `Depends` order.
+
+### Who approves and who may relax rules
+
+Owner decision, 2026-12-31.
+
+1. **Two levels of approval.** Plan approval in uf is given by the engineer working with the agent: it allows the agent to build. Merge approval stays the team's ordinary PR review under CODEOWNERS; uf does not replace it.
+2. **A team may require a second person on the plan**, for example for classes L and above or for listed paths: `approval.second_reviewer = { classes = ["L", "XL"], paths = ["payments/**"] }`. The plan (`changes/<name>/`) then goes out as a draft "plan only" PR, a teammate approves it, and uf reads that approval through the GitHub or GitLab API before allowing the build. The Next block tells the author whom they wait for, with the PR link.
+3. **CODEOWNERS protects the team's rules.** Lowering a class floor or disabling a principle or module in `.ultra_flow/config.toml` is possible only through a change; setup proposes a CODEOWNERS line for `.ultra_flow/`, so the process owner approves such edits.
+4. **Personal relaxations never bypass the team gate.** They may live in `~/.config/ultra_flow/` but act only locally; `uf ci` in the PR always checks against the project config.
+5. **`uf ci` checks the approval itself**: the hash in `approval.json` matches the plan, the approver matches a commit author or PR reviewer, and a second reviewer is present where required.
 
 ### One entry point: the uf skill
 
@@ -1334,7 +1345,7 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 3. **Telemetry**: decided on 2026-12-31: off by default, always; opt-in by the user; deferred.
 4. **Trust and security**: groomed on 2026-12-31 (repository trust, pinning and signing).
 5. **Failure and recovery**: groomed on 2026-12-31 (failing uf or hooks; stuck, interrupted, cancelled and reverted changes).
-6. **Team work**: several developers and parallel changes, approval by someone other than the author, CODEOWNERS, who may relax rules.
+6. **Team work**: approval and relaxing rules decided on 2026-12-31; several developers and parallel changes remain.
 7. **Roles of the delivery process** (owner request, 2026-12-31): how each role uses uf and what it gains. The value is clear for system analysts and developers; it must be worked out for data engineers, ML engineers, data scientists, manual testers, test automation engineers, product owners, business analysts, designers, frontend markup developers, DevOps and SRE, technical writers, architects, and other roles. For each role: the typical tasks it brings to an agent; which profile and stack covers them (or which is missing: for example test design, product requirements, design tokens and mockups); the artifacts it approves or receives; which gates and principles protect its work and which would only get in its way; how it works with uf without writing code (the uf skill, the Next block, approval by phrase); and the measurable gain over working without uf. The result feeds the profiles, the user documentation and E0.
 8. **Performance**: hook latency (Python start-up on every tool call) and the token cost of a change.
 9. **Migration from the current ultra_flow** to the rebuild.
