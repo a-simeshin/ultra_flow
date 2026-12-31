@@ -308,6 +308,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Containers and cloud agents | `uf setup` generates the install for devcontainers, Docker, cloud agents and IDE agents as a change; everything is installed while there is network, the agent phase works offline; sandboxes do not replace the gates |
 | Windows | Hooks call `uf hook <event>` in exec form without a shell; the user picks Git Bash or PowerShell at setup for shell-form hooks and commands; paths, line endings, long paths, per-OS wrappers and UTF-8 are normalised inside `uf`; WSL2 counts as Linux, mixed Windows and WSL2 setups are detected and routed to one side |
 | Admin rights and sources | Setup asks about admin rights, available package managers and allowed sources (public PyPI and Homebrew, corporate index, tap or mirror, fork, offline kit); without admin everything lives in the home directory, `ziglang` replaces a system compiler, uf never runs `sudo` |
+| Repository trust | A cloned repository runs none of its commands until the user trusts that exact set (`uf trust`, a hash in the user's config); changed commands are asked again with a diff; gates work before trust; CI is trusted implicitly |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -522,6 +523,17 @@ Owner decision, 2026-12-31. Facts checked on 2026-12-31: Claude Code runs hooks 
 3. **uf knows where it runs** from `CLAUDE_CODE_REMOTE`, `/.dockerenv`, `CODESPACES`, `REMOTE_CONTAINERS`. In an ephemeral container the update check is off, the cache lives in `.ultra_flow/runs/`, and change state lives in the repository, so a fresh container resumes from the same point.
 4. **Hooks inside a runtime sandbox.** The runtime descriptor records `hooks_in_sandbox` and what hooks need (write `.ultra_flow/`, read git). For Codex this is the first fact the E8 prototype verifies. If a sandbox stops a hook from writing state, uf proposes the access rule for that sandbox instead of running half-blind.
 5. **A sandbox does not replace the gates.** It limits the agent; the gates work the same inside it, and `uf ci` in the PR stays the backstop.
+
+### Trusting a cloned repository
+
+Owner decision, 2026-12-31. uf runs commands that live in the repository (project `stack.toml`, `check.fast` and `check.full`, bootstrap, team providers, worktree bootstrap), so a cloned repository could run unreviewed code on the user's machine. The answer follows `direnv allow` and `mise trust`.
+
+1. **Project commands run only after `uf trust`.** The trust record lives in `~/.config/ultra_flow/trust.toml` (repository path and a hash of the files that define commands), never in the repository.
+2. **Before trust the gates work, project commands do not.** Write denials stay active, nothing from the repository is executed, and the Next block lists the commands the repository wants to run and offers `uf trust`.
+3. **After a pull that changes commands uf asks again**, showing a diff of the commands only.
+4. **Own changes are trusted automatically.** When an approved change edits a command, the hash is updated on approval.
+5. **CI is trusted implicitly**: the CI configuration decides what runs, so `uf ci` never asks.
+6. **Trust can be revoked** with `uf trust --revoke` or through the uf skill.
 
 ### One entry point: the uf skill
 
@@ -1285,7 +1297,7 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 1. **Installation**: groomed on 2026-12-31 (teammate clone, proxies and offline, CI and uninstall, the single entry point).
 2. **Updates**: groomed on 2026-12-31 (who decides, check frequency, migrations, runtime updates that break hooks). Deprecation policy remains.
 3. **Telemetry**: decided on 2026-12-31: off by default, always; opt-in by the user; deferred.
-4. **Trust and security**: a cloned repository whose project stack runs commands needs a trust step; signing and pinning of packs; supply chain.
+4. **Trust and security**: repository trust decided on 2026-12-31 (`uf trust`); signing and pinning of packs and the supply chain remain.
 5. **Failure and recovery**: a crashing `uf`, a failing hook, a stuck change, cancelling and rolling back a change, resuming after an interruption.
 6. **Team work**: several developers and parallel changes, approval by someone other than the author, CODEOWNERS, who may relax rules.
 7. **Performance**: hook latency (Python start-up on every tool call) and the token cost of a change.
