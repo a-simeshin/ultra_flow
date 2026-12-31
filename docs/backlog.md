@@ -776,7 +776,7 @@ runtime --JSON--> uf hook <runtime> <event>
 ```
 
 - The hook command explicitly specifies the runtime without inferring it from the environment.
-- `kind` takes the values `session_start`, `prompt`, `pre_tool`, `post_tool`, `stop`. The descriptor map normalizes `tool` to a canonical name, so `agent` from GigaCode and `Agent` from Claude Code produce the same event. `agent` can be `main`, `sub`, or `unknown`. `source` identifies where the text came from if the runtime supplies it.
+- `kind` takes the values `session_start`, `prompt`, `pre_tool`, `post_tool`, `stop`. The descriptor map normalizes `tool` to a canonical name, so `agent` from GigaCode and `Agent` from Claude Code produce the same event. `agent` can be `main`, `sub`, or `unknown`. `source` is filled only where the runtime supplies it (on Claude Code, `SessionStart` only).
 - Each gate declares whether to allow or deny an action if the gate fails. Approval and scope gates fail closed. Context hints stay silent on failure.
 - Runtimes with plugins (OpenCode, pi, oh-my-pi, dsh) get a JS shim that calls `uf hook` and converts `deny` into a native denial. The Python plugin for Hermes calls the core directly.
 - The initial workflow prompt follows the Superpowers pattern. Inject it once into the user message, keep it out of the system message and subagent sessions, and reinject it after context compaction. This preserves the prompt cache.
@@ -833,7 +833,7 @@ A live run on Claude Code 2.1.330 confirmed the following.
 
 - In a temporary git project, `claude -p --plugin-dir <adapter> --setting-sources project` loads only that plugin and the built-in `cc-plugin-*` plugins. User plugins and hooks stay unloaded, and authentication works. Plugin hooks fire (`UserPromptSubmit`, `PreToolUse`) with the full JSON input.
 - Pointing `CLAUDE_CONFIG_DIR` to a temporary directory disables authentication. Full isolation requires `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`.
-- In `-p` mode, `UserPromptSubmit` lacks the `source` field. The approval gate treats a missing `source` as evidence of nonhuman input. Approval by phrase is tested only through an interactive tmux run.
+- `UserPromptSubmit` has no `source` field in any mode, so the live sandbox tests approval by phrase through the pending request and its nonce (see "Approval with other frameworks present"), and an interactive tmux run covers the typed path.
 
 GigaCode CLI reads hooks only from `.gigacode/settings.json` and ignores `.claude/`, while Claude Code ignores `.gigacode/`, so the runtimes do not interfere with each other.
 
@@ -883,7 +883,7 @@ A runtime must meet all three requirements before an adapter is built.
 
 | # | Agent | Stars | Daily OpenRouter tokens | Hooks | Adapter family | Status |
 |---|---|---|---|---|---|---|
-| 1 | Claude Code | 161k | 1.9 trillion (#2) | All four, `source` field | Claude Code | Full support |
+| 1 | Claude Code | 161k | 1.9 trillion (#2) | All four | Claude Code | Full support |
 | 2 | ZCode (Z.ai) | 9k | 115 billion (#14) | Documentation matches Claude Code. Users report that only `SessionStart` and `UserPromptSubmit` fire reliably (zai-org/feedback#167 open) | Claude Code | Conditional on live testing of `PreToolUse` and `Stop` |
 | 3 | OpenCode | 238k | Unranked | Plugins provide blocking `tool.execute.before` and `chat.message`. Subagent support is uncertain | Dedicated | Full support, artifact gate required |
 | 4 | pi | 131k | 1.7 trillion (#3) | Extensions provide blocking `tool_call`, `tool_result`, `input` | pi | Full support |
