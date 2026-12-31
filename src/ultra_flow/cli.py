@@ -1,14 +1,24 @@
 """The uf command."""
 
 import argparse
+import json
 import os
 import sys
 from collections.abc import Callable
 
-from ultra_flow import __version__
+from ultra_flow import __version__, runtimes
 
 # name -> (help, add_arguments, run). Later commands register here in one line.
 COMMANDS: dict[str, tuple[str, Callable[[argparse.ArgumentParser], None], Callable[[argparse.Namespace], int]]] = {}
+
+
+def _runtimes(args: argparse.Namespace) -> int:
+    rows = [{"id": d["id"], "tested": d["tested"], "dialect": d["dialect"]} for d in runtimes.load_all().values()]
+    print(json.dumps(rows, indent=1) if args.json else "\n".join(f"{r['id']}\t{r['tested']}\t{r['dialect']}" for r in rows))
+    return 0
+
+
+COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 
 def parser() -> argparse.ArgumentParser:
