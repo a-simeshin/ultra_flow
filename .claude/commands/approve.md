@@ -14,4 +14,4 @@ The approval below was written by a script before this prompt reached you. You d
 Report the line above to the user verbatim.
 
 - `APPROVED`: tell the user the next step is `/smart_build $ARGUMENTS`.
-- `NOT APPROVED`: show the reason. If validation failed, suggest returning to `/plan_w_team` to fix the change; do not fix it yourself.
+- `NOT APPROVED`: show the reason. If validation failed, suggest returning to `/ultra_flow` to fix the change; do not fix it yourself.

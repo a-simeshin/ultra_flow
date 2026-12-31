@@ -1,7 +1,7 @@
-# Claude Code Hooks Mastery
+# Ultra Flow
 
-[![en](https://img.shields.io/badge/lang-en-blue.svg)](https://github.com/a-simeshin/claude-code-hooks-mastery/blob/main/README.md)
-[![ru](https://img.shields.io/badge/lang-ru-blue.svg)](https://github.com/a-simeshin/claude-code-hooks-mastery/blob/main/README.ru.md)
+[![en](https://img.shields.io/badge/lang-en-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.md)
+[![ru](https://img.shields.io/badge/lang-ru-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.ru.md)
 
 > Персональный форк [disler/claude-code-hooks-mastery](https://github.com/disler/claude-code-hooks-mastery) — мультиагентный фреймворк для проектов на **Java**, **React/TypeScript** и **Python**, построенный на хуках Claude Code.
 
@@ -21,7 +21,7 @@
 ## Быстрый старт
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
 ```
 
 Устанавливает директорию `.claude/` с refs, агентами, хуками и валидаторами в текущий проект.
@@ -34,7 +34,7 @@ bash install.sh --force
 
 
 # Удаление
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/uninstall.sh | bash
 ```
 
 ## Архитектура
@@ -52,9 +52,9 @@ curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-master
 | Возможность | Что делает | vs Оригинал | Docs |
 |-------------|-----------|-------------|------|
 | **Context Routing** | Маршрутизация по тегам со слоями base, project и repo: загружает только нужные задаче refs, без затрат на LLM | Оригинал загружает все refs в контекст | [docs/context-routing.md](docs/context-routing.md) |
-| **Аналитик и апрув** | `/plan_w_team` превращает запрос в изменение OpenSpec; апрув ставит только человек командой `/approve`, без него воркеры не запускаются | Нет в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
-| **Plan Review** | `plan-reviewer` (Opus) проверяет change класса L до запуска builder; меньшие классы его пропускают | Нет в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
-| **Визуальная дельта** | У каждого change класса S и выше есть `delta.html`: диаграммы кода, процессов и технологий «было/стало», нарисованные [diagram-design](https://github.com/cathrynlavery/diagram-design); без него `lint` не даёт одобрить change | Нет в оригинале | [docs/plan-w-team.md](docs/plan-w-team.md) |
+| **Аналитик и апрув** | `/ultra_flow` превращает запрос в изменение OpenSpec; апрув ставит только человек командой `/approve`, без него воркеры не запускаются | Нет в оригинале | [docs/ultra_flow.md](docs/ultra_flow.md) |
+| **Plan Review** | `plan-reviewer` (Opus) проверяет change класса L до запуска builder; меньшие классы его пропускают | Нет в оригинале | [docs/ultra_flow.md](docs/ultra_flow.md) |
+| **Визуальная дельта** | У каждого change класса S и выше есть `delta.html`: диаграммы кода, процессов и технологий «было/стало», нарисованные [diagram-design](https://github.com/cathrynlavery/diagram-design); без него `lint` не даёт одобрить change | Нет в оригинале | [docs/ultra_flow.md](docs/ultra_flow.md) |
 | **Context7** | Опциональный поиск актуальной документации для любой библиотеки через MCP | Нет в оригинале | [docs/context7.md](docs/context7.md) |
 | **Serena** | Опциональная семантическая навигация по коду через LSP — поиск символов, ссылок, иерархии типов | Нет в оригинале | [docs/serena.md](docs/serena.md) |
 | **Validators** | Умный диспетчер запускает подходящие валидаторы по расширению файла (Java/React/Python) | Отдельные хуки на каждый инструмент в оригинале | [docs/validators.md](docs/validators.md) |
@@ -70,7 +70,7 @@ Flow этого форка **полностью покрывает** четыр�
 
 | Секция CLAUDE.md | Чем обеспечена | Степень |
 |------------------|----------------|---------|
-| **§1 Think Before Coding** — допущения, неоднозначности, tradeoffs | `plan_w_team` Interview Round 1 + Round 2 (`AskUserQuestion`); plan-reviewer критерии #1 Problem Alignment, #3 Questions Gap | Сильно — формализованный гейт |
+| **§1 Think Before Coding** — допущения, неоднозначности, tradeoffs | `/ultra_flow` Interview Round 1 + Round 2 (`AskUserQuestion`); plan-reviewer критерии #1 Problem Alignment, #3 Questions Gap | Сильно — формализованный гейт |
 | **§2 Simplicity First** — минимум кода, без спекулятивных абстракций | plan-reviewer критерий #5 Overengineering — явный FAIL | Сильно — гейт |
 | **§3 Surgical Changes** — трогать только нужное, без скоупкрипа | `Files` у каждой задачи в одобренном change; `change_scope.py` после каждого builder сверяет с ними рабочее дерево (включая untracked) и поднимает класс по сигналам | Сильно — гейт + пост-проверка |
 | **§3 Match existing style** | Refs по тегам задачи через `context_router.py`, слои project и repo переопределяют base + Context7 для актуальных API | Сильно |
@@ -84,11 +84,11 @@ Flow этого форка **полностью покрывает** четыр�
 
 ### [Serena](https://github.com/oraios/serena) (опционально)
 
-Семантическая навигация по коду через Language Server Protocol. Когда доступна, все агенты предпочитают символьную навигацию Serena (`find_symbol`, `get_symbols_overview`, `find_referencing_symbols`) вместо Glob/Grep. Plan_w_team также использует `write_memory` / `read_memory` для сохранения архитектурных решений между сессиями. Если Serena не настроена — агенты используют Glob/Grep/Read.
+Семантическая навигация по коду через Language Server Protocol. Когда доступна, все агенты предпочитают символьную навигацию Serena (`find_symbol`, `get_symbols_overview`, `find_referencing_symbols`) вместо Glob/Grep. `/ultra_flow` также использует `write_memory` / `read_memory` для сохранения архитектурных решений между сессиями. Если Serena не настроена — агенты используют Glob/Grep/Read.
 
 ### [OpenSpec](https://www.npmjs.com/package/@fission-ai/openspec) (обязательно)
 
-Артефакт плана это изменение OpenSpec (`npm i -g @fission-ai/openspec`, проверено на 2.2). Если в проекте ещё нет `openspec/`, `/plan_w_team` выполняет `openspec init --tools none`. Апрув хранится ключом расширения `x-approved` в `.openspec.yaml` изменения: `openspec validate --strict` его принимает, `openspec archive` переносит вместе с изменением. После сборки `openspec archive <имя>` вливает дельты спецификаций в `openspec/specs/`.
+Артефакт плана это изменение OpenSpec (`npm i -g @fission-ai/openspec`, проверено на 2.2). Если в проекте ещё нет `openspec/`, `/ultra_flow` выполняет `openspec init --tools none`. Апрув хранится ключом расширения `x-approved` в `.openspec.yaml` изменения: `openspec validate --strict` его принимает, `openspec archive` переносит вместе с изменением. После сборки `openspec archive <имя>` вливает дельты спецификаций в `openspec/specs/`.
 
 ### [diagram-design](https://github.com/cathrynlavery/diagram-design) (обязательно для change класса S и выше)
 
@@ -115,7 +115,7 @@ Flow этого форка **полностью покрывает** четыр�
 
 | Команда | Описание |
 |---------|----------|
-| `/plan_w_team <запрос>` | Аналитик: исследование, Context7, интервью, изменение OpenSpec с визуальной дельтой (diagram-design) и задачами |
+| `/ultra_flow <запрос>` | Аналитик: исследование, Context7, интервью, изменение OpenSpec с визуальной дельтой (diagram-design) и задачами |
 | `/approve <изменение>` | Апрув изменения, только человек (модель вызвать не может) |
 | `/smart_build <изменение>` | Оркестратор: исполняет апрувнутое изменение через воркеров, проверяет артефакт, отчитывается |
 

@@ -1,10 +1,10 @@
 #!/bin/bash
 # Install Claude Code hooks for Java/React projects
-# Usage: curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/install.sh | bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
 
 set -e
 
-REPO="a-simeshin/claude-code-hooks-mastery"
+REPO="a-simeshin/ultra_flow"
 BRANCH="main"
 
 # Colors
@@ -58,7 +58,7 @@ curl -fsSL "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" | ta
 
 # Copy .claude folder (merge if exists). An existing settings.json is the user's: keep it,
 # put ours next to it for a manual merge.
-SRC="$TMP_DIR/claude-code-hooks-mastery-${BRANCH}/.claude"
+SRC="$TMP_DIR/ultra_flow-${BRANCH}/.claude"
 mkdir -p .claude
 SETTINGS_FILE=".claude/settings.json"
 if [ -f "$SETTINGS_FILE" ]; then
@@ -67,6 +67,8 @@ if [ -f "$SETTINGS_FILE" ]; then
     echo -e "${YELLOW}Kept your .claude/settings.json; ours is in ${SETTINGS_FILE}: merge its hooks and permissions by hand${NC}"
 fi
 cp -r "$SRC/." .claude/
+# /plan_w_team was renamed to /ultra_flow; drop the stale copy from older installs
+rm -f .claude/commands/plan_w_team.md
 
 echo ""
 echo -e "${GREEN}Configuration${NC}"

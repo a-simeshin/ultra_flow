@@ -5,7 +5,7 @@ One-line installer that copies the `.claude/` directory into your project.
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
 ```
 
 Interactive prompt: start Claude Code with `--dangerously-skip-permissions` (agentic mode).
@@ -26,7 +26,7 @@ bash install.sh --force
 
 ```
 .claude/
-├── commands/          — slash commands (plan_w_team, smart_build, etc.)
+├── commands/          — slash commands (ultra_flow, smart_build, etc.)
 ├── agents/team/       — agent definitions (builder, validator, plan-reviewer)
 ├── hooks/             — context router, section loader, validators
 ├── refs/              # tagged standards (Java, React, Python; project layers in refs/project/)
@@ -37,7 +37,7 @@ bash install.sh --force
 ## Uninstall
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/uninstall.sh | bash
 ```
 
 Removes the `.claude/` directory and all installed files.
