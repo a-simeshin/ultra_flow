@@ -28,7 +28,7 @@ def repo(tmp_path, monkeypatch):
     return directory
 
 
-def wheel(repo, release):
+def wheel(repo, release, notes=None):
     path = repo.parent / "dist" / f"ultra_flow-{release}-py3-none-any.whl"
     info = f"ultra_flow-{release}.dist-info"
     package = Path(update.__file__).parent
@@ -37,7 +37,7 @@ def wheel(repo, release):
             if file.is_file() and file.suffix in (".py", ".toml") and file != package / "__init__.py":
                 archive.write(file, file.relative_to(package.parent).as_posix())
         archive.writestr("ultra_flow/__init__.py", f'__version__ = "{release}"\n')
-        archive.writestr("ultra_flow/CHANGELOG.md", f"Fixes in {release}")
+        archive.writestr("ultra_flow/CHANGELOG.md", notes or f"Fixes in {release}")
         archive.writestr(f"{info}/METADATA", f"Metadata-Version: 2.1\nName: ultra-flow\nVersion: {release}\n")
         archive.writestr(f"{info}/WHEEL", "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
         archive.writestr(f"{info}/entry_points.txt", "[console_scripts]\nuf = ultra_flow.cli:main\n")
@@ -250,3 +250,87 @@ def test_cache_lock_never_waits_in_hook(repo, monkeypatch):
     with update.lock(update.cache_path(repo)):
         update.check(repo, session=True)
     spawn.assert_not_called()
+
+
+def recorded(repo, name):
+    from test_hook import event
+
+    file = "S9-SessionStart-startup" if name == "SessionStart" else "S1-UserPromptSubmit-prompt"
+    payload = event(f"claude-code-{file}.json", repo.parent) | {"cwd": str(repo.parent)}
+    out = runner.run("claude-code", name, json.dumps(payload))
+    return (out or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
+
+
+@pytest.mark.parametrize("name", ["SessionStart", "UserPromptSubmit"])
+@pytest.mark.parametrize("case", ["new", "snoozed", "skipped", "outside", "broken", "automatic", "busy"])
+def test_update_prompt(repo, monkeypatch, name, case):
+    monkeypatch.setattr(health, "version", lambda _: "2.4")
+    monkeypatch.setattr(health, "_git", lambda *_: "")
+    if case == "automatic":
+        with (repo / "config.toml").open("a") as f:
+            f.write('mode = "automatic"\n')
+    release = "1.0.0" if case == "outside" else "0.1.2"
+    if case != "outside":
+        wheel(repo, "0.1.1", "### Added\n- Earlier feature")
+    wheel(repo, release, f"## [{release}]\n### Fixed\n- General fix\n- Python imports\n- Claude Code 2.4 hook format\n"
+                         "## 0.1.0\n### Added\n- Old feature")
+    (repo.parent / "pyproject.toml").touch()
+    update.check(repo, worker=True)
+    if case == "snoozed":
+        assert command(repo, "--snooze", "1h") == 0
+    if case == "skipped":
+        assert command(repo, "--skip", release) == 0
+    if case == "busy":
+        journal.append(repo, "demo", "task_start", task="one")
+    if case == "broken":
+        runner.run("claude-code", "PreToolUse", json.dumps({"cwd": str(repo.parent), "tool_name": "Write"}))
+    monkeypatch.setattr(update, "install", Mock())
+    monkeypatch.setattr(update, "releases", Mock(side_effect=AssertionError("network in hook")))
+    text = recorded(repo, name)
+    if case == "automatic" and name == "SessionStart":
+        from ultra_flow import project
+        from ultra_flow.next import render
+
+        assert "uf 0.1.0 -> 0.1.2" in render(project.find(repo))
+    if case in ("snoozed", "skipped", "automatic", "busy"):
+        assert "Update uf" not in text and "--snooze" not in text
+        return
+    assert "0.1.0" in text and release in text and str(repo.parent / "dist") in text
+    assert "Old feature" not in text
+    if case == "outside":
+        assert "groom" in text and "uf_version" in text and "uf update" not in text
+        return
+    assert "Added" in text and "Earlier feature" in text and "Fixed" in text
+    assert text.index("Claude Code") < text.index("Python imports") < text.index("General fix")
+    assert "uf update --snooze" in text and "uf update --skip 0.1.2" in text
+    assert "`uf update`" in text and text.endswith("`uf update --to 0.1.0`.")
+    if case == "broken":
+        assert "uf 0.1.2 fixes" in text and "ULTRA_FLOW=off" in text
+
+
+def test_prompt_only_at_task_boundaries(repo):
+    wheel(repo, "0.1.1")
+    update.check(repo, worker=True)
+    name = "UserPromptSubmit"
+    assert "Update uf" in recorded(repo, name)
+    assert "Update uf" not in recorded(repo, name)
+    journal.append(repo, "demo", "task_start", task="one")
+    assert "Update uf" not in recorded(repo, name)
+    journal.append(repo, "demo", "task_result", task="one", result="pass")
+    assert "Update uf" in recorded(repo, name)
+    assert "Update uf" not in recorded(repo, name)
+
+
+def test_mismatch_blocks_approved_writes_even_with_a_warm_snapshot(tmp, monkeypatch):
+    from test_hook import approve, event, reason, run
+
+    approve(tmp)
+    payload = event("claude-code-S1-PreToolUse-Write.json", tmp)
+    payload["tool_input"]["file_path"] = str(tmp / "proj/src/allowed.txt")
+    assert run("claude-code", "PreToolUse", payload) is None
+    malformed = payload | {"tool_input": None}
+    assert "hook format" in reason(run("claude-code", "PreToolUse", malformed))
+    assert "ULTRA_FLOW=off" in reason(run("claude-code", "PreToolUse", payload))
+    monkeypatch.setenv("ULTRA_FLOW", "off")
+    assert run("claude-code", "PreToolUse", payload) is None
+    assert run("claude-code", "PreToolUse", malformed) is None

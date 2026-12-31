@@ -38,6 +38,8 @@ def decide(runtime: str, name: str, stdin: str):
     if project is None:
         session.count(event)
         return None
+    if session.mismatch(project.state, runtime).exists():
+        return SLOW
     snap = snapshot.load(project.state)
     if snap is None or not snap["fast"]:
         return SLOW

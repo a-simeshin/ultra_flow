@@ -85,6 +85,8 @@ def write_gate(event: Event) -> Verdict | None:
     project = project_.find(target.parent)
     if project is None:
         return None
+    if session.mismatch(project.state, event.runtime).exists():
+        return Verdict("deny", f"uf: {event.runtime} changed the hook format. Run `uf update` or set ULTRA_FLOW=off.")
     changes = _snapshot(project)
     for m, mode, run, report in _modules("pre_tool", event, project, changes, [project.rel(target)]):
         if verdict := modules.evaluate(m, mode, run, report):
