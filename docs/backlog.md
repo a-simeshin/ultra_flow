@@ -304,6 +304,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Single entry point | One skill, `ultra_flow:uf`, lets the agent manage all settings and stages of uf through validated `uf` commands; relaxations still need approval by phrase |
 | Network features | Context7, the update check and telemetry are switched separately, each asked about at setup; `UF_OFFLINE=1` turns all off; the offline kit and adapters inside the wheel make uf work without internet |
 | Telemetry | Off by default, always: a fixed repository rule. Only the user turns it on, for example in a corporate installation. Deferred: kept in the backlog, not built now |
+| Platforms and check providers | macOS, Linux glibc and Windows x86_64 in full; musl and Nix checked at install; ARM gaps covered by the provider chain: prebuilt wheel, build from source, the stack's own tools (detected, proposed through a change, called through the project wrapper), the team's own providers. Only a check with no provider at all is switched off, and uf names the fix |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -461,6 +462,16 @@ Owner decision, 2026-12-31: kept in the backlog, not built now.
 - **Only the user turns it on**, explicitly, at setup or later through the uf skill, and can turn it off at any time. The interest is corporate installations, where a team wants its own usage numbers.
 - **Local run records are not telemetry.** `.ultra_flow/runs/` (wait estimates, E0 measurements) stays on the machine and is sent nowhere.
 - **When it is built**, the open points are: what exactly is collected, where it goes (the team's own OpenTelemetry or Langfuse rather than a uf server), and what never leaves the machine (code, prompts, file paths).
+
+### Platforms and support tiers
+
+Owner decision, 2026-12-31.
+
+| Tier | Platforms | Guarantee |
+|---|---|---|
+| Full, checked in CI on every release | macOS arm64 and x86_64; Linux glibc x86_64 and arm64 (Ubuntu, Debian, Fedora, containers, cloud agents); Windows x86_64 | everything works; on Windows hooks run under Git Bash or PowerShell, and hashes use content with normalised line endings so `autocrlf` never breaks an approval |
+| Checked at install | Linux musl (Alpine) x86_64; Nix and NixOS (a flake installs uf with its own versions; uv's Python needs nix-ld, nixpkgs ships tree-sitter 0.25) | `uf doctor` verifies the install |
+| With limits | Linux musl arm64, Windows arm64 (no prebuilt wheels for some grammars) | the provider chain in "Every check has a chain of providers" builds or replaces what is missing; anything still uncovered is named |
 
 ### One entry point: the uf skill
 
@@ -769,6 +780,21 @@ Packs hold conventions only. Library APIs come from Context7 at the project's ve
 ### Validators move to the end of the task
 
 Today eleven validators (ruff, ty, bandit, eslint, tsc, prettier, spotless, pmd, maven compile, jacoco, ossindex) run on every edit, which is slow and noisy. In the rebuild only the formatter runs on edit; lint, compile, type check and audit run inside `check.fast` after each task.
+
+### Every check has a chain of providers
+
+Owner decision, 2026-12-31: when something a check needs is missing on the platform, uf proposes a working route instead of quietly switching the check off; the stack's own tools are first-class, and the team may plug in its own equivalents.
+
+1. **Prebuilt wheel**, the normal route.
+2. **Build from source.** Every grammar uf uses has an sdist on PyPI (checked 2026-12-31 for Java, TypeScript, C++, Ruby, Dart), so uv builds it where no wheel exists if a C compiler is present. Without one, uf proposes the platform command: `apk add build-base` on Alpine, `apt install build-essential` on Debian and Ubuntu, Visual Studio Build Tools on Windows; the Nix flake provides it.
+3. **The stack's own tools**, detected, proposed and called by uf. For Java:
+   - **detect**: `mvnw` or `gradlew` (or `mvn`, `gradle` on PATH), and which plugins `pom.xml` or `build.gradle(.kts)` already configure: Checkstyle, PMD, SpotBugs, Error Prone, Spotless, ArchUnit in tests;
+   - **propose**: a missing plugin comes as its own change with the build configuration fragment, through approval and a PR, never added silently, because the build belongs to the team;
+   - **call**: always through the project wrapper and its versions (`./mvnw -q checkstyle:check pmd:check`), parsing Checkstyle XML, SARIF or JUnit XML into the common result schema (A5).
+
+   The same for the other stacks in the top 25: ESLint and `tsc` for Node, clippy for Rust, `go vet` and staticcheck for Go, and so on. `stack.toml` describes each tool: how to detect it, how to see it is configured, the fragment to propose, the command and the report format.
+4. **The team's own equivalents and in-house tools.** A project declares its own provider for any check in `.ultra_flow/stacks/<name>/stack.toml` (or in the project config for a pack stack): the command, which check it covers or replaces, and the report format. A known format (JUnit XML, SARIF, Checkstyle XML) is parsed directly; anything else needs a small adapter that prints the common result schema, or just the exit code with the output kept as evidence. A project provider wins over the pack's default, `uf doctor` runs it once against the stack fixtures, and `uf config list` shows which provider each check uses and why.
+5. **Nothing fits.** Only that check is switched off, and `uf doctor` and the Next block name what is off and the command that fixes it.
 
 ### Uncovered stacks are covered by the project
 
