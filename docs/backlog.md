@@ -603,7 +603,7 @@ Owner decision, 2026-12-31.
 Owner decision, 2026-12-31. Measured the same day on a Mac: Python 3.15 start-up with `json`, `tomllib` and `fnmatch` takes 10 to 20 ms, so the interpreter is not the bottleneck; heavy imports and work inside the hook are.
 
 1. **A latency budget as a gate**: `PreToolUse` within 100 ms at p95 on a warm machine, measured by the E0 bench; a release with a latency regression does not ship.
-2. **Hooks fire only for the tools that matter.** The matcher covers write tools (`Write`, `Edit`, `MultiEdit`, `NotebookEdit`) and `Skill`; Read, Grep and Glob never start `uf`.
+2. **Hooks fire only for the tools that matter.** Each dialect's matcher covers that runtime's write tools and skill invocation (in Claude Code `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and `Skill`); read and search tools never start `uf`. Where a runtime has no matcher, the fast path exits within the budget on non-write tools. The budget is measured per runtime.
 3. **A fast path in `uf hook`.** The hook imports a minimal module (no tree-sitter, no packs) and decides from a compact snapshot `.ultra_flow/runs/hook-state.json` (allowed `Files`, approval status, mode), rebuilt only when the change state changes. Heavy checks (AST, B11, linters) stay at the end of the task.
 4. **No daemon for now.** A resident `uf serve` over a socket comes only if measurement shows the budget cannot be held without it.
 5. **`uf doctor --perf`** measures hook latency on the user's machine and names the cause when it is over budget (slow disk, antivirus on Windows, a network file system).
