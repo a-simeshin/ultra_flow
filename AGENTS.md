@@ -25,9 +25,15 @@ CI (`.github/workflows/ci.yml`) runs both. A change is done when CI is green.
 
 ## Rules
 
-- Repo text (code, docs, commits, PRs) is in English. READMEs are mirrored in
-  every language present.
-- Never write the em dash character.
+- All documentation is in English only: `docs/`, reference files, flow
+  prompts, comments in configuration. Commit messages, PR titles and
+  descriptions, and branch names are in English.
+- The README exists in three versions: `README.md` (English), `README.ru.md`
+  (Russian), `README.zh-CN.md` (Simplified Chinese). A change to one is
+  mirrored in the other two in the same PR, and each links to the other two.
+- Principle labels in documentation are A1-A6, B1-B11, T1-T14.
+- Never use the em dash character; use a colon, commas, parentheses or a new
+  sentence instead.
 - A gate test must fail when the gate is disabled; prove it once.
 - `gh` needs `--repo a-simeshin/ultra_flow` unless `gh repo set-default` is set:
   the fork's parent is `disler/claude-code-hooks-mastery`.

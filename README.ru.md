@@ -2,6 +2,7 @@
 
 [![en](https://img.shields.io/badge/lang-en-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.md)
 [![ru](https://img.shields.io/badge/lang-ru-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.ru.md)
+[![zh-CN](https://img.shields.io/badge/lang-zh--CN-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.zh-CN.md)
 
 > **Идёт пересборка.** Ultra Flow v2 собирается с нуля на `main`. Этот README и `docs/` описывают v1, она заморожена в ветке [`v1`](https://github.com/a-simeshin/ultra_flow/tree/v1); команды установки ниже берут её оттуда.
 
