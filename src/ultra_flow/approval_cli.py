@@ -5,13 +5,15 @@ import sys
 from pathlib import Path
 
 from ultra_flow import approval, project, state
+from ultra_flow.contract import cli as contract_cli
+from ultra_flow.gates import lint
 
 
-def _state(args: argparse.Namespace) -> Path | None:
+def _project(args: argparse.Namespace) -> project.Project | None:
     p = project.find(Path(args.project))
     if p is None:
         print(f"uf: no uf project at {args.project}", file=sys.stderr)
-    return p.state if p else None
+    return p
 
 
 def add_approve(p: argparse.ArgumentParser) -> None:
@@ -25,11 +27,17 @@ def add_approve(p: argparse.ArgumentParser) -> None:
 
 
 def approve(args: argparse.Namespace) -> int:
-    s = _state(args)
-    if s is None:
+    p = _project(args)
+    if p is None:
         return 2
+    s = p.state
     try:
         if args.request:
+            if problems := lint.lint(p, args.request, contract_cli.plan(p, args.request)):
+                for problem in problems:
+                    print(f"uf: {args.request}: {problem}", file=sys.stderr)
+                print("uf: fix the lint problems before requesting approval", file=sys.stderr)
+                return 1
             nonce = approval.request(s, args.request)["nonce"]
             print(f"Approval requested for {args.request}. To approve, type: approve {nonce}  (or /ultra_flow:approve {args.request})")
             return 0
@@ -49,11 +57,11 @@ def add_check(p: argparse.ArgumentParser) -> None:
 
 
 def check(args: argparse.Namespace) -> int:
-    s = _state(args)
-    if s is None:
+    p = _project(args)
+    if p is None:
         return 2
     try:
-        reason = approval.check(s, args.change)
+        reason = approval.check(p.state, args.change)
     except (state.StateError, ValueError) as exc:
         reason = str(exc)
     if reason:

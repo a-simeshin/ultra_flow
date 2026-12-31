@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 from ultra_flow import __version__, approval_cli, config_cli, runtimes
 from ultra_flow.contract import cli as contract_cli
+from ultra_flow.gates import lint, size
 from ultra_flow.modules import cli as modules_cli
 
 # name -> (help, add_arguments, run). Later commands register here in one line.
@@ -34,6 +35,8 @@ def _hook(args: argparse.Namespace) -> int:
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
 COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
 COMMANDS["contract"] = ("convert an OpenSpec change, show or check its contract", contract_cli.add_contract, contract_cli.contract)
+COMMANDS["lint"] = ("check changes before approval", lint.add, lint.run)
+COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
 COMMANDS["modules"] = ("list modules with mode, events and source", modules_cli.add, modules_cli.run)
 def _module_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("action", choices=["run"])

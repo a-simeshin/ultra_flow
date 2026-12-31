@@ -39,9 +39,13 @@ def plan_hash(change: Path) -> str:
     return state.content_hash(paths, root=change, normalize=_normalize)
 
 
-def convert(p: project.Project, name: str) -> None:
+def check_name(name: str) -> None:
     if not name or name in (".", "..") or Path(name).name != name or name.startswith("-"):
         raise state.StateError(f"invalid change name: {name!r}")
+
+
+def validate(p: project.Project, name: str) -> None:
+    check_name(name)
     try:
         validation = subprocess.run(
             ["openspec", "validate", name, "--strict", "--no-interactive"],
@@ -52,6 +56,17 @@ def convert(p: project.Project, name: str) -> None:
     if validation.returncode:
         raise state.StateError(validation.stdout.strip() or "openspec validate failed")
 
+
+def scenarios(change: Path) -> list[dict]:
+    return [
+        {"name": scenario, "source": spec.relative_to(change).as_posix()}
+        for spec in sorted(change.glob("specs/**/*.md"))
+        for scenario in SCENARIO.findall(spec.read_text(encoding="utf-8"))
+    ]
+
+
+def convert(p: project.Project, name: str) -> None:
+    validate(p, name)
     change = p.root / "openspec" / "changes" / name
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=p.root, capture_output=True, text=True, check=False)
     if head.returncode:
@@ -67,11 +82,7 @@ def convert(p: project.Project, name: str) -> None:
         "base_sha": head.stdout.strip(),
         "plan_hash": plan_hash(change),
         "tasks": tasks(change / "tasks.md"),
-        "scenarios": [
-            {"name": scenario, "source": spec.relative_to(change).as_posix()}
-            for spec in sorted(change.glob("specs/**/*.md"))
-            for scenario in SCENARIO.findall(spec.read_text(encoding="utf-8"))
-        ],
+        "scenarios": scenarios(change),
     }
     if problems := model.validate(contract):
         raise state.StateError("\n".join(problems))
