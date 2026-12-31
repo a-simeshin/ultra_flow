@@ -25,7 +25,7 @@ def test_next_golden(repo):
     assert uf(repo, "next", "demo") == heading + "Nothing needed. I continue with the build for demo.\n"
 
     journal.append(p.state, "demo", "task_start", task="2")
-    assert uf(repo, "next") == heading + "Nothing needed. I continue with task 2 of 3 for demo.\n"
+    assert uf(repo, "next") == heading + "demo: building, task 2 of 3, last result: none yet.\nContinue with `uf task demo 2 start`.\n"
 
     journal.append(p.state, "demo", "verify")
     assert uf(repo, "next") == (

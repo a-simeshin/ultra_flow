@@ -10,6 +10,7 @@ from ultra_flow import project as project_
 from ultra_flow.contract import model
 from ultra_flow.hooks.event import WRITES, Event, Verdict
 from ultra_flow.modules import builtins, protocol
+from ultra_flow.next import render
 from ultra_flow.project import Project
 
 MARKER_FILE = "marker.txt"
@@ -94,10 +95,16 @@ def post_tool(event: Event) -> Verdict | None:
 
 def marker_context(event: Event) -> Verdict | None:
     project = project_.find(Path(event.cwd))
-    if project is None or not (project.state / MARKER_FILE).exists():
+    if project is None:
         return None
-    marker = (project.state / MARKER_FILE).read_text(encoding="utf-8").strip()
-    return Verdict("context", context=f"ultra_flow project rules are active. Verification marker: {marker}")
+    contexts = []
+    marker = project.state / MARKER_FILE
+    if marker.exists():
+        contexts.append(f"ultra_flow project rules are active. Verification marker: {marker.read_text(encoding='utf-8').strip()}")
+    for change in journal.open_changes(project.state):
+        if journal.status(project.state, change)["state"] == "building":
+            contexts.append(render(project, change, runtime=event.runtime))
+    return Verdict("context", context="\n\n".join(contexts)) if contexts else None
 
 
 def approve_by_phrase(event: Event) -> Verdict | None:
