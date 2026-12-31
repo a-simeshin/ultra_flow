@@ -85,7 +85,7 @@ def write_gate(event: Event) -> Verdict | None:
     project = project_.find(target.parent)
     if project is None:
         return None
-    if session.mismatch(project.state, event.runtime).exists():
+    if session.mismatch(project.state, event.runtime).exists() and not project.rel(target).startswith((builtins.PLAN, ".ultra_flow/")):
         return Verdict("deny", f"uf: {event.runtime} changed the hook format. Run `uf update` or set ULTRA_FLOW=off.")
     changes = _snapshot(project)
     for m, mode, run, report in _modules("pre_tool", event, project, changes, [project.rel(target)]):

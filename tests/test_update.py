@@ -331,6 +331,8 @@ def test_mismatch_blocks_approved_writes_even_with_a_warm_snapshot(tmp, monkeypa
     malformed = payload | {"tool_input": None}
     assert "hook format" in reason(run("claude-code", "PreToolUse", malformed))
     assert "ULTRA_FLOW=off" in reason(run("claude-code", "PreToolUse", payload))
+    plan = payload | {"tool_input": payload["tool_input"] | {"file_path": str(tmp / "proj/openspec/changes/demo/proposal.md")}}
+    assert run("claude-code", "PreToolUse", plan) is None or "hook format" not in reason(run("claude-code", "PreToolUse", plan))
     monkeypatch.setenv("ULTRA_FLOW", "off")
     assert run("claude-code", "PreToolUse", payload) is None
     assert run("claude-code", "PreToolUse", malformed) is None
