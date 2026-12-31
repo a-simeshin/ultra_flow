@@ -23,6 +23,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest -q
+      - run: uv run python bench/latency.py
       - run: uv run uf build-adapters --check
       - run: uv run uf release --check
       - run: uv build
