@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from ultra_flow import __version__, approval_cli, config_cli, packs, render, runtimes, scaffold, slot_cli, status_cli
+from ultra_flow import __version__, approval_cli, config_cli, lifecycle, packs, render, runtimes, scaffold, slot_cli, status_cli
 from ultra_flow.contract import cli as contract_cli
 from ultra_flow.gates import lint, scope, size
 from ultra_flow.modules import cli as modules_cli
@@ -44,6 +44,9 @@ COMMANDS["slot"] = ("show or list prompt slots", slot_cli.add, slot_cli.run)
 COMMANDS["next"] = ("show the next action for a change", status_cli.add_change, status_cli.next_step)
 COMMANDS["status"] = ("show open changes with state and last event", status_cli.add_status, status_cli.status)
 COMMANDS["task"] = ("record a task start or result in the change journal", status_cli.add_task, status_cli.task)
+COMMANDS["park"] = ("park a change: keep its branches, free its clean worktrees", lifecycle.add, lifecycle.run_park)
+COMMANDS["resume"] = ("resume a parked change", lifecycle.add, lifecycle.run_resume)
+COMMANDS["cancel"] = ("cancel a change and archive it; uf never discards unmerged work", lifecycle.add_cancel, lifecycle.run_cancel)
 COMMANDS["pack"] = ("add, list or remove installed packs", packs.add, packs.run)
 COMMANDS["modules"] = ("list modules with mode, events and source", modules_cli.add, modules_cli.run)
 def _module_args(p: argparse.ArgumentParser) -> None:

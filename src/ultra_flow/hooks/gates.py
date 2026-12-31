@@ -5,7 +5,7 @@ from dataclasses import asdict
 from functools import partial
 from pathlib import Path
 
-from ultra_flow import approval, config, modules
+from ultra_flow import approval, config, journal, modules
 from ultra_flow import project as project_
 from ultra_flow.contract import model
 from ultra_flow.hooks.event import WRITES, Event, Verdict
@@ -23,6 +23,8 @@ def active_change(project: Project) -> Path | None:
 def open_changes(project: Project) -> list[dict]:
     out = []
     for path in sorted((project.state / "changes").glob("*/contract.json")):
+        if journal.status(project.state, path.parent.name)["state"] in ("parked", "cancelled"):
+            continue  # a parked or cancelled change gates nothing
         reason = approval.check(project.state, path.parent.name)
         out.append({"name": path.parent.name, "approved": reason is None, "reason": reason or "",
                     "files": model.files(json.loads(path.read_text(encoding="utf-8")))})
