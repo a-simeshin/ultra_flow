@@ -158,14 +158,24 @@ def activate(project: Project, session_id: str | None) -> str:
     return "\n\n".join(contexts)
 
 
-def cwd_changed(event: Event) -> Verdict | None:
+def cwd_changed(event: Event) -> None:
+    """Switch the session's active project; CwdChanged output never reaches the model, so the next prompt carries the rules."""
     project = project_.find(Path(event.raw["new_cwd"]))
-    if project is None or event.agent == "sub":
-        return None
-    active = session.read(event.session_id).get("project") if event.session_id else None
+    if project is None or event.agent == "sub" or not event.session_id:
+        return
+    active = session.read(event.session_id).get("project")
     if active == str(project.root) or (not active and project_.find(Path(event.raw["old_cwd"])) == project):
+        return
+    session.remember(event.session_id, switched=activate(project, event.session_id))
+
+
+def switched(event: Event) -> Verdict | None:
+    """Give the agent the rules of the project a CwdChanged switched to, once, on the next prompt."""
+    text = session.read(event.session_id).get("switched") if event.session_id else None
+    if not text:
         return None
-    return Verdict("context", context=activate(project, event.session_id))
+    session.remember(event.session_id, switched=None)
+    return Verdict("context", context=text)
 
 
 def bootstrap(event: Event) -> Verdict | None:

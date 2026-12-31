@@ -47,11 +47,14 @@ def test_cwd_changed(tmp):
     uf("use", first, "--session", "sample")
     session.remember("sample", auto=True, by_message="/ultra_flow:auto")
     payload = {"session_id": "sample", "cwd": str(first), "old_cwd": str(first), "new_cwd": str(second)}
-    out = run("claude-code", "CwdChanged", payload)["hookSpecificOutput"]["additionalContext"]
+    assert run("claude-code", "CwdChanged", payload) is None  # CwdChanged output never reaches the model
+    prompt = {"session_id": "sample", "cwd": str(second), "prompt": "go on", "hook_event_name": "UserPromptSubmit"}
+    out = run("claude-code", "UserPromptSubmit", prompt)["hookSpecificOutput"]["additionalContext"]
     assert "Second rules" in out and "excluded" not in out and "truncated" in out
     assert f"working in `{second.resolve()}`" in out
     assert session.read("sample")["project"] == str(second.resolve())
     assert not session.read("sample")["auto"]
+    assert "Second rules" not in (run("claude-code", "UserPromptSubmit", prompt) or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
     assert run("claude-code", "CwdChanged", payload | {"old_cwd": str(second)}) is None
     assert run("claude-code", "CwdChanged", payload | {"new_cwd": str(tmp / "home")}) is None
     run("claude-code", "UserPromptSubmit", {"session_id": "sample", "cwd": str(first), "prompt": "go"})
