@@ -1356,6 +1356,18 @@ Owner decision, 2026-12-31.
 - **Without code**: entirely in plain language ("shape this idea: ...", "what is ready for the release?", "draft release notes").
 - **Gain**: an idea becomes a checkable requirement quickly, scope changes are visible at once, status without asking developers, release notes for free.
 
+### Business analyst
+
+Owner decision, 2026-12-31. The system analyst describes how the system works; the business analyst describes the business: processes, rules, terms, stakeholder requirements.
+
+- **Tasks**: as-is and to-be business processes, business requirements (BRD), business rules and decision tables, a glossary, requirements from interview notes, gap analysis, process metrics.
+- **Coverage**: no profile of its own; the `product` profile with the `bpmn` (BPMN and DMN XML) and `glossary` stacks, so artifacts and approval are shared with the PO.
+- **Approves and receives**: as-is and to-be processes as BPMN rendered in the change's visual delta (diagram-design or bpmn-js); business rules as DMN decision tables, each with its source (the stakeholder who named it or the regulation clause); traceability from business requirement to system requirement to change, so the handoff to the system analyst is explicit and untaken business requirements are visible.
+- **Gates that help**: glossary consistency (terms missing from the glossary and synonyms of one concept are flagged and the agent proposes one form); valid BPMN through bpmnlint (no process without an end event, no dangling gateways); complete decision tables (no gaps or overlaps under the hit policy); every rule has a source; personal data from interview notes is never committed.
+- **Switched off**: everything about code; B1 counts documents.
+- **Without code**: entirely ("here are the interview notes, draft the requirements", "draw the to-be of process X").
+- **Gain**: consistent terms, a traceable path from business need to code, visible and valid processes, a handoff to the system analyst without losses.
+
 ## Epics
 
 Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
