@@ -14,13 +14,12 @@ class Finding:
     text: str
 
 
-def _tokens(source):
+def source_tokens(source):
     try:
         for token in tokenize.generate_tokens(StringIO(source).readline):
             if token.type == tokenize.ERRORTOKEN:
                 break
-            if token.type == tokenize.COMMENT:
-                yield token
+            yield token
     except (tokenize.TokenError, SyntaxError):
         return
 
@@ -66,7 +65,7 @@ def _strings(source):
 def comments(source: str, *, license_header="") -> list[Finding]:
     source = source.replace("\r\n", "\n").replace("\r", "\n")
     lines = source.split("\n")
-    tokens = list(_tokens(source))
+    tokens = [t for t in source_tokens(source) if t.type == tokenize.COMMENT]
     allowed = _directives(tokens)
     header = license_header.splitlines()
     if lines[:len(header)] == header:

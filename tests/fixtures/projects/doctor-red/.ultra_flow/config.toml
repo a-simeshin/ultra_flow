@@ -1,0 +1,5 @@
+[[paths]]
+glob = "**"
+profile = "software"
+check.fast = ["python", "-c", "raise SystemExit(1)"]
+check.full = "python -c \"print('full')\""
