@@ -1,13 +1,37 @@
-# Facts verified by bench/live.py on 2026-12-31 (prototype E8).
+# Facts verified by bench/live.py on 2026-12-31 (prototype E8), Claude Code 2.1.330.
 id = "claude-code"
 tested = ">=2.1.330,<2.2"
-adapter_dir = "adapters/claude-code"
-install = "plugin, user scope; live sandbox: --plugin-dir with --setting-sources project"
-hook_form = "exec"            # command + args, no shell
-write_tools = ["Write", "Edit", "MultiEdit", "NotebookEdit"]
+config_dir = "~/.claude"
+config_env = "CLAUDE_CONFIG_DIR"
+local_dir = ".claude"
+command_style = "/x"
+hooks = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "SubagentStop", "PreCompact", "CwdChanged"]
+dialect = "claude-code"
+hook_form = "exec"
 path_keys = ["file_path", "notebook_path"]
-deny = "hookSpecificOutput.permissionDecision = deny, reason shown to the model"
-context = "SessionStart hookSpecificOutput.additionalContext reaches the model"
-cwd = "hook input cwd is the session directory; resolve the project from file_path"
-start_outside_project = "plugin hooks still fire; project resolved from file_path"
+hook_timeout_seconds = 10
+on_failure = "block (onFailure: block, from 2.1.295)"
 usage = "transcript"
+hooks_in_sandbox = false
+notes = """
+Plugin at user scope; the live sandbox uses --plugin-dir with --setting-sources project.
+Deny: hookSpecificOutput.permissionDecision = deny, the reason reaches the model.
+SessionStart hookSpecificOutput.additionalContext reaches the model.
+Hook input cwd follows the agent's cd; CLAUDE_PROJECT_DIR stays at the start directory;
+project settings load only from the start directory. Plugin hooks still fire when the
+session starts outside the project: resolve the project from the target path.
+Claude Code runs hooks outside its sandbox.
+"""
+
+[tool_map]
+Write = "write"
+Edit = "edit"
+MultiEdit = "multi_edit"
+NotebookEdit = "notebook_edit"
+Task = "agent"
+Agent = "agent"
+Skill = "skill"
+Read = "read"
+Bash = "shell"
+
+[wait_defaults]
