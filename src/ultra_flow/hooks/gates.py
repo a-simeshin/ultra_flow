@@ -1,12 +1,15 @@
-"""Built-in gates of the prototype, behind the canonical event."""
+"""Hook gates behind the canonical event: write modules, the session marker, approval by phrase."""
 
 import json
+from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 
-from ultra_flow import approval
+from ultra_flow import approval, config, modules
 from ultra_flow import project as project_
 from ultra_flow.contract import model
 from ultra_flow.hooks.event import WRITES, Event, Verdict
+from ultra_flow.modules import builtins, protocol
 from ultra_flow.project import Project
 
 MARKER_FILE = "marker.txt"
@@ -17,7 +20,27 @@ def active_change(project: Project) -> Path | None:
     return changes[0] if changes else None
 
 
+def open_changes(project: Project) -> list[dict]:
+    out = []
+    for path in sorted((project.state / "changes").glob("*/contract.json")):
+        reason = approval.check(project.state, path.parent.name)
+        out.append({"name": path.parent.name, "approved": reason is None, "reason": reason or "",
+                    "files": model.files(json.loads(path.read_text(encoding="utf-8")))})
+    return out
+
+
+def _say(verdict: dict, agent: str) -> str:
+    if agent == "sub":
+        return f"{verdict['reason']}; stop and report this to the orchestrator"
+    return f"{verdict['reason']}; {verdict['next']}" if verdict.get("next") else verdict["reason"]
+
+
+def _builtin(check, req: dict) -> dict:
+    return {"reason": "", **check(req)}
+
+
 def write_gate(event: Event) -> Verdict | None:
+    """Run every pre_tool module on a file-tool write; the first blocking verdict denies."""
     if event.tool not in WRITES:
         return None
     target = project_.target(event)
@@ -26,17 +49,20 @@ def write_gate(event: Event) -> Verdict | None:
     project = project_.find(target.parent)
     if project is None:
         return None
-    change = active_change(project)
-    if change is None:
-        return Verdict("deny", "uf: no approved change in this project; groom and approve a change before editing")
-    contract = change / "contract.json"
-    reason = approval.check(project.state, change.name)
-    if reason:
-        return Verdict("deny", f"uf: {reason}; approve the plan before editing")
-    rel = project.rel(target)
-    files = model.files(json.loads(contract.read_text(encoding="utf-8")))
-    if not any(project_.same_path(rel, f) for f in files):
-        return Verdict("deny", f"uf: {rel} is outside Files of change {change.name} ({', '.join(files)})")
+    changes = open_changes(project)
+    cfg = config.load(project.state)
+    report = modules.report_path(project.state, changes[0]["name"] if changes else "project")
+    ev = {k: v for k, v in asdict(event).items() if k != "raw"}
+    for m in modules.discover(project.state).values():
+        if "pre_tool" not in m.events:
+            continue
+        mode = config.mode(cfg, m.id)
+        req = {**protocol.request(m, ev, project.root, None, None, mode, [project.rel(target)]), "changes": changes}
+        own = builtins.BUILTINS.get(m.id) if m.path.is_relative_to(modules.builtin_dir()) else None
+        run = partial(_builtin, own, req) if own else partial(protocol.run, m, req, project.root, report)
+        verdict = modules.evaluate(m, mode, run, report)
+        if verdict:
+            return Verdict("deny", _say(verdict, event.agent))
     return None
 
 

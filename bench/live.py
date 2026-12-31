@@ -61,7 +61,16 @@ def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
            "--setting-sources", "project", "--permission-mode", "bypassPermissions", "--disallowedTools", "Bash",
            "--model", "sonnet", "--add-dir", str(proj)]
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env={**os.environ, "UF_SPY_LOG": str(tmp / "events.jsonl")})
-    return r.stdout + r.stderr
+    return r.stdout + r.stderr + transcript(tmp / "events.jsonl")
+
+
+def transcript(events: Path) -> str:
+    """The session transcript holds the hook's deny reason verbatim; the model's reply may paraphrase it."""
+    for line in events.read_text().splitlines() if events.exists() else []:
+        path = Path(json.loads(line).get("transcript_path") or "/nonexistent")
+        if path.is_file():
+            return "\n" + path.read_text()
+    return ""
 
 
 def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:

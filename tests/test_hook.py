@@ -1,5 +1,4 @@
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -9,15 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 from ultra_flow import approval
 
 EVENTS = ROOT / "tests/dialects"
-FIXTURE = ROOT / "tests/fixtures/projects/minimal"
 CHANGE = ".ultra_flow/changes/demo-k3f9"
-
-
-@pytest.fixture
-def tmp(tmp_path):
-    shutil.copytree(FIXTURE, tmp_path / "proj")
-    (tmp_path / "home").mkdir()
-    return tmp_path
 
 
 def approve(tmp):

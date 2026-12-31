@@ -76,7 +76,9 @@ Input on stdin:
  "params": {"timeout": 10}, "mode": "block", "paths": ["src/export.py"]}
 ```
 
-`paths` are the repository-relative POSIX paths the action touches.
+`paths` are the repository-relative POSIX paths the action touches. A
+`pre_tool` request also carries `changes`: every open change with `name`,
+`approved` (approved and unchanged since), `reason` (why not) and `files`.
 
 Output on stdout:
 
@@ -84,10 +86,26 @@ Output on stdout:
 {"verdict": "pass", "reason": "", "findings": [{"path": "src/x.py", "line": 3, "message": "..."}], "context": ""}
 ```
 
-`verdict` is `pass` or `fail`; the other keys are optional. A crash, a
+`verdict` is `pass` or `fail`; the other keys are optional. `next` names the
+step for the main agent; for a subagent uf replaces it with "stop and report
+this to the orchestrator". A crash, a
 timeout, a missing executable, or output that is not such an object is a
 module failure: with `fail = "closed"` it becomes a failing verdict with the
 error, with `fail = "open"` it passes and the error is written to the report.
+
+## Built-in write gates
+
+All three run on `pre_tool` for file-tool writes, fail closed and block by
+default; the first blocking verdict denies the write.
+
+- `protected-state`: `approval.json`, `journal.jsonl`, `.ultra_flow/config.toml`
+  and any other `.ultra_flow/**` path outside an approved change's Files are
+  written only through `uf` commands. It always blocks: a config that sets it
+  to `warn` or `off` is an error.
+- `approval`: with no approved, current open change, writes are denied, except
+  plan files under `openspec/changes/` (editing them voids approval through
+  the plan hash).
+- `scope`: a write must be in Files of an approved, current open change.
 
 Built-in modules implement the same dicts in Python. `uf module run <id>`
 serves them over stdin and stdout; the hook may call the function directly

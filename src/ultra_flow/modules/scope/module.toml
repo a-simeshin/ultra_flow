@@ -1,5 +1,5 @@
 id = "scope"
-description = "Writes stay inside Files of the approved change"
+description = "Writes stay inside Files of an approved, current change"
 events = ["pre_tool"]
 command = ["uf", "module", "run", "scope"]
 fail = "closed"
