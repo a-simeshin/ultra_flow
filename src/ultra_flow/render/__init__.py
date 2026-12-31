@@ -21,7 +21,7 @@ def matcher(runtime: dict, tools: list[str]) -> str:
     return "|".join(native for native, canonical in runtime["tool_map"].items() if canonical in tools)
 
 
-def fill(text: str, runtime: dict) -> str:
+def fill(text: str, runtime: dict, slots: dict[str, str] | None = None) -> str:
     style = runtime["command_style"]
     for name in ("approve",):
         text = text.replace(f"{{{{CMD:{name}}}}}", style.replace("x", f"ultra_flow:{name}") if style == "/x" else style.replace("x", name))
@@ -29,7 +29,8 @@ def fill(text: str, runtime: dict) -> str:
     def instruction(match: re.Match) -> str:
         name = match[1]
         argument = f"-- {name}" if name.startswith("-") else name
-        return f"Run `uf slot show {argument}` and follow its output."
+        default = slots[name].rstrip() + "\n\n" if slots and name in slots else ""
+        return default + f"Run `uf slot show {argument}` and follow its output."
 
     return SLOT.sub(instruction, text)
 
@@ -51,7 +52,9 @@ def claude_code(runtime: dict, flow: dict) -> dict[str, str]:
         ".claude-plugin/plugin.json": dump({"name": "ultra_flow", "version": __version__, "description": "ultra_flow gates for Claude Code"}),
         "hooks/hooks.json": dump({"hooks": hooks}),
     }
-    out |= {f"commands/{name}": fill(text, runtime) for name, text in flow["commands"].items()}
+    for directory in ("commands", "agents"):
+        for name, text in flow[directory].items():
+            out[f"{directory}/{name}"] = fill(text, runtime, flow["slots"])
     return out
 
 
@@ -70,8 +73,13 @@ FORMATTERS = {"claude-code": claude_code, "gigacode": gigacode}
 
 
 def load_flow(root: Path = FLOW) -> dict:
-    return {"hooks": tomllib.loads((root / "hooks.toml").read_text(encoding="utf-8"))["hook"],
-            "commands": {p.name: p.read_text(encoding="utf-8") for p in sorted((root / "commands").glob("*.md"))}}
+    flow = {"hooks": tomllib.loads((root / "hooks.toml").read_text(encoding="utf-8"))["hook"]}
+    for directory in ("commands", "agents", "slots"):
+        flow[directory] = {
+            p.stem if directory == "slots" else p.name: p.read_text(encoding="utf-8")
+            for p in sorted((root / directory).glob("*.md"))
+        }
+    return flow
 
 
 def render_all(root: Path = FLOW) -> dict[str, dict[str, str]]:
