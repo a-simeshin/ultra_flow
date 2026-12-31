@@ -1288,6 +1288,8 @@ The following rules apply.
 
 Owner request, 2026-12-31: how each role uses uf and what it gains. Groomed one role at a time; each entry covers the tasks the role brings, the profile and stacks, what it approves and receives, the gates that help and those switched off, and the measurable gain.
 
+**Everything below is a default, not a fixed setup** (owner decision, 2026-12-31). Every tool, task type, artifact, gate, threshold and profile named for a role can be customised or replaced entirely, through the same mechanisms as everything else in uf: modules with `off`, `warn` and `block` modes, project profiles and stacks (`uf new profile`, `uf new stack --project`, `extends`), the team's own check providers, OKF pages for conventions, and the layered config (package, profile, user, project) shown by `uf config list`. A team that uses Qase instead of TestRail, Jenkins instead of GitHub Actions, its own design tool instead of Figma or an in-house linter declares it in the project, and the role works the same way on top of it. A team can also define a role that is not listed here as a project profile. Relaxing a team rule still needs approval and goes through a change.
+
 ### Data engineer
 
 Owner decision, 2026-12-31.
@@ -1390,6 +1392,17 @@ Owner decision, 2026-12-31.
 - **Gates that help**: a visual diff threshold per breakpoint and browser; html-validate, stylelint and axe-core on changed pages; a performance budget (CSS size and LCP do not grow beyond the threshold); real input for interactive parts (menus, forms, modals); for email, MJML validation and email client constraints (tables, inline styles), with rendering in real clients (Outlook, Gmail) as an external provider such as Email on Acid; without one, uf states that client rendering was not checked.
 - **Switched off**: unit test T rules when a change is markup only, without logic.
 - **Gain**: markup matching the mockup at every breakpoint and browser, no unnoticed visual regressions elsewhere, accessibility and performance budgets kept.
+
+### DevOps and SRE
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: CI/CD pipelines, Terraform, Helm, Kubernetes manifests, Dockerfiles, Ansible, alerts and dashboards (Prometheus, Grafana), SLOs, runbooks, incident analysis and postmortems.
+- **Coverage**: the `infra` profile (the agent never runs `apply`) with added stacks: `helm` and `kubernetes` (kubeconform, kube-linter, `helm lint`), `ci` (actionlint, `.gitlab-ci.yml` validation through the GitLab API), `prometheus` (`promtool check rules`, `promtool test rules`), `ansible` (ansible-lint, molecule).
+- **Approves and receives**: the real plan as evidence (`terraform plan`, `helm diff`, `kubectl diff`), run by the agent only with read-only credentials the user granted, otherwise run by the human with uf parsing the output; the blast radius (resources created, changed, replaced and destroyed, with destroy and replace on top); postmortems with evidence: a timeline from logs, every cause hypothesis backed by a log record, durations of repeating failures compared with known timeouts.
+- **Gates that help**: the agent never runs `apply`, a deploy, `kubectl apply` or `delete` against a real environment; a plan with destroy or replace raises the class to L and the human approves each such resource by name, a general yes does not count; a CI change is not done until a real pipeline run is green, which uf waits for and checks itself; no secrets in code (gitleaks); pinned versions (actions by SHA, images by digest); every alert has a runbook link and a test proving it fires.
+- **Switched off**: the `software` T rules; `terraform test`, `promtool test` and molecule serve as tests.
+- **Gain**: infrastructure changes reviewed on the real plan and blast radius, no accidental deletions, CI changes proven by a green run, alerts tested before an incident.
 
 ## Epics
 
