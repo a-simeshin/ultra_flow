@@ -10,8 +10,9 @@ from ultra_flow.hooks.event import Event, Verdict
 GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
     "pre_tool": [gates.write_gate],
     "post_tool": [gates.post_tool],
-    "session_start": [gates.marker_context],
-    "prompt": [gates.turn_start, gates.approve_by_phrase],  # turn start first: an approval by phrase moves the state
+    "session_start": [gates.bootstrap],
+    "prompt": [gates.turn_start, gates.bootstrap, gates.approve_by_phrase],  # turn start first: an approval by phrase moves the state
+    "prompt_expansion": [gates.approve_by_phrase],
     "stop": [gates.stop_gate],
 }
 

@@ -1,4 +1,5 @@
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -6,8 +7,23 @@ import pytest
 FIXTURE = Path(__file__).resolve().parent / "fixtures/projects/minimal"
 
 
+@pytest.fixture(autouse=True)
+def _private_cache(tmp_path_factory, monkeypatch):
+    """Hooks keep per-session memory in the user cache; tests never touch the real one."""
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path_factory.mktemp("cache")))
+
+
 @pytest.fixture
 def tmp(tmp_path):
     shutil.copytree(FIXTURE, tmp_path / "proj")
     (tmp_path / "home").mkdir()
     return tmp_path
+
+
+def fake_tool(path: Path, code: str) -> Path:
+    """A fake CLI at `path` running Python `code` (argv in sys.argv); a .cmd shim makes it callable on Windows."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"#!{sys.executable}\nimport os, sys\n{code}\n", encoding="utf-8")
+    path.chmod(0o755)
+    path.with_name(path.name + ".cmd").write_text(f'@"{sys.executable}" "%~dp0{path.name}" %*\r\n', encoding="utf-8")
+    return path

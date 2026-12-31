@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from conftest import fake_tool
 
 from ultra_flow import approval, state
 
@@ -16,13 +17,13 @@ STATE = Path(".ultra_flow/changes/demo")
 def repo(tmp_path, monkeypatch):
     (tmp_path / ".ultra_flow").mkdir()
     shutil.copytree(FIXTURES / "lint/clean", tmp_path / CHANGE)
-    binary = tmp_path / "openspec-cli/openspec"
-    binary.parent.mkdir()
-    binary.write_text("""#!/bin/sh
-[ "$*" = "validate demo --strict --no-interactive" ] || exit 2
-grep -q SHALL openspec/changes/demo/specs/export/spec.md || { echo invalid; echo requirement; exit 1; }
-""")
-    binary.chmod(0o755)
+    binary = fake_tool(tmp_path / "openspec-cli/openspec", """
+if sys.argv[1:] != ["validate", "demo", "--strict", "--no-interactive"]:
+    sys.exit(2)
+if "SHALL" not in open("openspec/changes/demo/specs/export/spec.md", encoding="utf-8").read():
+    print("invalid")
+    print("requirement")
+    sys.exit(1)""")
     monkeypatch.setenv("PATH", str(binary.parent) + os.pathsep + os.environ["PATH"])
     return tmp_path
 
