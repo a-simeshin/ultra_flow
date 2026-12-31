@@ -306,7 +306,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Telemetry | Off by default, always: a fixed repository rule. Only the user turns it on, for example in a corporate installation. Deferred: kept in the backlog, not built now |
 | Platforms and check providers | macOS, Linux glibc and Windows x86_64 in full; musl and Nix checked at install; ARM gaps covered by the provider chain: prebuilt wheel, build from source, the stack's own tools (detected, proposed through a change, called through the project wrapper), the team's own providers. Only a check with no provider at all is switched off, and uf names the fix |
 | Containers and cloud agents | `uf setup` generates the install for devcontainers, Docker, cloud agents and IDE agents as a change; everything is installed while there is network, the agent phase works offline; sandboxes do not replace the gates |
-| Windows | Hooks call `uf hook <event>` without a shell; paths, line endings, long paths, per-OS wrappers and UTF-8 are normalised inside `uf`; WSL counts as Linux |
+| Windows | Hooks call `uf hook <event>` in exec form without a shell; the user picks Git Bash or PowerShell at setup for shell-form hooks and commands; paths, line endings, long paths, per-OS wrappers and UTF-8 are normalised inside `uf`; WSL counts as Linux |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -480,6 +480,8 @@ Owner decision, 2026-12-31.
 Owner decision, 2026-12-31. Claude Code on Windows runs hooks under Git Bash or PowerShell and has no sandbox.
 
 1. **Hooks do not depend on a shell.** The hook command is `uf hook <event>`, calling the `uf.exe` that uv installs; no shell scripts, so Git Bash, PowerShell and cmd behave the same. The shim (version check, fail closed) lives inside `uf`, not in sh.
+   - Where the runtime supports exec form, hooks use it: Claude Code spawns `command` with `args` directly, no shell involved (checked in the Claude Code hooks docs on 2026-12-31). The same docs give `onFailure: "block"` (v2.1.295 or later), which the dialect sets for the hooks that must fail closed.
+   - **The user chooses the shell at setup** (owner decision, 2026-12-31): Git Bash or PowerShell, with the one uf detected as installed preselected (Claude Code defaults to Git Bash and falls back to PowerShell without it, auto-detecting `pwsh.exe` before `powershell.exe`). The choice sets `"shell"` on hooks in shell form for runtimes without exec form, the syntax of commands written in the Next block, and which variant of a `stack.toml` command runs. It can be changed later through the uf skill.
 2. **Paths** in state files are repository-relative POSIX paths; on Windows and macOS they are compared case-insensitively.
 3. **Line endings.** Approval hashes use content with normalised LF; setup proposes `.gitattributes` with `.ultra_flow/** text eol=lf`.
 4. **Long paths.** `uf doctor` checks `core.longpaths` and `LongPathsEnabled` and names the commands to enable them; if that is impossible, worktrees move to a short directory outside the repository.
