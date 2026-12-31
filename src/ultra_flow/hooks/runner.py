@@ -9,10 +9,17 @@ from ultra_flow import health
 from ultra_flow.hooks import dialects, gates, session
 from ultra_flow.hooks.event import Event, Verdict
 
+
+def _update(event: Event) -> Verdict | None:
+    from ultra_flow import update
+
+    return update.session_start(event)
+
+
 GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
     "pre_tool": [gates.write_gate],
     "post_tool": [gates.post_tool],
-    "session_start": [health.session_start, gates.bootstrap],  # health first: the bootstrap reports what it found
+    "session_start": [health.session_start, gates.bootstrap, _update],  # health first: the bootstrap reports what it found
     "prompt": [gates.turn_start, gates.bootstrap, gates.auto_mode, gates.approve_by_phrase],  # turn start first: an approval by phrase moves the state
     "prompt_expansion": [gates.auto_mode, gates.approve_by_phrase],
     "stop": [gates.stop_gate],
