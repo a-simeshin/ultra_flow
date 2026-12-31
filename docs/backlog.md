@@ -726,7 +726,7 @@ The workflow cannot operate in a project that lacks a single build command or al
 | # | Principle | Check |
 |---|---|---|
 | A1 | The checks of each profile and path run by declared commands: `check.fast` after each task (affected tests where the stack supports it) and `check.full` before the PR and in CI | `uf doctor` runs both; stack packs propose them |
-| A2 | Baseline failures are known before work starts | the baseline snapshot reruns failures once; stable failures go to the known-failure list in `ratchet.json`, flaky ones to quarantine. A task answers only for new failures. The snapshot is cached by commit SHA |
+| A2 | Baseline failures are known before work starts | the baseline snapshot reruns failures once; stable failures form the known-failure list computed for the base SHA, flaky ones go to quarantine (`.ultra_flow/quarantine.toml`, a deliberate team list changed only through a change). A task answers only for new failures. The snapshot is cached by commit SHA |
 | A3 | The project has a configured formatter and linter | `uf doctor` finds them; when a formatter exists, uf runs it on changed files after each builder, so tooling decides style, not the model |
 | A4 | Work takes place on a separate branch, with one branch and one PR per change; each child change of a decomposition has its own PR, and the parent closes when all are merged | The gate blocks builder commits on the default branch |
 | A5 | Checks produce machine-readable results: JUnit XML for software, `run_results.json` for dbt, a pack converter elsewhere | `uf doctor` runs the command and reads the result into the common schema that T4 and T5 use |
@@ -887,6 +887,12 @@ Of the book's 110 rules, the selection includes those that scripts can verify or
 
 B3 (test proven to fail) is already part of Level B and covers URA's rule “always verify that the test fails on broken code” (`AGENTS.md:63`), which URA enforces only by convention.
 
+Owner decision, 2026-12-31, on modes and scope:
+
+- **Default modes by group**: Recommended (T1-T8, T10) is `block` on added lines, with the computed ratchet covering existing code; the ultra_flow mechanisms (T9, T14) always run; Strict (T11-T13) is `off` by default and a team switches it on (Angry Tests are too opinionated to impose).
+- **T rules belong to `software`.** Other profiles have their own equivalents in their packs, as settled for the roles: tolerance comparisons in `ml`, traceability to criteria in `qa`, stability over N runs for autotests.
+- **Mechanism names follow the rebuild**: the v1 names `smart_build`, `plan-reviewer` and `validator` in the table stand for the orchestrator, plan review and verification stages. Sources (URA, the book) stay as the rationale.
+
 ### Project-wide enforcement
 
 Hooks constrain only the agent. To enforce testing principles across the project, including human PRs and code predating ultra_flow, the same module code runs checks at four points.
@@ -900,12 +906,11 @@ Hooks constrain only the agent. To enforce testing principles across the project
 
 **CI is the primary checkpoint.** Without the `uf ci` job, the rules bind only the agent, and a human can bypass them in a single PR. Setup therefore proposes a job for the detected CI system (GitHub Actions, GitLab CI), and `uf doctor` warns if it is missing.
 
-**Existing code does not block adoption, but it cannot get worse.** Setup writes a snapshot to `.ultra_flow/ratchet.json` containing counts of bad practices (T6, T7, T12), the number of tests executed (T5), a list of slow tests over budget (T4), and ports without fakes (T2). The following rules then apply.
+**Existing code does not block adoption, but it cannot get worse.** The ratchet is computed, not stored (owner decision, 2026-12-31, so parallel PRs never conflict over one file): `uf ci` computes the counts of bad practices (T6, T7, T12), the number of tests executed (T5), slow tests over budget (T4) and ports without fakes (T2) on the base SHA of the default branch and on the PR head, and caches the base result by SHA. Setup takes the same snapshot once to show the starting point. The following rules then apply.
 
 - Violations in added lines are prohibited immediately. The module determines the enforcement mode.
-- A counter in `ratchet.json` can only decrease. When it drops, the PR updates the file in the same diff.
-- `uf ci` verifies that the file matches the actual counts and is no worse than the default branch version (`git show <base>:.ultra_flow/ratchet.json`). CI never commits anything itself.
-- An increase in a violation count or a drop in test count weakens the guarantee. It requires an explanation in `design.md` and human approval, and CI shows it in the `ratchet.json` diff.
+- A count on the head may not exceed the count on the base. CI never commits anything itself.
+- An increase in a violation count or a drop in test count weakens the guarantee. It requires an explanation in the change's own `design.md` and human approval, and CI shows both counts in its report.
 
 This lets a project with a thousand mocks in its tests adopt ultra_flow the same day. From then on, the mock count can only decrease.
 
@@ -1287,7 +1292,7 @@ runtime --JSON--> uf hook <runtime> <event>
 | `.ultra_flow/principles.toml` | Selected principles and parameters. The agent cannot edit this file, and approval includes its hash | Yes |
 | `.ultra_flow/changes/<name>/contract.json` | Change contract | Yes |
 | `.ultra_flow/changes/<name>/approval.json` | Approval hash, approver, authorizing message, and whether approval was manual or automatic | Yes |
-| `.ultra_flow/ratchet.json` | Bad practice counters for the T rules | Yes |
+| `.ultra_flow/quarantine.toml` | Quarantined flaky tests, changed only through a change | Yes |
 | `.ultra_flow/runs/` | Run logs, gate output | No |
 | `<runtime directory>/ultra_flow-manifest.json` | SHA of each installed file | No |
 
@@ -1503,7 +1508,7 @@ Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 preced
 |---|---|---|---|---|
 | E8 | Gate core in the `uf` CLI | High | M | Start with “Development isolation and the test sandbox” and a prototype on Claude Code and GigaCode. Implement modules with `module.toml` and modes `off`, `warn`, `block`, layered settings and `uf config list` showing value sources, a JSON module protocol over stdin and stdout, prompt slots, `uf new` with failing and passing fixtures, and `uf pack add`. Write built-in gates as modules. Build the `ultra-flow` package in Python with uv as described in “Technical architecture”, including the layout, `uf hook` with dialects, runtime descriptors, `uf build-adapters --check`, and CI on three operating systems. Implement the `uf-gates` layer with the neutral `.ultra_flow/contract.json` contract and the `uf contract` adapter for OpenSpec. Move gate logic to the CLI, support approval by phrase in chat through `UserPromptSubmit`, autonomous mode through a human-entered slash command, and thin hook adapters. This is a prerequisite for E7 and the target for all new gates from the outset. Render the Next block in every stage-ending command, add `uf next` with wait estimates from `.ultra_flow/runs/`, and the `Stop` check |
 | E9 | Engineering hygiene principles | High | M | Remove comments from ultra_flow itself under B11. Add `docs/principles.md` with a table of principles, enforcement mechanisms, and strictness. Implement agent-led setup with `INSTALL.md` for agents, the `/ultra_flow:setup` skill, `uf install <runtime>`, `uf init --propose` and `--apply` after approval by phrase, and a test denial in `uf doctor`. Let the adapter pass through events in projects without `.ultra_flow/`. Define the scope of each principle. Protect `principles.toml` against agent edits and include its hash in approval. Use `uf doctor` for A1-A4 and linter conflicts with B11. Add gates for B1, B3, B5, B6, B8, B9, B11 and a principles line in the analyst's report |
-| E10 | Testing principles | High | M | Implement project-wide enforcement with `uf audit` taking a snapshot during setup, `ratchet.json` checked against the default branch, a `uf ci` job and PR template with the T14 checklist added to the project during setup, and `uf hook git pre-commit`. Implement A5 and rules T1-T14 from “Testing principles”, including a layer map in `uf init`, JUnit XML parsing, automatic execution of the contract suite against the real store, a ratchet for bad practices, token lists in stack plugins, and the reviewer checklist |
+| E10 | Testing principles | High | M | Implement project-wide enforcement with `uf audit` taking a snapshot during setup, the ratchet computed against the base SHA of the default branch, a `uf ci` job and PR template with the T14 checklist added to the project during setup, and `uf hook git pre-commit`. Implement A5 and rules T1-T14 from “Testing principles”, including a layer map in `uf init`, JUnit XML parsing, automatic execution of the contract suite against the real store, a ratchet for bad practices, token lists in stack plugins, and the reviewer checklist |
 | E1 | Adversarial review before approval | High | S | Run `plan-reviewer` inside `/ultra_flow` for class S and above. Record the verdict in `review.md` and include it in the hash. Allow up to two review and revision cycles, then send unresolved comments to the human. Remove the hardcoded model from agents (`model: opus`). Configure reviewers in `uf init` as a list of models from the current runtime, defaulting to the session model alone. Each model reviews the plan independently. A FAIL from any model sends the plan back for revision |
 | E2 | Decomposition | High | M | When the B1 limit or class threshold is exceeded, the analyst writes a parent change with a `## Sub-changes` list. Each child change goes through its own planning, review, and approval. `smart_build` refuses to execute the parent change. Ship the `classes` and `decomposition` OKF pages with the core, read team overrides through the injector layers, and enforce floors from `.ultra_flow/classes.toml` in lint |
 | E5 | Plugin packaging and marketplace | High | S | Turn the repository into a marketplace with plugins `ultra_flow` (core), `okf-wiki`, `uf-java`, `uf-python`, `uf-react`. Move references and linter packages into stack plugins. Require `delta.html` only for classes M and L. Make diagram-design optional for XS and S. Remove claude-hud from the README. Prefix plugin commands, for example `/ultra_flow:approve`. Build the stack packs of "Stacks" in waves with the `stack.toml` contract, layered language and framework packs, the project stack with `extends`, `uf new stack`, and `uf pack export` |
@@ -1575,5 +1580,5 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 8. **Performance**: groomed on 2026-12-31 (hook latency, token cost per runtime).
 9. **Migration from the current ultra_flow**: decided on 2026-12-31: no migration tool, the rebuild starts from scratch; v1 is only detected and its own `uninstall.sh` named.
 10. **User documentation**: groomed on 2026-12-31.
-11. **Principles B and T in substance**: level A was discussed on 2026-12-31.
+11. **Principles B and T in substance**: groomed on 2026-12-31 (level B independent of stack and runtime, the computed ratchet, default modes of the T groups).
 12. **Success criteria**: which E0 numbers count as beating the competitors.
