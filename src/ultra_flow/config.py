@@ -34,10 +34,19 @@ def _read(path: Path) -> dict:
         raise ConfigError(f"{path}: {exc}") from exc
 
 
+def user_okf_path() -> Path | None:
+    value = _read(user_file()).get("okf_path")
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"{user_file()}: okf_path must be a non-empty string")
+    return Path(value).expanduser()
+
+
 def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict:
     flat = {}
     for key, value in data.items():
-        if key in SCALARS:
+        if key in SCALARS or (key == "okf_path" and path == user_file()):
             flat[key] = value
         elif key in TABLES and isinstance(value, dict):
             flat |= {f"{key}.{k}": v for k, v in value.items()}
