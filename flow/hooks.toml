@@ -19,6 +19,11 @@ timeout = 10
 fail_closed = false
 
 [[hook]]
+kind = "prompt_expansion"  # Claude Code only: /ultra_flow:approve <change>
+timeout = 10
+fail_closed = false
+
+[[hook]]
 kind = "post_tool"
 tools = ["agent"]
 timeout = 30

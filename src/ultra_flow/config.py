@@ -20,7 +20,7 @@ class ConfigError(ValueError):
 
 
 def user_file() -> Path:
-    if sys.platform == "win32":
+    if sys.platform == "win32" and not os.environ.get("XDG_CONFIG_HOME"):
         return Path(os.environ.get("APPDATA", Path.home() / "AppData/Roaming")) / "ultra_flow/config.toml"
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "ultra_flow/config.toml"
 

@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from conftest import fake_tool
 
 FIXTURES = Path(__file__).parent / "fixtures/openspec"
 CHANGE = Path("openspec/changes/demo")
@@ -17,10 +18,7 @@ def repo(tmp_path, monkeypatch):
     (tmp_path / ".ultra_flow").mkdir()
     shutil.copytree(FIXTURES / "valid", tmp_path / CHANGE)
     shutil.copytree(FIXTURES / "lint/clean", tmp_path / CHANGE, dirs_exist_ok=True)  # passes uf lint
-    binary = tmp_path / "bin/openspec"
-    binary.parent.mkdir()
-    binary.write_text("#!/bin/sh\nexit 0\n")
-    binary.chmod(0o755)
+    binary = fake_tool(tmp_path / "bin/openspec", "sys.exit(0)")
     monkeypatch.setenv("PATH", str(binary.parent) + os.pathsep + os.environ["PATH"])
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     assert uf(tmp_path, "contract", "demo").returncode == 0
