@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 
 import pytest
@@ -52,7 +53,7 @@ def test_project_only_ignores_user_relaxation(env):
 def test_invalid_mode_names_the_file(env):
     _, state = env
     write(state / "config.toml", '[modules.scope]\nmode = "blok"\n')
-    with pytest.raises(config.ConfigError, match=str(state / "config.toml")):
+    with pytest.raises(config.ConfigError, match=re.escape(str(state / "config.toml"))):
         config.load(state)
 
 
