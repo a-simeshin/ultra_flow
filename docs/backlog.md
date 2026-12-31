@@ -1095,4 +1095,16 @@ Unsupported agents include Warp (no hooks), Crush (hooks cannot see subagents), 
 
 ## Open questions
 
-None. The next grooming step is to discuss the merits of the principles.
+Gaps found on 2026-12-31, in the order they will be groomed:
+
+1. **Installation**: missing uv or Python, corporate proxies, internal PyPI mirrors, air-gapped machines, what a second developer cloning a repository with `.ultra_flow/` must install, installation in CI, clean uninstall.
+2. **Updates**: versioning of uf, packs and adapters; migrations of the `.ultra_flow/` schema; changes in flight during an update; a version pinned for the team; rollback; deprecation policy; runtime updates that break hooks.
+3. **Telemetry**: what is measured and where it is stored, local or remote, opt-in, privacy, export to the team's OpenTelemetry or Langfuse, and how it feeds E0 and wait estimates.
+4. **Trust and security**: a cloned repository whose project stack runs commands needs a trust step; signing and pinning of packs; supply chain.
+5. **Failure and recovery**: a crashing `uf`, a failing hook, a stuck change, cancelling and rolling back a change, resuming after an interruption.
+6. **Team work**: several developers and parallel changes, approval by someone other than the author, CODEOWNERS, who may relax rules.
+7. **Performance**: hook latency (Python start-up on every tool call) and the token cost of a change.
+8. **Migration from the current ultra_flow** to the rebuild.
+9. **User documentation**: site, tutorial, `/ultra_flow:help`.
+10. **Principles B and T in substance**: level A was discussed on 2026-12-31.
+11. **Success criteria**: which E0 numbers count as beating the competitors.
