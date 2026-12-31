@@ -310,6 +310,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Admin rights and sources | Setup asks about admin rights, available package managers and allowed sources (public PyPI and Homebrew, corporate index, tap or mirror, fork, offline kit); without admin everything lives in the home directory, `ziglang` replaces a system compiler, uf never runs `sudo` |
 | Repository trust | A cloned repository runs none of its commands until the user trusts that exact set (`uf trust`, a hash in the user's config); changed commands are asked again with a diff; gates work before trust; CI is trusted implicitly |
 | Supply chain | `.ultra_flow/uf.lock` pins uf and packs by hash; releases carry PEP 740 attestations checked by `uf doctor --verify`; third-party packs only through a change; executable pack code falls under `uf trust`; SBOM per release |
+| Failures | A failing or timed-out hook blocks product writes only and says why, with an error id and log; `ULTRA_FLOW=off` is recorded and surfaced by `uf ci` in the PR; atomic state writes; `uf bug` drafts an issue the user may send |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -545,6 +546,16 @@ Owner decision, 2026-12-31. Checked the same day: PyPI serves PEP 740 provenance
 3. **Third-party packs only through a change.** Official packs are `uf-*` published from our repository; any other pack needs a change naming source, version and hash, is marked third-party in `uf config list`, and uf never pulls packages on its own.
 4. **Executable pack code runs only after trust.** A pack with code (a report adapter, a validator) falls under the same `uf trust` as repository commands; OKF pages and descriptors are data and run nothing.
 5. **uf's own dependencies** are few and pinned; every release ships a CycloneDX SBOM, Dependabot watches advisories, and `uf doctor` reports a yanked installed version.
+
+### When uf or a hook fails
+
+Owner decision, 2026-12-31.
+
+1. **A failing hook blocks product writes only.** Reading, searching and running tests keep working, so the agent can investigate and explain. The agent gets a short message; the Next block gives the user the error id, the log path `.ultra_flow/runs/errors/<id>.log`, and what to do: `uf doctor` or, for now, `ULTRA_FLOW=off`.
+2. **Every hook has its own timeout.** The adapter sets an explicit timeout per hook (for example 10 seconds) instead of the runtime default; a timeout is a failure as in item 1, never a silent pass.
+3. **`ULTRA_FLOW=off` leaves a trace.** Switching uf off is recorded in the change journal; `uf ci` in the PR lists the edits made without gates and proposes rechecking them (`check.full`, `Files`, B1).
+4. **State survives a crash mid-write.** Every write is atomic (temp file and rename); state lives in git, so a damaged file is restored with `git checkout`, and `uf doctor` finds such files and names the command.
+5. **A repeating failure.** The same error three times in a row makes the Next block propose `uf bug`, which drafts an issue with versions, platform and the log, without code or prompts. The user decides whether to send it; this is not telemetry, uf sends nothing itself.
 
 ### One entry point: the uf skill
 
