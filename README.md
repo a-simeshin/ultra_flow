@@ -3,6 +3,8 @@
 [![en](https://img.shields.io/badge/lang-en-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.md)
 [![ru](https://img.shields.io/badge/lang-ru-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.ru.md)
 
+> **Rebuild in progress.** Ultra Flow v2 is being rebuilt from scratch on `main`. This README and `docs/` describe v1, which is frozen on the [`v1`](https://github.com/a-simeshin/ultra_flow/tree/v1) branch; the install commands below fetch it from there.
+
 > Personal fork of [disler/claude-code-hooks-mastery](https://github.com/disler/claude-code-hooks-mastery) — a multi-agent framework for **Java**, **React/TypeScript**, and **Python** projects built on Claude Code hooks.
 
 ## Goal
@@ -21,7 +23,7 @@ Make Claude Code agent work **independently and consistently** — you describe 
 ## Quick Start
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/install.sh | bash
 ```
 
 Installs `.claude/` directory with refs, agents, hooks, and validators into the current project.
@@ -34,7 +36,7 @@ bash install.sh --force
 
 
 # Uninstall
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/uninstall.sh | bash
 ```
 
 ## Architecture
