@@ -1,6 +1,7 @@
 import subprocess
 from pathlib import Path
 
+from ultra_flow import scan
 from ultra_flow.scan import Finding, code_lines, scan_file
 from ultra_flow.scan.diff import added_lines
 from ultra_flow.scan.python import comments
@@ -57,6 +58,7 @@ def test_headers(tmp_path):
     (tmp_path / "b.py").write_text("pass")
     assert [f.kind for f in scan_file(path, text)] == ["comment", "comment"]
     (tmp_path / "c.py").write_text(text)
+    scan._common_header.cache_clear()
     assert [f.kind for f in scan_file(path, text)] == ["directive", "directive"]
     state = tmp_path / ".ultra_flow"
     state.mkdir()

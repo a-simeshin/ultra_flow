@@ -37,6 +37,7 @@ def _license_header(path, text):
 MARKERS = ("copyright", "license", "©")
 
 
+# ponytail: cached for the life of the process (one gate run); a long-lived caller clears it after files change
 @lru_cache(maxsize=64)
 def _common_header(root: Path, header: tuple[str, ...]) -> str:
     """The leading lines of `header` shared by most Python files under root; one walk per root and header."""
