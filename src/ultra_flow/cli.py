@@ -6,7 +6,7 @@ import os
 import sys
 from collections.abc import Callable
 
-from ultra_flow import __version__, runtimes
+from ultra_flow import __version__, config_cli, runtimes
 from ultra_flow.contract import cli as contract_cli
 from ultra_flow.modules import cli as modules_cli
 
@@ -47,6 +47,7 @@ def _module(args: argparse.Namespace) -> int:
 
 
 COMMANDS["module"] = ("run a built-in module over the JSON protocol", _module_args, _module)
+COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 
