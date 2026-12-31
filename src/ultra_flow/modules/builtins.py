@@ -10,6 +10,7 @@ import sys
 from fnmatch import fnmatchcase
 
 from ultra_flow.contract import model
+from ultra_flow.project import fold
 
 PLAN = "openspec/changes/"
 PROTECTED = (".ultra_flow/changes/*/approval.json", ".ultra_flow/changes/*/auto.json", ".ultra_flow/changes/*/journal.jsonl",
@@ -28,8 +29,8 @@ def _approved_files(req: dict) -> list[str]:
 
 
 def scope(req: dict) -> dict:
-    allowed = _approved_files(req)
-    outside = [p for p in req.get("paths", []) if p not in allowed and not p.startswith(PLAN)]
+    allowed = {fold(f) for f in _approved_files(req)}
+    outside = [p for p in req.get("paths", []) if fold(p) not in allowed and not p.startswith(PLAN)]
     if not outside or not any(c["approved"] for c in _changes(req)):
         return {"verdict": "pass"}  # no approved change: the approval module answers
     named = "; ".join(f"{c['name']}: {', '.join(c['files'])}" for c in _changes(req) if c["approved"])
@@ -50,9 +51,9 @@ def approval(req: dict) -> dict:
 
 
 def protected_state(req: dict) -> dict:
-    allowed = _approved_files(req)
-    hit = [p for p in req.get("paths", []) if any(fnmatchcase(p, g) for g in PROTECTED)
-           or (p.startswith(".ultra_flow/") and p not in allowed)]
+    allowed = {fold(f) for f in _approved_files(req)}
+    hit = [p for p in req.get("paths", []) if any(fnmatchcase(fold(p), fold(g)) for g in PROTECTED)
+           or (fold(p).startswith(".ultra_flow/") and fold(p) not in allowed)]
     if not hit:
         return {"verdict": "pass"}
     return {"verdict": "fail", "reason": f"uf: {', '.join(hit)} is uf state; it changes only through uf commands",
