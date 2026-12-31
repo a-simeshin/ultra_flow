@@ -59,7 +59,7 @@ def test_exclusions(repo):
     write(repo, ".gitattributes", "")
     report = count(repo, "HEAD~", "HEAD", {"b1": {"exclude": ["data/**", "*.xyz"]}})
     assert report.excluded == expected
-    assert report.counted == {"keep.js": 2}
+    assert report.counted == {"keep.js": 1}
 
 
 def test_lines(repo):

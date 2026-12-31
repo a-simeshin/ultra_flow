@@ -6,7 +6,7 @@ import sys
 
 from ultra_flow import approval, project, state
 from ultra_flow.contract import cli, model, openspec
-from ultra_flow.gates import size
+from ultra_flow.gates import b1, size
 
 PURPOSE = re.compile(r"^## Purpose[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
@@ -21,6 +21,7 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
         except state.StateError as exc:
             problems.append(f"openspec validate --strict failed: {' '.join(str(exc).splitlines())}")
         scenarios = openspec.scenarios(change)
+        problems += openspec.overlaps(p, name)
         if "plan_hash" in contract and (
             contract["plan_hash"] != openspec.plan_hash(change)
             or contract["tasks"] != openspec.tasks(change / "tasks.md")
@@ -44,6 +45,8 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
         if not any(scenario["name"] in test for test in tests):
             problems.append(f'{scenario["source"]}: scenario "{scenario["name"]}" is not named in any task\'s Tests')
 
+    if result := b1.evaluate(p, name, contract, "plan"):
+        problems.append(f"{result['action']}: {result['reason']}")
     cls, _ = size.classify(p.root, model.files(contract))
     if cls in ("M", "L") and not (change / "delta.html").is_file():
         problems.append(f"class {cls}: delta.html is missing")
@@ -76,3 +79,23 @@ def run(args: argparse.Namespace) -> int:
             print(f"{name}: {problem}", file=sys.stderr)
             failed = True
     return int(failed)
+
+
+def add_archive(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("change")
+
+
+def run_archive(args: argparse.Namespace) -> int:
+    p = cli.find_project(args)
+    if p is None:
+        return 2
+    try:
+        missing = openspec.archive(p, args.change)
+    except (OSError, state.StateError) as exc:
+        print(f"uf: {exc}", file=sys.stderr)
+        return 1
+    for line in missing:
+        print(f"{args.change}: {line}", file=sys.stderr)
+    if not missing:
+        print(f"{args.change}: archived; every scenario is in the live spec")
+    return int(bool(missing))

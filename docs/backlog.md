@@ -34,6 +34,8 @@ OpenSpec stands apart as a format and CLI rather than an agent workflow. It prov
 
 Reviewing the OpenSpec 2.5 source revealed a risk (`openspec-parallel-merge-plan.md` at the repository root). If two active changes modify (`MODIFIED`) the same requirement, `archive` for the second silently overwrites the entire requirement, discarding the first change's scenarios without warning. The document does not say whether 2.5 fixed this defect. Verify this before E2 and E11. This directly threatens decomposition into parallel child changes, so the `uf` gate rejects two unarchived changes that modify the same requirement. Changes are archived one at a time and checked against the live spec.
 
+Verified on 2026-12-31 with OpenSpec 2.5.0 (`tests/test_openspec_archive.py`): the defect is fixed. Archiving the second change aborts with "current spec contains scenario(s) not present in the modified block ... Refresh the change spec before archiving to avoid dropping scenarios" and changes no files, so the first change's scenarios survive. The `uf lint` overlap check and the `uf archive` scenario check stay: they catch the conflict at planning time and guard older OpenSpec versions.
+
 The main distinction of ultra_flow is its deterministic gates. Approval is bound to a hash, each task has `Files` and `Tests`, and `change_scope` runs after each builder. Competitors put these rules in prompts that the model can bypass. This distinction is worth developing and demonstrating.
 
 The backlog addresses the following weaknesses.
