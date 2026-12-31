@@ -1,5 +1,5 @@
 ---
-name: plan-reviewer
+name: uf-plan-reviewer
 description: Independently review a class S or larger change before human approval.
 tools: ["read_file"]
 ---

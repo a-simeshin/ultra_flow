@@ -39,7 +39,7 @@ def decide(runtime: str, name: str, stdin: str):
         session.count(event)
         return None
     snap = snapshot.load(project.state)
-    if snap is None or not snap["fast"]:
+    if snap is None or not snap["fast"] or project_.is_v1_installed(project):
         return SLOW
     from ultra_flow.modules import builtins
 

@@ -129,7 +129,7 @@ COMMANDS["review"] = ("record plan review verdicts or show their aggregate", rev
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
-COMMANDS["doctor"] = ("diagnose hook performance", doctor.add, doctor.run)
+COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 

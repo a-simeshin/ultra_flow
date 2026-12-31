@@ -28,6 +28,16 @@ class Project:
         return path.resolve().relative_to(self.root.resolve()).as_posix()
 
 
+V1_MESSAGE = "Remove v1 with its own uninstall.sh, then run setup."
+
+
+def is_v1_installed(project: Project) -> bool:
+    hooks = project.root / ".claude/hooks"
+    return hooks.is_dir() and ((hooks / "validators").is_dir() or any(
+        (hooks / name).is_file() for name in ("change_gate.py", "change_scope.py", "context_router.py")
+    ))
+
+
 def fold(path: str) -> str:
     """The form paths are compared in: case-insensitive on Windows and macOS, as their file systems are."""
     return path.casefold() if sys.platform in ("win32", "darwin") else path

@@ -1,0 +1,5 @@
+[[paths]]
+glob = "**"
+profile = "software"
+check.fast = ["python", "-c", "print('fast')"]
+check.full = "python -c \"print('full')\""

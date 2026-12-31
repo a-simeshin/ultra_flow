@@ -1,5 +1,5 @@
 ---
-name: verification
+name: uf-verification
 description: Verify the implemented task and its tests after the build.
 ---
 Compare the task diff and test results with the approved contract.

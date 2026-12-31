@@ -1,0 +1,39 @@
+[tokens.mock_framework]
+rules = [
+    { id = "unittest.mock", pattern = 'unittest.mock', in = "code" },
+    { id = "mock.patch", pattern = 'mock.patch', in = "code" },
+    { id = "MagicMock", pattern = 'MagicMock', in = "code" },
+]
+
+[tokens.call_assertion]
+rules = [
+    { id = "assert_called", pattern = 'assert_called*', in = "code" },
+]
+
+[tokens.sleep]
+rules = [
+    { id = "time.sleep", pattern = 'time.sleep', in = "code" },
+]
+
+[tokens.private_access]
+rules = [
+    { id = "getattr", pattern = 'getattr(', in = "code" },
+    { id = "setattr", pattern = 'setattr(', in = "code" },
+]
+
+[tokens.clock_random]
+rules = [
+    { id = "datetime.now", pattern = 'datetime.now', in = "code" },
+    { id = "uuid4", pattern = 'uuid4', in = "code" },
+]
+
+[tokens.output_log]
+rules = [
+    { id = "print", pattern = 'print', in = "code" },
+    { id = "caplog", pattern = 'caplog', in = "code" },
+]
+
+[tokens.port_literal]
+rules = [
+    { id = "localhost", pattern = 'localhost:\d+', in = "string" },
+]

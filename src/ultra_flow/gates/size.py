@@ -52,7 +52,7 @@ def add(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--json", action="store_true")
 
 
-def _default_base(root: Path) -> str:
+def default_base(root: Path) -> str:
     head = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD"], cwd=root, capture_output=True, check=False)
     if head.returncode == 0:
         return "HEAD"
@@ -64,7 +64,7 @@ def limit(principles: dict) -> int:
 
 
 def measure(root: Path, plan: dict, principles: dict, base: str | None = None) -> dict:
-    report = b1.count(root, base or plan.get("base_sha") or _default_base(root), None, principles)
+    report = b1.count(root, base or plan.get("base_sha") or default_base(root), None, principles)
     return dict(asdict(report), total=report.total, limit=limit(principles))
 
 
