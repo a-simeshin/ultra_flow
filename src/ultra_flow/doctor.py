@@ -9,7 +9,9 @@ from pathlib import Path
 from statistics import median
 from time import perf_counter
 
-BUDGET_MS = 100
+# The hook latency budget at p95. Windows starts processes slower: hosted windows-latest runners measured p95
+# 73-80 ms in one run and 99-122 ms in another for the same hook code, so Windows gets a measured 150 ms.
+BUDGET_MS = 150 if sys.platform == "win32" else 100
 TOOLS = {"claude-code": ("Write", "Read"), "gigacode": ("write_file", "read_file")}
 
 
