@@ -346,6 +346,7 @@ The **discipline profile** defines what counts as the product, how to verify it,
 | `ui` | `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, stylesheets, iOS and Android UI directories | UI code, design tokens, `PRODUCT.md`, `DESIGN.md` | `impeccable detect --json` on changed UI files, e2e with real input on critical paths, screenshots of every touched state | `## Surface` in the proposal lists the touched states; a programmatic click does not prove clickability; a redesign is class L |
 | `infra` | `*.tf`, `.terraform.lock.hcl`, shell scripts, `Dockerfile`, Kubernetes manifests | infrastructure code, scripts | `terraform fmt`, `validate`, tflint, trivy or checkov, `terraform test`, shellcheck, bats | The agent never runs `apply` or any command that changes a real environment; plan-only tests are flagged |
 | `ml` | `dvc.yaml`, `MLproject`, Hydra configs, `torch`, `sklearn`, `mlflow` dependencies | Training and inference code, configs, evaluation specs (weights and data excluded) | Smoke training on a tiny subset, evaluation on a fixed set against the baseline | The metric delta comes with its invariant; the agent never runs full training or a registry promotion; tolerance-based comparisons; explicit leakage-free split |
+| `qa` | Test case directories, `.feature` files, TMS exports | Test cases, checklists, test plans | Template completeness, duplicates, traceability to acceptance criteria | Every acceptance criterion has a case; only a human records a manual run result; TMS sync shows a diff first |
 | `docs` | Markdown only | Documents | Markdown linter, link checker | None |
 
 This clarifies two aspects of the principles.
@@ -1318,6 +1319,18 @@ Owner decision, 2026-12-31.
 - **Gates that help**: a method changed after results (another test, another slice, excluded outliers) returns the change for approval and shows in the PR; the notebook runs top to bottom on a fresh kernel with deterministic or cleared outputs; the data version or snapshot is recorded; **personal data is never committed**: uf scans notebook outputs for columns and values that look like PII (email, phone, passport) and blocks the commit; warehouse reads are allowed with limits (row cap, cost estimate), writes are denied.
 - **Switched off**: the `software` T rules; B1 counts code cells only; the notebook run replaces tests.
 - **Gain**: conclusions that can be trusted (method fixed in advance, numbers traceable), reproducible analysis, no personal data in the repository, and reviewers do not recompute figures by hand.
+
+### Manual tester
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: test design from requirements (test cases, checklists), a test plan for a change or a release, exploratory testing charters, choosing the regression set, preparing test data, writing up found bugs.
+- **Coverage**: a new `qa` profile (indicators: test case directories, `.feature` files, exports of a TMS such as TestRail, Qase, Allure TestOps or TestIT); the product is test cases (Markdown, YAML or Gherkin), checklists and test plans.
+- **Approves and receives**: test design for every change, prepared together with the code: the agent drafts cases from the acceptance criteria and `## Surface` with explicit techniques (boundary values, equivalence classes, negative cases), and the tester approves them; "what to test" in the Next block for a ready change (touched areas and states, risks, a link to the test environment); the regression set derived from the diff; structured bug reports (steps, expected, actual, environment, attachments) written from the tester's words and filed in the tracker, with a link kept in the repository.
+- **Gates that help**: traceability, every acceptance criterion has at least one case, a gap blocks; case template completeness and duplicate detection; **only a human records a manual run result**, the agent never marks a manual case as passed; TMS sync through its API or CLI as a separate command, with the diff shown before sending.
+- **Switched off**: T rules and code rules; B1 counts test documents as the product.
+- **Without code**: entirely through the uf skill and the Next block ("show what to test in change X", "file a bug: ...").
+- **Gain**: test design ready together with the code, every criterion covered, regression chosen from the actual change rather than memory, consistent bug reports.
 
 ## Epics
 
