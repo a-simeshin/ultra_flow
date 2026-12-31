@@ -311,6 +311,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Repository trust | A cloned repository runs none of its commands until the user trusts that exact set (`uf trust`, a hash in the user's config); changed commands are asked again with a diff; gates work before trust; CI is trusted implicitly |
 | Supply chain | `.ultra_flow/uf.lock` pins uf and packs by hash; releases carry PEP 740 attestations checked by `uf doctor --verify`; third-party packs only through a change; executable pack code falls under `uf trust`; SBOM per release |
 | Failures | A failing or timed-out hook blocks product writes only and says why, with an error id and log; `ULTRA_FLOW=off` is recorded and surfaced by `uf ci` in the PR; atomic state writes; `uf bug` drafts an issue the user may send |
+| Stuck and cancelled changes | Explicit change states; resume from the last commit in the next session; uncommitted work never discarded without the user; stuck detection hands the choice to the human; `uf park`, `uf cancel`, `uf revert` through a PR |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -556,6 +557,18 @@ Owner decision, 2026-12-31.
 3. **`ULTRA_FLOW=off` leaves a trace.** Switching uf off is recorded in the change journal; `uf ci` in the PR lists the edits made without gates and proposes rechecking them (`check.full`, `Files`, B1).
 4. **State survives a crash mid-write.** Every write is atomic (temp file and rename); state lives in git, so a damaged file is restored with `git checkout`, and `uf doctor` finds such files and names the command.
 5. **A repeating failure.** The same error three times in a row makes the Next block propose `uf bug`, which drafts an issue with versions, platform and the log, without code or prompts. The user decides whether to send it; this is not telemetry, uf sends nothing itself.
+
+### Stuck, interrupted, cancelled and reverted changes
+
+Owner decision, 2026-12-31.
+
+1. **The change state is always explicit**: grooming, approved, building (task N of M), verifying, done, parked, cancelled. `uf status` shows it with the last event.
+2. **Resuming after an interruption** (closed session, exhausted limits, a dead container). State and task branches live in the repository, so the next session's Next block says "change X, task 3 of 5, the last check failed: continue with ...". An interrupted task resumes from its last commit.
+3. **Uncommitted edits in a task worktree are never discarded by uf.** It shows the diff; the user chooses to keep and continue or to discard.
+4. **uf detects being stuck**: the same task's check failing 3 times in a row (configurable) or no progress. The agent stops and the Next block offers: split the task again, adjust the plan (the change returns for approval), or park the change.
+5. **`uf park` and `uf resume`.** A parked change keeps its branches and frees its worktrees, for when another change is urgent.
+6. **`uf cancel` with a reason.** The change moves to `changes/archive/` marked cancelled; clean worktrees are removed; only merged branches are deleted (`git branch -d`); unmerged ones are listed and deleted only after the user's explicit yes.
+7. **Reverting a merged change: `uf revert <change>`** creates a new change with `git revert` of its commits, through a PR. Child changes of a decomposition are reverted in reverse `Depends` order.
 
 ### One entry point: the uf skill
 
@@ -1320,7 +1333,7 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 2. **Updates**: groomed on 2026-12-31 (who decides, check frequency, migrations, runtime updates that break hooks). Deprecation policy remains.
 3. **Telemetry**: decided on 2026-12-31: off by default, always; opt-in by the user; deferred.
 4. **Trust and security**: groomed on 2026-12-31 (repository trust, pinning and signing).
-5. **Failure and recovery**: a crashing `uf`, a failing hook, a stuck change, cancelling and rolling back a change, resuming after an interruption.
+5. **Failure and recovery**: groomed on 2026-12-31 (failing uf or hooks; stuck, interrupted, cancelled and reverted changes).
 6. **Team work**: several developers and parallel changes, approval by someone other than the author, CODEOWNERS, who may relax rules.
 7. **Performance**: hook latency (Python start-up on every tool call) and the token cost of a change.
 8. **Migration from the current ultra_flow** to the rebuild.
