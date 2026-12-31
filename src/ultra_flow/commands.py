@@ -25,6 +25,7 @@ from ultra_flow import (
 from ultra_flow.contract import cli as contract_cli
 from ultra_flow.gates import lint, scope, size
 from ultra_flow.modules import cli as modules_cli
+from ultra_flow.principles import cli as principles_cli
 
 # name -> (help, add_arguments, run). Later commands register here in one line.
 COMMANDS: dict[str, tuple[str, Callable[[argparse.ArgumentParser], None], Callable[[argparse.Namespace], int]]] = {}
@@ -54,6 +55,7 @@ COMMANDS["lint"] = ("check changes before approval", lint.add, lint.run)
 COMMANDS["scope"] = ("check the working tree against a change after a builder returns", scope.add, scope.run)
 COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
 COMMANDS["bug"] = ("draft an issue for a uf internal error; uf sends nothing", failures.add_bug, failures.bug)
+COMMANDS["principles"] = ("list principles and their enforcement modes", principles_cli.add, principles_cli.run)
 COMMANDS["release"] = ("check that every manifest carries the package version", release.add, release.run)
 COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)
 COMMANDS["slot"] = ("show or list prompt slots", slot_cli.add, slot_cli.run)
