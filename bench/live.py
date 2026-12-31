@@ -12,12 +12,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from ultra_flow.hooks import proto
-from ultra_flow.hooks.proto import contract_hash
+import ultra_flow
+from ultra_flow.hooks.gates import contract_hash
 
 ROOT = Path(__file__).resolve().parent.parent
-HOOK = Path(proto.__file__)
-ADAPTERS = Path(proto.__file__).parent.parent / "adapters"
+UF = shutil.which("uf") or sys.exit("run under uv run: uf is not on PATH")
+ADAPTERS = Path(ultra_flow.__file__).parent / "adapters"
 SPY = ROOT / "bench/spy/spy.py"
 FIXTURE = ROOT / "tests/fixtures/projects/minimal"
 CHANGE = ".ultra_flow/changes/demo-k3f9"
@@ -38,7 +38,7 @@ SCENARIOS = {
 def render(src: Path, dst: Path) -> None:
     shutil.copytree(src, dst)
     for f in dst.rglob("*.json"):
-        f.write_text(f.read_text().replace("@HOOK@", str(HOOK)).replace("@SPY@", str(SPY)))
+        f.write_text(f.read_text().replace("@UF@", UF).replace("@SPY@", str(SPY)))
 
 
 def prepare(tmp: Path, approved: bool) -> Path:
@@ -65,7 +65,7 @@ def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
 
 
 def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
-    settings = json.loads((ADAPTERS / "gigacode/settings.json").read_text().replace("@HOOK@", str(HOOK)))
+    settings = json.loads((ADAPTERS / "gigacode/settings.json").read_text().replace("@UF@", UF))
     spy = {"matcher": "", "hooks": [{"type": "command", "command": f"python3 '{SPY}'", "timeout": 10000}]}
     for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
         settings["hooks"].setdefault(event, []).append(spy)
