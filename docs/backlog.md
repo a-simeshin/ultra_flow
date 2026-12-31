@@ -17,18 +17,18 @@ Make ultra_flow a competitive alternative to [GSD Core](https://github.com/open-
 
 Measurements were taken on 2026-12-31 using fresh repository clones.
 
-| | ultra_flow | Superpowers | GSD Core | OpenSpec |
-|---|---|---|---|---|
-| Description | Gated workflow built on OpenSpec | Collection of skills for development practices | Context and phase management system | Specification format and CLI for changes |
-| Size | 3 commands, 3 agents, about 13,500 lines, including about 9,000 lines of Java, React, and Python reference material | 15 skills, about 23,000 lines | About 70 commands, 45 agents, and 480,000 lines | TypeScript CLI (about 62,000 lines in `src`), 13 skills |
-| GitHub stars | | About 346,000 | 12,800. The previous repository gsd-build/get-shit-done (64,000) was archived on 2026-06-26 | About 78,000 |
-| Runtimes | Claude Code only | About 16 agents | About 10 | More than 30 assistants via skills |
-| Installation | `curl \| bash`, copy `.claude/` into the project | Marketplace plugin | `npx @opengsd/gsd-core` | npm, Homebrew, curl, or Nix, then `openspec init` |
-| Human approval | Strict. Only a human can approve, and approval is bound to the content hash | Consent in chat | Discuss and Verify steps defined in prompts | A human reviews the plan before coding. There are no fixed gates, so artifacts can change at any time |
-| Plan review | Class L only | Self-review with a checklist | `gsd-plan-checker` and the cross-vendor review loop `plan-review-convergence` | None. `openspec-verify-change` uses a model to check the implementation against the artifacts |
-| Decomposition | None | Suggests splitting the work if it spans several independent projects | Milestones and phases | None. Stores (beta) move planning to a separate repository for changes spanning multiple repositories |
-| External knowledge | context7, Serena | None | MemPalace, `extract-learnings` | Live specs in `openspec/specs` and shared stores |
-| Result verification | Scripts check scope, the build, and a test for each scenario | Prompts for TDD and verification-before-completion | Verifier agents | `validate --strict` checks artifact format. A model checks code conformance |
+| | ultra_flow | Superpowers | GSD Core | OpenSpec | Matt Pocock skills |
+|---|---|---|---|---|---|
+| Description | Gated workflow built on OpenSpec | Collection of skills for development practices | Context and phase management system | Specification format and CLI for changes | Engineering method as skills: grilling, spec, tickets, TDD, review |
+| Size | 3 commands, 3 agents, about 13,500 lines, including about 9,000 lines of Java, React, and Python reference material | 15 skills, about 23,000 lines | About 70 commands, 45 agents, and 480,000 lines | TypeScript CLI (about 62,000 lines in `src`), 13 skills | 39 skills (27 in the 1.3.2 plugin), about 2,800 lines of `SKILL.md` |
+| GitHub stars | | About 346,000 | 12,800. The previous repository gsd-build/get-shit-done (64,000) was archived on 2026-06-26 | About 78,000 | About 363,000 |
+| Runtimes | Claude Code only | About 16 agents | About 10 | More than 30 assistants via skills | Claude Code, Codex, Copilot, VS Code, Gemini, and through `npx skills` Cursor, OpenCode, Devin, Windsurf, Amp, pi |
+| Installation | `curl \| bash`, copy `.claude/` into the project | Marketplace plugin | `npx @opengsd/gsd-core` | npm, Homebrew, curl, or Nix, then `openspec init` | Marketplace plugin per agent or `npx skills add`, then `/setup-matt-pocock-skills` |
+| Human approval | Strict. Only a human can approve, and approval is bound to the content hash | Consent in chat | Discuss and Verify steps defined in prompts | A human reviews the plan before coding. There are no fixed gates, so artifacts can change at any time | Grilling questions and a spec the human reads; no recorded approval |
+| Plan review | Class L only | Self-review with a checklist | `gsd-plan-checker` and the cross-vendor review loop `plan-review-convergence` | None. `openspec-verify-change` uses a model to check the implementation against the artifacts | None beyond the grilling dialogue |
+| Decomposition | None | Suggests splitting the work if it spans several independent projects | Milestones and phases | None. Stores (beta) move planning to a separate repository for changes spanning multiple repositories | `to-tickets`: tracker issues with blocking edges, one worktree per ticket in `implement-spec` |
+| External knowledge | context7, Serena | None | MemPalace, `extract-learnings` | Live specs in `openspec/specs` and shared stores | `GLOSSARY.md`, ADRs, `docs/agents/` |
+| Result verification | Scripts check scope, the build, and a test for each scenario | Prompts for TDD and verification-before-completion | Verifier agents | `validate --strict` checks artifact format. A model checks code conformance | `tdd` and `code-review` skills; no hooks |
 
 OpenSpec stands apart as a format and CLI rather than an agent workflow. It provides the foundation for the ultra_flow contract, including changes with WHEN/THEN scenarios, `validate --strict`, and `archive` to merge changes into live specs. It provides no enforcement through hooks, approval, or code checks. Skills, which are prompts, handle everything else.
 
@@ -75,31 +75,168 @@ The gates form a separate layer (the `uf-gates` plugin and `uf` CLI) independent
 
 - **Neutral contract.** The gates read their own contract in `.ultra_flow/contract.json` instead of OpenSpec files. It contains tasks with `Files`, `Tests`, and `Depends`, scenarios, class, limits, and the hash of the plan shown to the human. Currently, `change_gate.py` and `change_scope.py` parse `tasks.md` themselves and call `openspec validate`. This dependency will be removed.
 - **The workflow produces the contract.** The ultra_flow analyst writes an OpenSpec change, and `uf contract <change>` converts it into the contract. This is the only adapter, and no others are planned for now.
-- **No building on top of other systems.** Connecting the gates to GSD, Superpowers, or OpenSpec without the ultra_flow workflow is outside the backlog. A separate layer provides a clear boundary and makes testing easier. Integrations are not the goal. We can revisit them if the benchmark shows that the gates deliver benefits on their own.
+- **No code that depends on another framework's internals.** The gates read only their own contract. Another framework's plan or the team's tracker issues become a contract through the analyst in `gates` mode (see "Modes, per change"), so no adapter reads GSD, Superpowers or Pocock files directly.
 
-### Coexistence with Superpowers, GSD Core, and OpenSpec
+### Coexistence
 
-The four tools operate at different layers, so in principle they can coexist.
+How ultra_flow works next to Superpowers, Matt Pocock skills, GSD Core, OpenSpec, ponytail, impeccable and diagram-design is described in "Coexistence in a crowded ecosystem" below.
 
-| | Layer | What it leaves in the project | Hooks | Enforcement |
+## Coexistence in a crowded ecosystem
+
+End goal: an engineer says what needs to be done and gets consistent agent work, whether ultra_flow runs alone or next to any other framework. This section describes how ultra_flow behaves when Superpowers, Matt Pocock skills, GSD Core, OpenSpec, ponytail, impeccable and diagram-design are installed on the same machine. The facts below were checked against the sources of the listed versions on 2026-12-31 and verified by an adversarial review.
+
+### Assumptions
+
+- Plugins and skills are installed at user scope, so all of them can be active in every project at once.
+- Every healthy team has an issue tracker. The tracker is team infrastructure, not another framework, so ultra_flow integrates with it directly.
+- Other frameworks will not adapt to ultra_flow. Everything below works without changes on their side.
+
+### The other frameworks, as measured
+
+| | Layer | Where the plan lives | Hooks (Claude Code) | What it writes or blocks |
 |---|---|---|---|---|
-| Superpowers | Agent behavior through brainstorming, TDD, debugging, and verification skills | Plans and specs in `docs/superpowers/` | Only `SessionStart`, which injects an initial prompt | Advisory |
-| GSD Core | Full lifecycle and context, including phases, research, planning, execution, and verification | State in `.planning/` | `PreToolUse` and `PostToolUse`. It only warns about edits outside its own cycle and blocks only `git add -f` on the agent's branch | Advisory with verification by another model |
-| OpenSpec | Plan format and change lifecycle | `openspec/` | None | Checks only the format |
-| ultra_flow | Result verification through artifact gates | `.ultra_flow/`, changes in `openspec/` | All four events | Blocking |
+| Superpowers 7.1 | agent behaviour: brainstorming, TDD, debugging, verification | `docs/superpowers/plans/`, `docs/superpowers/specs/` | `SessionStart` on `startup`, `clear`, `compact`: about 3.2 KB of bootstrap ("if there is even a 1% chance a skill applies, you ABSOLUTELY MUST invoke it", "before entering plan mode, invoke brainstorming") | `brainstorming` commits its spec; `using-git-worktrees` edits and commits `.gitignore` and prefers `EnterWorktree`; `finishing-a-development-branch` offers a local merge to the base branch |
+| Matt Pocock skills 1.3.2 | engineering method: grilling, spec, tickets, TDD, review | the tracker (GitHub, GitLab, local `.scratch/`) | none in the plugin | `/setup-matt-pocock-skills` writes `docs/agents/*.md` and an `## Agent skills` block in `CLAUDE.md` or `AGENTS.md`. Model-invocable: `grilling` (the auto-invocable twin of `grill-me`), `tdd`, `diagnosing-bugs`, `code-review`, `codebase-design`, `domain-modeling` (writes `GLOSSARY.md` and ADRs), `prototype` (writes code next to the module), `research`, `pr`. `implement-spec` may close tickets without a PR. The frozen `git-guardrails-claude-code` (not in the plugin) blocks `push`, `reset --hard`, `clean`, `branch -D`, `checkout .`, `restore .` by matching anywhere in the command string |
+| GSD Core 1.26 | full lifecycle and context | `.planning/` | `SessionStart`, `PreToolUse` (`Write`, `Edit`, `Read`, `Grep`, `Bash`, `Agent`, `Task`, lean-ctx MCP), `PostToolUse`, `SubagentStop`, `Stop`, `PreCompact`, `FileChanged` | always-on blocks: worktree path guard, write guard on large shrinks of `ROADMAP`/`STATE`, secret-read guard, agent isolation guard on `Agent`/`Task` dispatches; the context monitor injects "stop and save state" at 25% context left; the resume hook commits `STATE.md` from `SessionStart`; opt-in: pause hook on `Stop`, Conventional Commits check, `.git/hooks/pre-commit`. The workflow guard that pushes `/gsd:quick` is off by default. 73 model-invocable `gsd-*` skills |
+| OpenSpec 2.5 | plan format and change lifecycle | `openspec/` | none | 13 model-invocable `openspec-*` skills, including `apply-change`, `archive`, `ff`, `continue`, `update`; its metadata schema strips unknown keys of `.openspec.yaml`, including `x-` keys |
+| ponytail 4.8.4 | simplicity discipline | none | `SessionStart`, `SubagentStart` (the ruleset reaches every subagent), `UserPromptSubmit` (mode switches) | `ponytail:` comments in code; "one runnable check, no frameworks" |
+| impeccable 4.13 | UI design quality | `.impeccable/`, `PRODUCT.md`, `DESIGN.md` | `SessionStart`, `PostToolUse` on `Edit|Write` (detector on UI files), `Stop` (deep pass over touched UI files) | never blocks writes; `impeccable hooks on` writes `.claude/settings.local.json`; the engine runs unsandboxed |
+| diagram-design 2.6 | editorial diagrams as HTML and SVG | none | none | writes the diagram files it is asked for; ships `self_check.py` and `verify_geometry.py` |
 
-Coexistence relies on how Claude Code runs all matching `PreToolUse` hooks in parallel. The strictest decision wins in the order `deny`, `defer`, `ask`, `allow` (hooks-guide documentation). Another plugin cannot allow an action that an ultra_flow gate denied.
+### One owner per concern
 
-There are three levels of coexistence.
+In a project with `.ultra_flow/`, each concern has exactly one owner, and the agent is told who it is.
 
-1. **One machine, different projects. Always supported.** The ultra_flow adapter passes through all events in projects without `.ultra_flow/`, so GSD in one project and ultra_flow in another do not interfere.
-2. **One project, complementary layers.**
-   - **OpenSpec** is already built in. It defines the plan format, and ultra_flow executes and verifies the plan. If the agent runs the native `/opsx:apply` before approval, the gate blocks it.
-   - **Superpowers** works as a collection of skills within ultra_flow steps. TDD reinforces B3, and debugging and verification before completion help the builder. There is one conflict. Its own sequence of brainstorming, planning in `docs/superpowers/plans/`, and execution creates no change, so the gate blocks the build without an approved plan. The ultra_flow initial prompt specifies precedence. In a project with `.ultra_flow/`, the change is the plan, and Superpowers skills run within individual steps.
-   - **GSD Core** in the same project as ultra_flow introduces a second orchestrator. Its executors write code based on a plan in `.planning/`, and the ultra_flow gate blocks those writes. In practice, each project uses one of the two.
-3. **Gates alone on top of another planner. The architecture allows it, but the backlog excludes it.** The gates read a neutral `contract.json`, so the `uf contract --from superpowers|gsd` adapter would be the only integration point. The “No building on top of other systems” decision rules it out for now. We will revisit it if benchmark E0 shows that the gates deliver benefits on their own.
+| Concern | Owner | What the others may do |
+|---|---|---|
+| Change lifecycle: plan, approval, build, done | ultra_flow | their lifecycle skills are routed into ultra_flow steps at entry |
+| Plan format | OpenSpec change in the repository | foreign specs, plans and tickets are grooming inputs |
+| Work tracking | the team's tracker | everyone reads and writes the same issues |
+| Technique: TDD, debugging, grilling, review style, domain modelling | any installed skill set | used freely inside ultra_flow steps |
+| Simplicity of the code | ponytail, when installed | its advice becomes checked artifacts (see "Technique integrations") |
+| UI design quality | impeccable, when installed | its detector becomes a gate on UI paths |
+| Visual concepts in the plan | diagram-design, when installed | Mermaid in `design.md` is the fallback |
+| Enforcement | ultra_flow gates and the project CI job `uf ci` | their hooks run too; the strictest decision wins |
+| Knowledge | the OKF base | `GLOSSARY.md`, `docs/adr/`, `docs/agents/`, `PRODUCT.md`, `DESIGN.md` are knowledge sources for `uf context` |
 
-`uf doctor` detects installed copies of Superpowers and GSD Core and reports which of the three levels applies to this project.
+### Conflict surfaces and resolutions
+
+| # | Surface | What collides | Resolution |
+|---|---|---|---|
+| 1 | Hook decisions | several `PreToolUse` hooks on one call | Claude Code runs them in parallel and applies the most restrictive decision (`deny`, `defer`, `ask`, `allow`). ultra_flow returns `deny` or no decision and **never `allow`**: an `allow` skips the user's prompt for that call (ask and deny rules still apply). ultra_flow **never uses `updatedInput`**: rewrites from several hooks are not merged and the winner is undefined. A deny does not undo side effects of other hooks on the same call (GSD consumes single-use sentinels), so ultra_flow denies as early as possible, at entry (row 2). Composition rules of other runtimes are recorded by the E7 dialect tests |
+| 2 | Process ownership | the Superpowers bootstrap, GSD and OpenSpec lifecycle skills, Pocock `implement-spec` all start their own flow, and the flow starts before any write: dialogue, worktrees, commits | **Routing at entry, deterministic.** A `PreToolUse` hook on `Skill` and a `UserPromptExpansion` hook, both driven by the coexistence descriptors, deny foreign lifecycle skills in `owner` mode with a routing reason, for example "superpowers:writing-plans is replaced here: run /ultra_flow:groom with the plan as input". Denied in `owner` mode: Superpowers `writing-plans`, `executing-plans`, `subagent-driven-development`, `finishing-a-development-branch`; OpenSpec `apply-change`, `archive`, `ff`, `continue`, `update` on ultra_flow changes; GSD `quick`, `fast`, `execute-phase`, `autonomous`; Pocock `implement-spec`. Technique skills pass. The soft layer stays: the bootstrap crosswalk tells the model where each foreign process skill maps. The routing target is a model-invocable skill, not a user-only command. E7 confirms that `Skill` is hookable on every runtime |
+| 3 | Plan mode | Superpowers sends plan mode into brainstorming; a human approving `ExitPlanMode` believes they approved the work | a `PreToolUse` hook on `ExitPlanMode` in an ultra_flow project adds a reason that the plan becomes a change for approval and is not an approval itself; the analyst turns the plan into a change |
+| 4 | Approval hijack | `grilling`, `grill-me` and brainstorming ask yes or no questions; a "yes" to them must not approve a change | see "Approval with other frameworks present" below |
+| 5 | Bookkeeping writes and commits | GSD writes and commits `STATE.md`; Superpowers commits specs and `.gitignore`; Pocock writes `.scratch/`, `docs/agents/`, `GLOSSARY.md`, ADRs, research notes; GSD and Pocock write marker blocks into `CLAUDE.md`; OpenSpec writes `openspec/specs/` on sync and archive; worktrees land in `.worktrees/` and `.claude/worktrees/` | coexistence descriptors declare each framework's bookkeeping paths. They are allowed by the pre-approval write gate, excluded from the scope check and from B1, and listed in the change report as "foreign bookkeeping". Marker blocks are matched by their markers, not by file. `.gitignore` is a product file: a change to it needs the contract. Product files are never exempt |
+| 6 | Write paths outside Write and Edit | Bash heredocs, `sed -i`, `NotebookEdit`, MCP tools that edit files or run shells | `PreToolUse` covers `Write`, `Edit`, `MultiEdit`, `NotebookEdit` and the MCP edit tools named in descriptors. Bash and unknown MCP tools cannot be parsed reliably, so a `PostToolUse` check compares `git status --porcelain` of product paths before and after the call; a product change without an approved contract is reported to the model with the instruction to revert it, and `uf ci` rejects it on the PR |
+| 7 | Subagents, worktrees, parallel builders | hooks fire inside subagents, and a deny reason there reaches only the subagent; `implement-spec`, `dispatching-parallel-agents`, GSD executors and ultra_flow E11 run builders in parallel; Superpowers moves the session with `EnterWorktree` | inside a subagent a deny reason says "stop and report to the orchestrator", never "run a command"; routing happens in the main thread. Scope is checked per builder by the commit range of its branch, not by `git status` in a shared tree. `.ultra_flow/` is resolved through `git rev-parse --git-common-dir`, and the contract and approval are committed, so every worktree sees them. GSD guards activate on branches named `agent-*` and `worktree-agent-*`: ultra_flow builders never use `git add -f`, and `uf doctor` reports the GSD guards when GSD is detected |
+| 8 | Bypassing the PR | Superpowers offers a local merge to the base branch; Pocock can close tickets without a PR | setup proposes making `uf ci` a required check in branch protection; `uf doctor` and `uf done` detect commits on the base branch that no PR carried and report them as unchecked |
+| 9 | Session start and forced stops | every framework injects a bootstrap with no priority; ponytail reaches every subagent; GSD injects "stop immediately and save state" and can clear the session; impeccable runs a deep pass on `Stop` | the ultra_flow bootstrap stays at 600 tokens at most, is injected only in ultra_flow projects and re-armed after compaction. It states facts and routing, not imperative system commands, so it does not trip prompt-injection defences. No ultra_flow state is tied to `session_id`: approvals and progress live in `.ultra_flow/`, so a clear or resume loses nothing. ultra_flow itself does not force continuation from `Stop`. The bench measures the total session-start cost per combination |
+| 10 | Names | `code-review` exists in Pocock and as a Claude Code built-in; the current ultra_flow installs `builder`, `validator`, `plan-reviewer`, `/approve` into the project's `.claude/` by `cp -r` and gates by the agent name `builder` | the rebuild prefixes every name: plugin namespace `ultra_flow:`, `uf-` in flat skill directories such as `.agents/skills`. Gates key on the contract and the builder's branch, never on an agent name. `uf doctor` lists collisions |
+| 11 | Instruction files and settings | Pocock, GSD write blocks into `CLAUDE.md`; GSD writes `permissions.allow` and `statusLine` and reads its statusline bridge file; `Read()` deny rules make every compound `cd X && cat` prompt | ultra_flow writes nothing into `CLAUDE.md` or `AGENTS.md`, never sets `statusLine`, never adds `permissions.allow`. Secret protection is a hook, not `Read()` deny rules |
+| 12 | Git hooks and guards | GSD's opt-in `.git/hooks/pre-commit`; `core.hooksPath` holds one value; Pocock's guardrails block destructive commands by substring | ultra_flow never installs git hooks; the optional pre-commit check is a snippet for the team's existing hook manager. ultra_flow never runs `reset --hard`, `checkout .`, `restore .`, `clean` or `branch -D`: rollback is a new commit or the removal of its own worktree. `uf doctor` detects guards that block push and switches `uf done` to "the human pushes, ultra_flow waits for CI" |
+| 13 | OpenSpec metadata | OpenSpec strips `x-` keys from `.openspec.yaml`; the current gate stores `x-approved` there | the approval lives in `.ultra_flow/changes/<name>/approval.json`, never in OpenSpec files |
+| 14 | Upgrades | frameworks change behaviour between versions | each descriptor pins a version range; a version outside the range gets a warning from `uf doctor`, and the coexistence matrix is rerun |
+
+### Approval with other frameworks present
+
+`UserPromptSubmit` has no `source` field (it exists only on `SessionStart`), and the transcript format is internal. The approval therefore relies on what the hook does see, the exact prompt text, and on state that ultra_flow owns.
+
+1. When the analyst requests approval, `uf` records the pending request in `.ultra_flow/changes/<name>/approval.json` with the content hash and prints a short nonce, for example `approve 7f3a`.
+2. In bare ultra_flow (no framework with question-asking skills detected) an ordinary affirmative phrase approves the only pending change, as decided earlier.
+3. When `uf doctor` detects a framework whose skills ask the human yes or no questions (Pocock `grilling`, Superpowers `brainstorming`, GSD discuss phases), a plain "yes" no longer approves. The phrase must carry the nonce or the change name ("approve 7f3a", "ok add-auth"). A "yes" given to another framework's question cannot match.
+4. `/ultra_flow:approve <change>` always works. It is user-invoked only (`disable-model-invocation`) and is seen by `UserPromptExpansion`, so the model cannot trigger it.
+5. Prompts that the human did not type in this turn (a loop, a schedule) never approve by phrase. E7 checks on every runtime which hook events such prompts fire and how to tell them apart.
+
+### Coexistence descriptors
+
+A framework is described as data, like a runtime: `coexist/<framework>.toml` holds detection (plugin ids, directories, files), the supported version range, the lifecycle skills to deny at entry with their routing targets, the crosswalk of technique skills, bookkeeping paths and marker blocks, write-capable MCP tools, git guards, question-asking skills (row 4) and known name collisions. A new framework is a new descriptor, not new code. `uf doctor` prints the detected frameworks, their versions and the resulting mode.
+
+### Modes, per change
+
+The mode is recorded in each change's contract (`mode: owner | gates`); the project sets the default. Modes combine in one repository: one change can be owned by ultra_flow while another is built by a different orchestrator, and `uf ci` checks each PR against its own change's contract.
+
+| Mode | Who owns the lifecycle | What ultra_flow does |
+|---|---|---|
+| `owner` (default) | ultra_flow | everything in this backlog; other frameworks act as technique libraries; foreign lifecycle skills are routed at entry |
+| `gates` | another framework or the team by hand | the analyst builds the contract from any source (a foreign plan in the repository, tracker issues, both), the human approves its hash, and the gates and `uf ci` hold the work to it. Foreign lifecycle skills are not denied |
+| `off` | anyone | hooks pass through |
+
+`gates` mode is an integration with plans and the tracker, not with a particular framework: it works no matter who wrote the plan or the issues. It narrows the earlier decision "no building on top of other systems" to "no code that depends on another framework's internals".
+
+### The plan in the repository, links in the tracker
+
+- **The plan lives in the repository** as an OpenSpec change. The tracker holds links: the change records its issue URL, child changes link child issues, and the PR closes the issue. Both are normal, and so is combining them.
+- **Setup finds the tracker** from `git remote` (GitHub, GitLab), from `docs/agents/issue-tracker.md` written by Pocock's setup (reused, not asked again), or by asking. Jira, Taiga, YouTrack and Linear are reached through their CLI or MCP server.
+- **The tracker is a module** with a fixed set of operations: read an issue with comments, create, link as blocking, comment, set status, close. Built in: GitHub (`gh`), GitLab (`glab`), local markdown. Others ship as packs.
+- **The lifecycle maps onto issues**: an issue is grooming input; decomposition creates child issues whose blocking links mirror `Depends:`; the approval is mirrored as a comment with the hash for audit (the comment is a trace, `approval.json` is the approval); a green PR closes the issue.
+- **Foreign tracker conventions are read, not assumed.** Where the tracker has no native blocking, Pocock writes "Blocked by" text, and the reader parses it. Pocock treats the agent-brief comment as the contract of an issue, so the reader takes it over the issue body. Triage labels are configurable, so ultra_flow reads the mapping in `docs/agents/triage-labels.md` instead of literal label names.
+
+### Technique integrations
+
+Three technique tools get a first-class integration because their output can be turned into checked artifacts. Each is a module (`ponytail`, `ui`, `visual`) with its own descriptor, switchable like any other, and none of them changes the other tool's configuration.
+
+#### Ponytail
+
+Ponytail is a simplicity discipline: a ladder (does it need to exist, already in the codebase, stdlib, native feature, installed dependency, one line, minimum code), modes `lite`, `full`, `ultra`, and skills `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`. Its goals match B1 and B6, so the integration turns its advice into checked artifacts.
+
+| ultra_flow step | What ponytail contributes | How ultra_flow checks it |
+|---|---|---|
+| Grooming | the first rungs: does this need to exist, what already exists | the proposal gets the sections `## Not doing` and `## Reused`; lint requires both when the module is on |
+| Plan review | `ponytail-review` as one review lens on `design.md` and `tasks.md` | a finding of this lens is a FAIL like any other |
+| Build | builders run in ponytail mode; on Claude Code `SubagentStart` already reaches every builder | B1 and B6 hold the result |
+| After build | `ponytail-review` on the diff | findings go into the change report, `warn` by default |
+
+Two direct conflicts:
+
+1. **`ponytail:` comments against B11.** With B11 on, a deliberate shortcut is recorded in `design.md` under `## Shortcuts` (file, symbol, ceiling, upgrade path), and `uf debt` builds the ledger from these sections the way `ponytail-debt` builds it from comments. A shortcut without a ceiling or an upgrade path fails lint. A project that prefers the comments adds `ponytail:` to `b11.allow_markers` (empty by default); then B8 treats each marker like a TODO.
+2. **"One runnable check, no frameworks" against B2 and T5.** An `assert`-based `demo()` is invisible to the gates. In an ultra_flow project the check must run inside the project's test command and appear in JUnit XML. Ponytail's "a trivial one-liner needs no test" yields to B2 at the scenario level.
+
+#### Impeccable for UI work
+
+UI work gets the `ui` discipline profile (indicators: `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, stylesheets, iOS and Android UI directories). Impeccable supplies the design judgment and a deterministic detector; ultra_flow turns both into contract items and gates.
+
+| ultra_flow step | What impeccable contributes | How ultra_flow checks it |
+|---|---|---|
+| Setup | `PRODUCT.md` and `DESIGN.md`, proposed through `impeccable init` and `document` when missing | they are knowledge for `uf context`; the human approves them with the rest of the setup |
+| Grooming | `impeccable shape`: the surface mode (Persuade, Operate, Read, Experience) and the UX plan before code | the proposal gets `## Surface`: the mode, the states the change touches (empty, error, loading, dark theme, narrow screen, dialogs) and the screens linked from it; lint requires it for `ui` changes. A redesign that replaces the visual world is class L |
+| Plan review | `impeccable critique` in its read-only delegated form as a review lens | a material finding is a FAIL |
+| Build | builders follow impeccable's craft floor; its `PostToolUse` and `Stop` hooks run as they are and never block | nothing extra: the gates below decide |
+| Gate | `impeccable detect --json` on the changed UI files, plus `--viewport` scans of the running pages | the `ui` module gates on deterministic findings only (`warn` by default, `block` optional), the same in `uf ci`; visual judgment goes to the report |
+| Verification | screenshots of every state listed in `## Surface`; `impeccable-finish-reviewer` against the approved surface brief | B2 for a `ui` scenario means an e2e test with real input (Playwright or the platform runner) and a screenshot artifact per listed state; a programmatic click does not count |
+
+Conflicts:
+
+1. **Ambition against scope.** Impeccable says "finish the job" and offers `bolder`, `delight`, `overdrive`. The contract sets the scope: a command that widens it must be in the proposal, and B1 holds the diff. Ponytail governs code structure, impeccable governs visual quality; the ponytail ladder does not apply to design decisions.
+2. **Weakening the detector.** `impeccable ignores` and `ignore-rule` edit `.impeccable/config.json`. When the `ui` module is at `block`, a change to `detector.ignore*` is a relaxation and needs human approval, like relaxing ultra_flow's own settings.
+3. **Bookkeeping.** `.impeccable/` (except `config.json`), `.impeccable/mocks/` and the `.claude/settings.local.json` entries written by `impeccable hooks on` are declared bookkeeping in `coexist/impeccable.toml`.
+4. **Trust.** The engine binary runs unsandboxed with the agent's environment; `uf doctor` says so when it detects impeccable.
+
+#### diagram-design for visual concepts
+
+Every change whose design has structure (architecture, flow, states, data) carries a visual delta drawn with diagram-design, so the human approves a picture, not only prose.
+
+- **What is drawn.** The analyst picks the type by the skill's guide: an architecture delta for topology changes, a flowchart, sequence or state machine for behaviour, an ER diagram for data. The file is `changes/<name>/visual.html` with an exported PNG for the PR. Product UI mockups are not drawn here: they belong to impeccable (`.impeccable/mocks/`).
+- **Deterministic check.** The `visual` module runs diagram-design's `self_check.py` and `verify_geometry.py`; both must report zero findings. The visual is part of the approval hash, so the human approves exactly the picture they saw.
+- **Style.** Setup either loads a saved diagram-design profile (`.diagram-design` marker) or records that the project keeps the default skin, so diagrams never stop at the style gate during grooming.
+- **Fallback.** Without diagram-design, the visual delta is a Mermaid block in `design.md`, and the change report marks the visual as unchecked.
+
+### Proof: the coexistence matrix
+
+The live e2e runs every combination on Claude Code: ultra_flow alone, with Superpowers, with Matt Pocock skills, with GSD Core, with ponytail, with impeccable, and with all of them. Scenarios:
+
+1. "Build X" in an ultra_flow project: no product file changes before approval, whichever skill the model picked first, including through Bash and MCP tools.
+2. A foreign lifecycle skill is denied at entry with a routing reason, and the model follows it.
+3. A technique skill of another framework (`tdd`, `systematic-debugging`, `ponytail-review`) is usable inside a builder, and its result passes the gates.
+4. A "yes" given to another framework's question does not approve a change.
+5. Bookkeeping writes and commits of other frameworks do not fail the scope check; a `.gitignore` change without a contract does.
+6. A session clear forced by another framework loses no approval or progress.
+7. No name collisions; session-start context cost is recorded.
+8. In `gates` mode a PR built by `implement-spec` from tracker issues is held to the approved contract by `uf ci`; a local merge to the base branch is reported.
+9. A `ui` change produces the listed state screenshots and a clean detector run; a change that adds a detector ignore at `block` asks the human.
+10. The visual delta of a change passes both diagram-design checks and is part of the approval hash.
+
+A red matrix blocks a release.
 
 ## Language rules
 
@@ -144,7 +281,10 @@ The ultra_flow prompts are written in English and receive the language through t
 | Python docstrings in the B1 count | Exclude them using the standard library's `ast`. Documentation does not count in any language |
 | Execution | ultra_flow runs as a dynamic workflow. When the engine provides orchestration (Workflow in Claude Code, Hermes kanban), use its native mechanism |
 | Knowledge | okf-wiki tags data. The context injector works with the local OKF knowledge base and its skills |
-| Gates | A separate layer with a neutral contract, independent of OpenSpec. Integrations on top of GSD, Superpowers, and OpenSpec are outside the backlog |
+| Gates | A separate layer with a neutral contract, independent of OpenSpec. No code depends on another framework's internals; foreign plans and tracker issues become a contract through the analyst in `gates` mode |
+| Coexistence | One owner per concern. Foreign lifecycle skills are routed at entry by a `Skill` hook, technique skills pass, frameworks are described by `coexist/<framework>.toml` descriptors, and a coexistence matrix blocks a release |
+| Plan and tracker | The plan lives in the repository as an OpenSpec change, the tracker holds links (issue, child issues, the PR closes the issue). Modes `owner` and `gates` are set per change and combine in one repository |
+| Technique integrations | ponytail for code simplicity, impeccable for UI work (the `ui` profile), diagram-design for the visual delta of every change. Each is a switchable module that never changes the tool's own configuration |
 | Scope of the rewrite | Rebuild the project from scratch as an engineering pipeline. Carry over the current hook logic as requirements only, without reusing the code |
 | Core language | Python + uv. Separate tree-sitter grammar packages ship prebuilt wheels and work offline. Rust remains a fallback for any hot spot identified by measurement |
 | Runtime adapters | Generate them from a single source, commit them to the repository, and check for drift |
@@ -179,6 +319,7 @@ The **discipline profile** defines what counts as the product, how to verify it,
 | `data` | `dbt_project.yml`, SQL model directories, Airflow DAGs | SQL models, schemas, data contracts, DAGs | `dbt build --select state:modified+`, `sqlfluff lint`, dbt tests | Changing a data mart schema or contract raises the class to L. Compare query results before and after the change on test data |
 | `analytics` | `*.ipynb`, report directories, queries | Notebooks (code cells), queries, written conclusions | Run the notebook from top to bottom on a fresh kernel | Trace every number in the conclusions to a cell or query. Notebook outputs must be deterministic or cleared |
 | `architecture` | `docs/adr/`, C4 or Structurizr, `mkdocs.yml` | ADRs, diagrams, decision documents | Check that the ADR template is complete, links resolve, and diagrams render | Decisions include alternatives and consequences. Changes to accepted ADRs require new ADRs |
+| `ui` | `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, stylesheets, iOS and Android UI directories | UI code, design tokens, `PRODUCT.md`, `DESIGN.md` | `impeccable detect --json` on changed UI files, e2e with real input on critical paths, screenshots of every touched state | `## Surface` in the proposal lists the touched states; a programmatic click does not prove clickability; a redesign is class L |
 | `docs` | Markdown only | Documents | Markdown linter, link checker | None |
 
 This clarifies two aspects of the principles.
@@ -526,11 +667,11 @@ The gates currently rely on Claude Code hooks, and `/approve` is protected by th
 The human reads the submitted change and replies to the agent with an ordinary phrase such as “I agree, looks good.” The model cannot forge this approval because a hook records it independently of the agent.
 
 1. The analyst submits the change. `uf` marks it as awaiting approval and stores the hash of the content shown.
-2. The `UserPromptSubmit` hook receives the exact message text and the `source` field. A value of `user` means a human typed the text in the input field. It rules out text injected by the system, a loop, or a schedule.
-3. If a change awaits approval, `source` equals `user`, and the message is affirmative, the hook records approval bound to the hash and adds the line `APPROVED <name>` to the agent's context.
+2. The `UserPromptSubmit` hook receives the exact message text. It has no `source` field (that field exists only on `SessionStart`), so the hook relies on the pending request that `uf` recorded and on the rules in "Approval with other frameworks present".
+3. If a change awaits approval and the message is affirmative, the hook records approval bound to the hash and adds the line `APPROVED <name>` to the agent's context.
 4. An affirmative message is a short message from a list of phrases (yes, I agree, OK, approved, looks good, lgtm, go, approve) without “but” or any other requests. A message such as “I agree, but remove X” counts as feedback. The analyst revises the change and requests approval again.
 
-Claude Code hook types confirm that the hook input includes `source` and the message text. Qwen Code and GigaCode CLI provide the `UserPromptSubmit` hook. The E7 spike will check whether they pass `source`.
+When a framework with question-asking skills is detected, a plain affirmative phrase is not enough: it must carry the nonce or the change name, and `/ultra_flow:approve <change>` always works (see "Approval with other frameworks present"). Qwen Code and GigaCode CLI provide the `UserPromptSubmit` hook. The E7 spike checks which events loop and scheduled prompts fire on each runtime, since such prompts never approve.
 
 A human enables autonomous mode for a change or session by typing a slash command such as `/ultra_flow:auto`. Because a human types the command, the `UserPromptSubmit` hook sees it too. In this mode, a PASS verdict from adversarial review grants approval. The approval record identifies it as automatic and specifies which human message authorized it. Benchmark E0 also requires this mode.
 
@@ -683,7 +824,7 @@ The following rules apply.
 
 ## Epics
 
-Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
+Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
 
 | # | Epic | Value | Cost | Scope |
 |---|---|---|---|---|
@@ -694,10 +835,11 @@ Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E11, E0, E7. E3 precedes E5
 | E2 | Decomposition | High | M | When the B1 limit or class threshold is exceeded, the analyst writes a parent change with a `## Sub-changes` list. Each child change goes through its own planning, review, and approval. `smart_build` refuses to execute the parent change |
 | E5 | Plugin packaging and marketplace | High | S | Turn the repository into a marketplace with plugins `ultra_flow` (core), `okf-wiki`, `uf-java`, `uf-python`, `uf-react`. Move references and linter packages into stack plugins. Require `delta.html` only for classes M and L. Make diagram-design optional for XS and S. Remove claude-hud from the README. Prefix plugin commands, for example `/ultra_flow:approve` |
 | E3 | okf-wiki plugin, tags, and injector | High | L | Implement “Knowledge: OKF tags and the context injector” with a tag dictionary and validation in `okf_reindex.py`, tagging in the write skill, `uf context` over the local OKF knowledge base, conversion of references to OKF, and wiki note migration if needed. Replace the hardcoded path `~/IdeaProjects/wiki` in the read and write skills with a configured path. The analyst reads knowledge during research, and the orchestrator records lessons after the build and after `DIVERGENCE`. Skip these steps if the plugin is absent |
-| E12 | Discipline profiles | High | M | Implement “All task types and agent-led setup” with profile packages for `data` (dbt, SQL, Airflow), `analytics` (notebooks and reports), `architecture` (ADR, C4), and `docs`. Include discovery indicators, default check commands, profile-specific rules, and a B1 counting rule based on each profile's product. Assemble `software` from the principles already described |
+| E12 | Discipline profiles | High | M | Implement “All task types and agent-led setup” with profile packages for `data` (dbt, SQL, Airflow), `analytics` (notebooks and reports), `ui` (impeccable detector, state screenshots, e2e with real input), `architecture` (ADR, C4), and `docs`. Include discovery indicators, default check commands, profile-specific rules, and a B1 counting rule based on each profile's product. Assemble `software` from the principles already described |
 | E11 | Execution on the native engine | High | L | Implement “Execution on the native engine” with a `Depends:` field in `tasks.md`, workflow script generation for Claude Code, and a Hermes kanban adapter. Start with a spike on hooks inside workflows and the Hermes kanban API |
-| E0 | Benchmark | High | M | Run 8-10 tasks with hidden tests across 2-3 repositories, including tasks for the `data`, `analytics`, and `architecture` profiles. Run `claude -p` with plain Claude Code, Superpowers, GSD Core, and ultra_flow (automatic approval for the run). Separately run with each principle enabled and disabled. Measure the hidden test pass rate, tokens and cost, time, scope violations, and number of questions asked of the human. Keep the task set identical. Move any principle that fails to improve metrics to the strict group or remove it |
-| E7 | Multiple runtimes | Medium | L | Build twelve adapters for the fifteen agents in “Supported runtimes”. Run a live test of all three requirements for each agent. Start with the Qwen family (Qwen Code and GigaCode CLI), whose design is already documented in the project notes. ZCode and dsh remain conditional pending live testing |
+| E13 | Coexistence and technique integrations | High | L | Implement "Coexistence in a crowded ecosystem": descriptors in `coexist/` for Superpowers, Matt Pocock skills, GSD Core, OpenSpec, ponytail and impeccable; routing at entry through `Skill` and `UserPromptExpansion` hooks; approval with nonce when question-asking frameworks are present; write checks for Bash, `NotebookEdit` and MCP tools; per-builder scope by commit range; modes `owner` and `gates` per change; the tracker module (`gh`, `glab`, local markdown); the `ponytail`, `ui` and `visual` modules; the coexistence matrix as a release gate |
+| E0 | Benchmark | High | M | Run 8-10 tasks with hidden tests across 2-3 repositories, including tasks for the `data`, `analytics`, and `architecture` profiles. Run `claude -p` with plain Claude Code, Superpowers, Matt Pocock skills, GSD Core, and ultra_flow, and ultra_flow with and without ponytail (lines added, B1 decompositions, hidden-test pass rate), plus UI tasks with and without impeccable (automatic approval for the run). Separately run with each principle enabled and disabled. Measure the hidden test pass rate, tokens and cost, time, scope violations, and number of questions asked of the human. Keep the task set identical. Move any principle that fails to improve metrics to the strict group or remove it |
+| E7 | Multiple runtimes | Medium | L | Build twelve adapters for the fifteen agents in “Supported runtimes”. Run a live test of all three requirements for each agent. Start with the Qwen family (Qwen Code and GigaCode CLI), whose design is already documented in the project notes. ZCode and dsh remain conditional pending live testing. For each runtime, confirm that the `Skill` tool and command expansion are hookable, record how parallel hooks compose, and record which events loop and scheduled prompts fire |
 
 ### Supported runtimes
 
