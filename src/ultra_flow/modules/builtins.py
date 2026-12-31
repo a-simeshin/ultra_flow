@@ -107,11 +107,17 @@ def bootstrap(req: dict) -> dict:
     if p is None:
         return {"verdict": "pass"}
     states = [journal.status(p.state, c) for c in journal.open_changes(p.state)]
-    lines = [f"ultra_flow is active in {p.root} (session {(req.get('event') or {}).get('session_id') or 'unknown'}).",
+    session_id = (req.get("event") or {}).get("session_id")
+    lines = [f"ultra_flow is active in {p.root} (session {session_id or 'unknown'}).",
              "Open changes: " + (", ".join(f"{s['change']} ({s['state']})" for s in states) or "none") + ".",
              APPROVAL, "Run `uf next` for the next step at any time."]
     lines += health.read(p.state).get("lines", [])
-    lines += [render(p, s["change"]) for s in states if s["state"] == "building"]
+    building = [s["change"] for s in states if s["state"] == "building"]
+    if req.get("include_next"):
+        # Activation renders the new project before committing the switch to session memory.
+        lines += [render(p, change) for change in building or [None]]
+    else:
+        lines += [render(p, change, session_id=session_id) for change in building]
     lines += [t for t in [slot_cli.text("session.bootstrap", p)] if t]
     text = "\n".join(lines)
     if len(text) > BOOTSTRAP_LIMIT:

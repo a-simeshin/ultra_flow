@@ -14,6 +14,7 @@ from ultra_flow import (
     doctor,
     failures,
     lifecycle,
+    locate,
     packs,
     release,
     render,
@@ -60,7 +61,9 @@ COMMANDS["principles"] = ("list principles and their enforcement modes", princip
 COMMANDS["release"] = ("check that every manifest carries the package version", release.add, release.run)
 COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)
 COMMANDS["slot"] = ("show or list prompt slots", slot_cli.add, slot_cli.run)
-COMMANDS["next"] = ("show the next action for a change", status_cli.add_status, status_cli.next_step)
+COMMANDS["locate"] = ("find repositories by name or origin", locate.add_locate, locate.locate)
+COMMANDS["use"] = ("activate a project for a session", locate.add_use, locate.use)
+COMMANDS["next"] = ("show the next action for a change", status_cli.add_next, status_cli.next_step)
 COMMANDS["status"] = ("show open changes with state and last event", status_cli.add_status, status_cli.status)
 COMMANDS["task"] = ("record a task start or result in the change journal", status_cli.add_task, status_cli.task)
 COMMANDS["revert"] = ("revert a merged change on a new branch", revert.add, revert.run)
