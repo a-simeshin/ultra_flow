@@ -385,18 +385,24 @@ Owner decision, 2026-12-31: before proposing anything, the agent interviews the 
 3. **Then the interview** about repositories, tasks and what the user will do, below.
 
 The interview, one question at a time in plain language, skipping what the agent can see for itself and confirming it instead:
-   - **role and tasks**: who the user is (the roles from "Roles of the delivery process") and what they will do with uf: features, bug fixes, data marts, analyses, test design, documentation, infrastructure;
-   - **repositories**: which repositories and where they live (local paths, the forge: GitHub, GitLab, other), monorepo or several, the roots `uf locate` should search;
-   - **tools**: runtimes and agents in use (and which other frameworks: GSD, Superpowers, OpenSpec, Pocock), the tracker, CI, the TMS, design tools, knowledge systems (Obsidian, Confluence, Notion), the warehouse or cloud;
-   - **environment**: operating system, admin rights, package managers and allowed sources, proxy and corporate CA, network limits (the questions from "Without admin rights, from the user's own sources");
-   - **team**: working alone or in a team, who approves, whether there is a process owner and CODEOWNERS;
-   - **preferences**: update policy, the network features (Context7, update check, telemetry), Git Bash or PowerShell on Windows.
 
-   The answers are saved in `~/.config/ultra_flow/profile.toml` (user level) and, for team facts, proposed for the project config; the interview can be resumed and changed later through the uf skill ("I now also work on data marts").
+- **role and tasks**: who the user is (the roles from "Roles of the delivery process") and what they will do with uf: features, bug fixes, data marts, analyses, test design, documentation, infrastructure;
+- **repositories**: which repositories and where they live (local paths, the forge: GitHub, GitLab, other), monorepo or several, the roots `uf locate` should search;
+- **tools**: runtimes and agents in use (and which other frameworks: GSD, Superpowers, OpenSpec, Pocock), the tracker, CI, the TMS, design tools, knowledge systems (Obsidian, Confluence, Notion), the warehouse or cloud;
+- **environment**: operating system, admin rights, package managers and allowed sources, proxy and corporate CA, network limits (the questions from "Without admin rights, from the user's own sources");
+- **team**: working alone or in a team, who approves, whether there is a process owner and CODEOWNERS;
+- **preferences**: update policy, the network features (Context7, update check, telemetry), Git Bash or PowerShell on Windows.
+
+The answers are saved in `~/.config/ultra_flow/profile.toml` (user level) and, for team facts, proposed for the project config; the interview can be resumed and changed later through the uf skill ("I now also work on data marts").
+
 **Then the readiness plan.** From the answers and what `uf doctor` sees, the agent shows one plan with three parts:
-   - **ready**: what already works, briefly;
-   - **to install or configure**: each missing item with why uf needs it, for which of the user's tasks, and the exact command or click path for this platform (for example "Playwright browsers for UI checks of repo X: `npx playwright install`"); items needing admin rights or IT are marked as such;
-   - **optional**: what would improve results but is not required, with the gain in one line.
+
+- **ready**: what already works, briefly;
+- **to install or configure**: each missing item with why uf needs it, for which of the user's tasks, and the exact command or click path for this platform (for example "Playwright browsers for UI checks of repo X: `npx playwright install`"); items needing admin rights or IT are marked as such;
+- **optional**: what would improve results but is not required, with the gain in one line.
+
+How it is delivered:
+
 - **Plain and simple instructions.** Every step is one action, numbered, with a copyable command or the exact phrase to type, and how to check it worked; no jargon without a one-line explanation; the user's language.
 - **The agent does what it may itself**: anything inside the user's home and allowed by their answers it offers to run, after a yes; it never runs what needs admin rights.
 - **The plan is tracked.** `uf doctor --plan` re-checks the plan and marks completed steps; the Next block keeps showing the open ones until done or explicitly dismissed.
