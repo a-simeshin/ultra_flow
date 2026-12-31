@@ -1,7 +1,7 @@
 """Pick the next ready task issue and keep the `blocked` label in sync.
 
 Usage: python3 dev/next_issue.py [--sync] [--all]
-A task is ready when every issue in its "**Depends on:**" line is closed.
+Issues labelled `deferred` are skipped. A task is ready when every issue in its "**Depends on:**" line is closed.
 Order: milestone (01..12), then the key in the title (E8-01, E8-02, ...).
 """
 
@@ -31,6 +31,8 @@ def main() -> int:
         labels = {lb["name"] for lb in i["labels"]}
         if "--sync" in sys.argv and ready == ("blocked" in labels):
             gh("issue", "edit", str(i["number"]), "--remove-label" if ready else "--add-label", "blocked")
+        if "deferred" in labels:
+            continue
         tasks.append(((i["milestone"] or {}).get("title", "99"), int(key.group(2)), i["number"], i["title"], ready, sorted(labels)))
     tasks.sort()
     ready = [t for t in tasks if t[4]]
