@@ -122,6 +122,7 @@ def bootstrap(req: dict) -> dict:
 PHRASES = ("yes", "i agree", "ok", "okay", "approved", "looks good", "lgtm", "go", "approve")
 VOCABULARY = {w for p in PHRASES for w in p.split()}
 COMMAND = re.compile(r"^/ultra_flow:approve\s+(\S+)\s*$", re.IGNORECASE)
+CONFIG = re.compile(r"^approve config ([0-9a-f]{4})[.!]?$", re.IGNORECASE)
 FEEDBACK = "uf: not an approval: treat the message as remarks, revise the plan and request approval again"
 
 
@@ -129,9 +130,15 @@ def approval_phrase(req: dict) -> dict:
     """An approval in chat: a short phrase from PHRASES, naming the change or its nonce when it must; else remarks.
 
     The request carries `text` (the prompt, or `/<command> <args>` of an expansion), `pending` (name and nonce of
-    each change awaiting approval) and `require_nonce`. A pass with `approve` names the change to record.
+    each change awaiting approval), `require_nonce` and `config_nonce` (a relaxation of settings awaiting approval).
+    A pass with `approve` names the change to record; one with `approve_config` approves the settings.
     """
     text, pending = (req.get("text") or "").strip(), req.get("pending") or []
+    config = CONFIG.match(text)
+    if config and req.get("config_nonce"):
+        if config[1].lower() == req["config_nonce"]:
+            return {"verdict": "pass", "approve_config": req["config_nonce"], "by": "phrase"}
+        return {"verdict": "fail", "reason": f"uf: no pending configuration change with nonce {config[1]}"}
     if not text or not pending:
         return {"verdict": "pass"}
     command = COMMAND.match(text)
