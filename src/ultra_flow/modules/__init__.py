@@ -1,0 +1,97 @@
+"""Modules: every capability is a module.toml; modes block, warn, off."""
+
+import json
+import tomllib
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from importlib.resources import files
+from pathlib import Path
+
+from ultra_flow import state
+from ultra_flow.hooks.event import KINDS
+
+EVENTS = KINDS | {"task_end", "change_end"}
+MODES = {"block", "warn", "off"}
+
+
+class ModuleError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Manifest:
+    id: str
+    description: str
+    events: tuple[str, ...]
+    command: tuple[str, ...]
+    path: Path
+    scope: tuple[str, ...] = ("**",)
+    params: dict = field(default_factory=dict)
+    fail: str = "closed"
+    default_mode: str = "block"
+    core: bool = False
+    fixtures: tuple[str, ...] = ()
+
+
+def load(path: Path) -> Manifest:
+    try:
+        d = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise ModuleError(f"{path}: {exc}") from exc
+
+    def fail(why: str) -> None:
+        raise ModuleError(f"{path}: {why}")
+
+    for key in ("id", "description", "events", "command"):
+        if key not in d:
+            fail(f"{key}: missing")
+    unknown = set(d["events"]) - EVENTS
+    if unknown:
+        fail(f"events: unknown {sorted(unknown)}")
+    if d.get("fail", "closed") not in ("closed", "open"):
+        fail("fail: 'closed' or 'open'")
+    if d.get("default_mode", "block") not in MODES:
+        fail(f"default_mode: one of {sorted(MODES)}")
+    if not d["command"] or not all(isinstance(a, str) for a in d["command"]):
+        fail("command: a non-empty argv list")
+    return Manifest(
+        id=d["id"], description=d["description"], events=tuple(d["events"]), command=tuple(d["command"]), path=path,
+        scope=tuple(d.get("scope", ["**"])), params=d.get("params", {}), fail=d.get("fail", "closed"),
+        default_mode=d.get("default_mode", "block"), core=bool(d.get("core", False)), fixtures=tuple(d.get("fixtures", [])),
+    )
+
+
+def builtin_dir() -> Path:
+    return Path(str(files("ultra_flow") / "modules"))
+
+
+def discover(project_state: Path | None = None, packs: list[Path] | None = None) -> dict[str, Manifest]:
+    roots = [builtin_dir(), *(packs or []), *([project_state / "modules"] if project_state else [])]
+    found: dict[str, Manifest] = {}
+    for root in roots:
+        for path in sorted(root.glob("*/module.toml")):
+            m = load(path)
+            if m.id in found:
+                raise ModuleError(f"module id {m.id!r} is defined twice: {found[m.id].path} and {path}")
+            found[m.id] = m
+    return found
+
+
+def evaluate(m: Manifest, mode: str, run: Callable[[], dict], report: Path | None) -> dict | None:
+    """Apply the mode to one module. Returns a blocking verdict or None. Under off, run is never called."""
+    if mode == "off":
+        return None
+    verdict = run()
+    if verdict.get("verdict") != "fail":
+        return None
+    if mode == "block":
+        return verdict
+    if report is not None:
+        report.parent.mkdir(parents=True, exist_ok=True)
+        with report.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps({"module": m.id, "mode": "warn", **verdict}, ensure_ascii=False) + "\n")
+    return None
+
+
+def report_path(project_state: Path, change: str) -> Path:
+    return state.runs_dir(project_state) / f"report-{change}.jsonl"
