@@ -2,38 +2,38 @@
  "hooks": {
   "PreToolUse": [
    {
-    "matcher": "",
     "hooks": [
      {
-      "type": "command",
-      "command": "'@UF@' hook gigacode PreToolUse",
-      "timeout": 10000
+      "command": "uf hook gigacode PreToolUse",
+      "timeout": 10000,
+      "type": "command"
      }
-    ]
+    ],
+    "matcher": "write_file|edit|replace|Write|Edit"
    }
   ],
   "SessionStart": [
    {
-    "matcher": "",
     "hooks": [
      {
-      "type": "command",
-      "command": "'@UF@' hook gigacode SessionStart",
-      "timeout": 10000
+      "command": "uf hook gigacode SessionStart",
+      "timeout": 10000,
+      "type": "command"
      }
-    ]
+    ],
+    "matcher": ""
    }
   ],
   "UserPromptSubmit": [
    {
-    "matcher": "",
     "hooks": [
      {
-      "type": "command",
-      "command": "'@UF@' hook gigacode UserPromptSubmit",
-      "timeout": 10000
+      "command": "uf hook gigacode UserPromptSubmit",
+      "timeout": 10000,
+      "type": "command"
      }
-    ]
+    ],
+    "matcher": ""
    }
   ]
  }
