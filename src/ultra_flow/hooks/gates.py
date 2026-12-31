@@ -48,7 +48,11 @@ def _modules(kind: str, event: Event, project: Project, changes: list[dict], pat
     report = modules.report_path(project.state, changes[0]["name"] if changes else "project")
     ev = {k: v for k, v in asdict(event).items() if k != "raw"}
     response = event.raw.get("tool_response")
-    ev["response_status"] = response.get("status") if isinstance(response, dict) else None
+    display = response.get("returnDisplay") if isinstance(response, dict) else None
+    status = response.get("status") if isinstance(response, dict) else None
+    if isinstance(display, dict) and display.get("status") == "background":  # GigaCode's fork subagent returns at launch
+        status = "async_launched"
+    ev["response_status"] = status
     for m in modules.discover(project.state).values():
         mode = config.mode(cfg, m.id)
         if kind not in m.events or mode == "off":
