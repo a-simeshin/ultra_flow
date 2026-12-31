@@ -1,4 +1,7 @@
+"""Comment scanning of source files, dispatched by extension; unknown languages return None."""
+
 import tomllib
+from functools import lru_cache
 from pathlib import Path
 
 from ultra_flow import project
@@ -26,9 +29,17 @@ def _license_header(path, text):
         if not line.startswith("#"):
             break
         header.append(line)
-    markers = ("copyright", "license", "©")
-    if not any(word in "\n".join(header).lower() for word in markers):
+    if not any(word in "\n".join(header).lower() for word in MARKERS):
         return ""
+    return _common_header(root, tuple(header))
+
+
+MARKERS = ("copyright", "license", "©")
+
+
+@lru_cache(maxsize=64)
+def _common_header(root: Path, header: tuple[str, ...]) -> str:
+    """The leading lines of `header` shared by most Python files under root; one walk per root and header."""
     total = 0
     matches = [0] * len(header)
     for folder, dirs, files in root.walk():
@@ -45,7 +56,7 @@ def _license_header(path, text):
                     matches[i] += 1
     length = sum(n >= 2 and n * 2 > total for n in matches)
     common = "\n".join(header[:length])
-    return common if any(word in common.lower() for word in markers) else ""
+    return common if any(word in common.lower() for word in MARKERS) else ""
 
 
 def scan_file(path, text: str) -> list[Finding] | None:

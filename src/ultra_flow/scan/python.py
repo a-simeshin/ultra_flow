@@ -1,3 +1,5 @@
+"""Python comments, docstrings and bare string statements, found with tokenize and ast."""
+
 import ast
 import tokenize
 from dataclasses import dataclass

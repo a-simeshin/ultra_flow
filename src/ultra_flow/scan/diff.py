@@ -1,3 +1,5 @@
+"""Added and modified line numbers of a git diff, per repository-relative path."""
+
 import ast
 import os
 import subprocess
