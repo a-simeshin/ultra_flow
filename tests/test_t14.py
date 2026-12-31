@@ -10,7 +10,7 @@ ITEMS = [
 ]
 
 
-@pytest.mark.parametrize(("stage", "subject"), [("plan-review", "plan"), ("verification", "task")])
+@pytest.mark.parametrize(("stage", "subject"), [("plan-reviewer", "plan"), ("verification", "task")])
 def test_review_prompt(stage, subject):
     prompt = render.render_all()["claude-code"][f"agents/{stage}.md"]
     assert "uf slot show t14" in prompt

@@ -1,9 +1,9 @@
 ---
-name: plan-review
-description: Review the proposed tests and production changes before plan approval.
+name: verification
+description: Verify the implemented task and its tests after the build.
 ---
-Check the plan against the contract. Apply T14 to the proposed changes,
-including the database justifications in tasks.md.
+Compare the task diff and test results with the approved contract.
+Check database tests against their justifications in tasks.md.
 
 ## T14 test review
 
@@ -20,7 +20,5 @@ its justification, such as locking, isolation or constraint enforcement.
 
 Run `uf slot show t14` and follow its output.
 
-On T14: FAIL, mark the overall verdict FAIL and return the plan to the
-analyst for revision. Include the T14 report in the findings recorded with
-`uf review record <change> --model <model> --verdict <verdict> --findings -`.
-Check `uf review status <change>` and hand unresolved findings to the human.
+On T14: FAIL, mark verification FAIL and return the task to the builder
+with the findings. Require a new verification before accepting the task.

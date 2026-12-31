@@ -22,6 +22,7 @@ def matcher(runtime: dict, tools: list[str]) -> str:
 
 
 def fill(text: str, runtime: dict, slots: dict[str, str] | None = None) -> str:
+    text = text.replace("{{TOOL:read}}", matcher(runtime, ["read"]))
     style = runtime["command_style"]
     for name in ("approve",):
         text = text.replace(f"{{{{CMD:{name}}}}}", style.replace("x", f"ultra_flow:{name}") if style == "/x" else style.replace("x", name))
@@ -52,9 +53,7 @@ def claude_code(runtime: dict, flow: dict) -> dict[str, str]:
         ".claude-plugin/plugin.json": dump({"name": "ultra_flow", "version": __version__, "description": "ultra_flow gates for Claude Code"}),
         "hooks/hooks.json": dump({"hooks": hooks}),
     }
-    for directory in ("commands", "agents"):
-        for name, text in flow[directory].items():
-            out[f"{directory}/{name}"] = fill(text, runtime, flow["slots"])
+    out |= {f"commands/{name}": fill(text, runtime, flow["slots"]) for name, text in flow["commands"].items()}
     return out
 
 
@@ -84,7 +83,12 @@ def load_flow(root: Path = FLOW) -> dict:
 
 def render_all(root: Path = FLOW) -> dict[str, dict[str, str]]:
     flow = load_flow(root)
-    return {rid: fmt(runtimes.load(rid), flow) for rid, fmt in FORMATTERS.items()}
+    rendered = {}
+    for rid, fmt in FORMATTERS.items():
+        runtime = runtimes.load(rid)
+        rendered[rid] = fmt(runtime, flow)
+        rendered[rid] |= {f"agents/{name}": fill(text, runtime, flow["slots"]) for name, text in flow["agents"].items()}
+    return rendered
 
 
 def adapters_dir() -> Path:
