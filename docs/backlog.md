@@ -318,6 +318,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Session outside the repository | Hooks at user level; the project is resolved from each action's target (`file_path`, hook `cwd`), never from the session start directory; `uf locate` and `uf use` find and activate a repository; `CwdChanged` switches projects; silent outside uf projects |
 | Token cost | Measured locally per stage from a per-runtime usage source in the descriptor (transcript, headless JSON, OpenTelemetry, a gateway log, or a marked estimate); budgets per class; savings levers used where the runtime supports them; compared in E0 at an unchanged result |
 | User documentation | Docs as code in three languages with a Diátaxis structure (tutorials per runtime, how-to per role and environment, generated reference, explanation); offline help from the wheel; the tutorial is run in the E7 matrix and blocks the release when broken |
+| Success criteria | Release 2.0 ships only if all hold: spread between 5+ repeats at most half the best competitor's, pass rate not lower than the best competitor beyond noise, zero unguarded violations, tokens within the best competitor and 1.3x the bare runtime, no harm next to other frameworks, results on three runtimes and every profile |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -1500,6 +1501,19 @@ Owner decision, 2026-12-31.
 
 The core roles of uf, described throughout this backlog: the system analyst grooms a request into a change (proposal, spec deltas, design, visual delta, tasks) and approves it, the developer builds it task by task under the gates and principles of the `software` profile and its stacks. Listed here so the roles section is complete.
 
+### Success criteria
+
+Owner decision, 2026-12-31. The end goal is consistent agent work, so the main measure is the spread between repeats, not only the average. All criteria must hold at once; if any fails, release 2.0 does not ship and the E0 report names the failed criterion and the task.
+
+1. **Consistency, the main criterion.** Every task runs at least 5 times; the spread of the hidden-test pass rate between repeats is at most half that of the best competitor.
+2. **Quality no worse than the best competitor.** The average hidden-test pass rate of uf is not lower than the best of GSD Core, Superpowers, OpenSpec and Pocock on the same tasks and models. A win counts only beyond the confidence interval.
+3. **Guarantees without exceptions.** No write outside `Files`, no silently dropped test and no uncovered scenario reaches a PR; each such event is caught by a gate or counts as a uf failure.
+4. **Cost.** Tokens per accepted task no more than the best competitor and no more than 1.3 times the bare runtime, measured with the invariant (the same share of accepted tasks).
+5. **Human load.** No more questions to the human than the competitors' median; one plan approval per change.
+6. **No harm next to other frameworks.** In `gates` mode next to each competitor, the pass rate is not lower than that competitor alone.
+7. **Holds across runtimes.** Criteria 1 to 3 hold on at least three runtimes: Claude Code, Codex and one more from the supported list.
+8. **Per profile.** The task set has at least one task per profile, including `ml`, `qa` and `product`, and criterion 3 holds on each.
+
 ## Epics
 
 Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
@@ -1516,7 +1530,7 @@ Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 preced
 | E12 | Discipline profiles | High | M | Implement “All task types and agent-led setup” with profile packages for `data` (dbt, SQL, Airflow), `analytics` (notebooks and reports), `ui` (impeccable detector, state screenshots, e2e with real input), `architecture` (ADR, C4), and `docs`. Include discovery indicators, default check commands, profile-specific rules, and a B1 counting rule based on each profile's product. Assemble `software` from the principles already described. Add the `infra` profile (Terraform, OpenTofu, shell) |
 | E11 | Execution on the native engine | High | L | Implement “Execution on the native engine” with a `Depends:` field in `tasks.md`, workflow script generation for Claude Code, and a Hermes kanban adapter. Start with a spike on hooks inside workflows and the Hermes kanban API. Implement `uf plan-exec`, renderers for Claude Code Workflow, Copilot workflows, dsh workflow, OpenHands WorkflowToolSet, Qwen workflow scripts and Hermes kanban, tier 2 commands `uf next-task` and `uf task-done`, and the tier 3 orchestrator `uf run` |
 | E13 | Coexistence and technique integrations | High | L | Implement "Coexistence in a crowded ecosystem": descriptors in `coexist/` for Superpowers, Matt Pocock skills, GSD Core, OpenSpec, ponytail and impeccable; routing at entry through `Skill` and `UserPromptExpansion` hooks; approval with nonce when question-asking frameworks are present; write gating for `NotebookEdit` and MCP edit tools; per-builder scope by commit range; modes `owner` and `gates` per change; the tracker module (`gh`, `glab`, local markdown); the `ponytail`, `ui` and `visual` modules; the coexistence matrix as a release gate |
-| E0 | Benchmark | High | M | Run 8-10 tasks with hidden tests across 2-3 repositories, including tasks for the `data`, `analytics`, and `architecture` profiles. Run `claude -p` with plain Claude Code, Superpowers, Matt Pocock skills, GSD Core, and ultra_flow, and ultra_flow with and without ponytail (lines added, B1 decompositions, hidden-test pass rate), plus UI tasks with and without impeccable (automatic approval for the run). Separately run with each principle enabled and disabled. Measure the hidden test pass rate, tokens and cost, time, scope violations, and number of questions asked of the human. Keep the task set identical. Move any principle that fails to improve metrics to the strict group or remove it |
+| E0 | Benchmark | High | M | Run 8-10 tasks with hidden tests across 2-3 repositories, including tasks for the `data`, `analytics`, and `architecture` profiles. Run `claude -p` with plain Claude Code, Superpowers, Matt Pocock skills, GSD Core, and ultra_flow, and ultra_flow with and without ponytail (lines added, B1 decompositions, hidden-test pass rate), plus UI tasks with and without impeccable (automatic approval for the run). Separately run with each principle enabled and disabled. Measure the hidden test pass rate, tokens and cost, time, scope violations, and number of questions asked of the human. Keep the task set identical. Move any principle that fails to improve metrics to the strict group or remove it. Repeat every task at least 5 times, include coexistence runs in `gates` mode next to each competitor and at least three runtimes, and judge the result by "Success criteria" |
 | E7 | Multiple runtimes | Medium | L | Build twelve adapters for the fifteen agents in “Supported runtimes”. Run a live test of all three requirements for each agent. Start with the Qwen family (Qwen Code and GigaCode CLI), whose design is already documented in the project notes. ZCode and dsh remain conditional pending live testing. For each runtime, confirm that the `Skill` tool and command expansion are hookable, record how parallel hooks compose, and record which events loop and scheduled prompts fire. Verify each row of the execution table live, starting with the UNVERIFIED cells |
 
 ### Supported runtimes
@@ -1581,4 +1595,4 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 9. **Migration from the current ultra_flow**: decided on 2026-12-31: no migration tool, the rebuild starts from scratch; v1 is only detected and its own `uninstall.sh` named.
 10. **User documentation**: groomed on 2026-12-31.
 11. **Principles B and T in substance**: groomed on 2026-12-31 (level B independent of stack and runtime, the computed ratchet, default modes of the T groups).
-12. **Success criteria**: which E0 numbers count as beating the competitors.
+12. **Success criteria**: groomed on 2026-12-31 (see "Success criteria").
