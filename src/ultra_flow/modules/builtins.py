@@ -80,7 +80,15 @@ def artifact(req: dict) -> dict:
     return {"verdict": "fail", "reason": "uf: the builder's artifact needs attention (ESCALATE)", "context": context}
 
 
-BUILTINS = {"scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
+def next_check(req: dict) -> dict:
+    """At stop: when the state moved this turn and the answer lacks the Next block, ask for it once."""
+    event = req.get("event") or {}
+    if event.get("continued") or not req.get("moved") or "**Next**" in (event.get("message") or ""):
+        return {"verdict": "pass"}
+    return {"verdict": "fail", "reason": "uf: the state moved this turn; end your answer with this block:\n\n" + req.get("next", "")}
+
+
+BUILTINS = {"next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
 
 
 def main(module_id: str) -> int:

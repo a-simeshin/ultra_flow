@@ -13,5 +13,7 @@
  "cwd": "@TMP@/proj",
  "session_id": "e126f8dd-87f7-4a44-8c88-293184b0c013",
  "prompt_id": "87a1cd7d-f048-4e02-b786-5fa78f1a1ef1",
- "prompt": null
+ "prompt": null,
+ "message": null,
+ "continued": false
 }

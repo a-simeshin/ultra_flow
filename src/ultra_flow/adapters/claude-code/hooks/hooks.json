@@ -52,6 +52,23 @@
     "matcher": ""
    }
   ],
+  "Stop": [
+   {
+    "hooks": [
+     {
+      "args": [
+       "hook",
+       "claude-code",
+       "Stop"
+      ],
+      "command": "uf",
+      "timeout": 10,
+      "type": "command"
+     }
+    ],
+    "matcher": ""
+   }
+  ],
   "UserPromptSubmit": [
    {
     "hooks": [

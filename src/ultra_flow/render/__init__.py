@@ -41,6 +41,8 @@ def dump(data: dict) -> str:
 def claude_code(runtime: dict, flow: dict) -> dict[str, str]:
     hooks: dict[str, list] = {}
     for h in flow["hooks"]:
+        if native_event(runtime, h["kind"]) not in runtime["hooks"]:
+            continue
         cmd = {"type": "command", "command": "uf", "args": ["hook", runtime["id"], native_event(runtime, h["kind"])], "timeout": h["timeout"]}
         if h["fail_closed"]:
             cmd["onFailure"] = "block"
@@ -57,6 +59,8 @@ def gigacode(runtime: dict, flow: dict) -> dict[str, str]:
     hooks: dict[str, list] = {}
     for h in flow["hooks"]:
         event = native_event(runtime, h["kind"])
+        if event not in runtime["hooks"]:
+            continue
         cmd = {"type": "command", "command": f"uf hook {runtime['id']} {event}", "timeout": h["timeout"] * 1000}
         hooks.setdefault(event, []).append({"matcher": matcher(runtime, h.get("tools", [])), "hooks": [cmd]})
     return {"settings.json": dump({"hooks": hooks})}

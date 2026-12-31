@@ -1,6 +1,7 @@
 """Hook gates behind the canonical event: write modules, the session marker, approval by phrase."""
 
 import json
+import os
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
@@ -42,7 +43,7 @@ def _builtin(check, req: dict) -> dict:
     return {"reason": "", **check(req)}
 
 
-def _modules(kind: str, event: Event, project: Project, changes: list[dict], paths: list[str]):
+def _modules(kind: str, event: Event, project: Project, changes: list[dict], paths: list[str], extra: dict | None = None):
     """Yield (module, mode, run, report) for every module on this event kind that is not off."""
     cfg = config.load(project.state)
     report = modules.report_path(project.state, changes[0]["name"] if changes else "project")
@@ -57,7 +58,7 @@ def _modules(kind: str, event: Event, project: Project, changes: list[dict], pat
         mode = config.mode(cfg, m.id)
         if kind not in m.events or mode == "off":
             continue
-        req = {**protocol.request(m, ev, project.root, None, None, mode, paths), "changes": changes}
+        req = {**protocol.request(m, ev, project.root, None, None, mode, paths), "changes": changes, **(extra or {})}
         own = builtins.BUILTINS.get(m.id) if m.path.is_relative_to(modules.builtin_dir()) else None
         run = partial(_builtin, own, req) if own else partial(protocol.run, m, req, project.root, report)
         yield m, mode, run, report
@@ -91,6 +92,40 @@ def post_tool(event: Event) -> Verdict | None:
         if text := run().get("context"):
             contexts.append(text)
     return Verdict("context", context="\n\n".join(contexts)) if contexts else None
+
+
+def _turn_file(session_id: str) -> Path:
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    return cache / "ultra_flow/sessions" / f"{Path(session_id).name}.json"
+
+
+def _journal_sizes(project: Project) -> dict[str, int]:
+    return {p.parent.name: len(journal.read(project.state, p.parent.name)) for p in (project.state / "changes").glob("*/journal.jsonl")}
+
+
+def turn_start(event: Event) -> None:
+    """Record each change's journal length when a human prompt starts a turn."""
+    project = project_.find(Path(event.cwd))
+    if project is None or not event.session_id or not (event.prompt or "").strip():
+        return  # GigaCode sends an empty prompt after tool results; that is not a new turn
+    path = _turn_file(event.session_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"project": str(project.root), "journals": _journal_sizes(project)}), encoding="utf-8")
+
+
+def stop_gate(event: Event) -> Verdict | None:
+    """When the state moved this turn, stop modules may ask the agent to continue once (next-check)."""
+    project = project_.find(Path(event.cwd))
+    path = _turn_file(event.session_id) if event.session_id else None
+    if project is None or path is None or not path.is_file():
+        return None
+    before = json.loads(path.read_text(encoding="utf-8")).get("journals", {})
+    moved = [name for name, size in _journal_sizes(project).items() if size > before.get(name, 0)]
+    extra = {"moved": moved, "next": render(project, moved[0] if len(moved) == 1 else None) if moved else ""}
+    for m, mode, run, report in _modules("stop", event, project, open_changes(project), [], extra):
+        if verdict := modules.evaluate(m, mode, run, report):
+            return Verdict("block", verdict["reason"])
+    return None
 
 
 def marker_context(event: Event) -> Verdict | None:
