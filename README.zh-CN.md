@@ -4,6 +4,8 @@
 [![ru](https://img.shields.io/badge/lang-ru-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.ru.md)
 [![zh-CN](https://img.shields.io/badge/lang-zh--CN-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.zh-CN.md)
 
+> **正在重建。** Ultra Flow v2 正在 `main` 上从零重建。本 README 和 `docs/` 描述的是 v1，它已冻结在 [`v1`](https://github.com/a-simeshin/ultra_flow/tree/v1) 分支；下面的安装命令从该分支获取。
+
 > 本项目是 [disler/claude-code-hooks-mastery](https://github.com/disler/claude-code-hooks-mastery) 的个人分支，基于 Claude Code 钩子构建，是一套适用于 **Java**、**React/TypeScript** 和 **Python** 项目的多智能体框架。
 
 ## 目标
@@ -22,7 +24,7 @@
 ## 快速开始
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/install.sh | bash
 ```
 
 此命令会在当前项目中安装 `.claude/` 目录，其中包含参考资料、智能体、钩子和验证器。
@@ -35,7 +37,7 @@ bash install.sh --force
 
 
 # Uninstall
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/uninstall.sh | bash
 ```
 
 ## 架构
