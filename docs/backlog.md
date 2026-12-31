@@ -306,6 +306,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Telemetry | Off by default, always: a fixed repository rule. Only the user turns it on, for example in a corporate installation. Deferred: kept in the backlog, not built now |
 | Platforms and check providers | macOS, Linux glibc and Windows x86_64 in full; musl and Nix checked at install; ARM gaps covered by the provider chain: prebuilt wheel, build from source, the stack's own tools (detected, proposed through a change, called through the project wrapper), the team's own providers. Only a check with no provider at all is switched off, and uf names the fix |
 | Containers and cloud agents | `uf setup` generates the install for devcontainers, Docker, cloud agents and IDE agents as a change; everything is installed while there is network, the agent phase works offline; sandboxes do not replace the gates |
+| Windows | Hooks call `uf hook <event>` without a shell; paths, line endings, long paths, per-OS wrappers and UTF-8 are normalised inside `uf`; WSL counts as Linux |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -473,6 +474,18 @@ Owner decision, 2026-12-31.
 | Full, checked in CI on every release | macOS arm64 and x86_64; Linux glibc x86_64 and arm64 (Ubuntu, Debian, Fedora, containers, cloud agents); Windows x86_64 | everything works; on Windows hooks run under Git Bash or PowerShell, and hashes use content with normalised line endings so `autocrlf` never breaks an approval |
 | Checked at install | Linux musl (Alpine) x86_64; Nix and NixOS (a flake installs uf with its own versions; uv's Python needs nix-ld, nixpkgs ships tree-sitter 0.25) | `uf doctor` verifies the install |
 | With limits | Linux musl arm64, Windows arm64 (no prebuilt wheels for some grammars) | the provider chain in "Every check has a chain of providers" builds or replaces what is missing; anything still uncovered is named |
+
+### Windows
+
+Owner decision, 2026-12-31. Claude Code on Windows runs hooks under Git Bash or PowerShell and has no sandbox.
+
+1. **Hooks do not depend on a shell.** The hook command is `uf hook <event>`, calling the `uf.exe` that uv installs; no shell scripts, so Git Bash, PowerShell and cmd behave the same. The shim (version check, fail closed) lives inside `uf`, not in sh.
+2. **Paths** in state files are repository-relative POSIX paths; on Windows and macOS they are compared case-insensitively.
+3. **Line endings.** Approval hashes use content with normalised LF; setup proposes `.gitattributes` with `.ultra_flow/** text eol=lf`.
+4. **Long paths.** `uf doctor` checks `core.longpaths` and `LongPathsEnabled` and names the commands to enable them; if that is impossible, worktrees move to a short directory outside the repository.
+5. **Per-OS commands.** A `stack.toml` command may have a Windows variant (`mvnw.cmd`, `gradlew.bat`, `npx.cmd`); uf picks the wrapper for the current OS.
+6. **Encoding.** Hooks and `uf` always write UTF-8 (`PYTHONUTF8=1`), so non-Latin text in the Next block survives cp1251 or cp866 consoles.
+7. **WSL counts as Linux** with the full tier. On native Windows there is no runtime sandbox, the gates are the only guard, and `uf doctor` says so.
 
 ### Containers, sandboxes and cloud agents
 
