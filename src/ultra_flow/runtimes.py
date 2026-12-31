@@ -14,7 +14,7 @@ SCHEMA: dict[str, type | tuple[type, ...]] = {
     "hook_timeout_seconds": int, "on_failure": str, "usage": str, "hooks_in_sandbox": (bool, str), "wait_defaults": dict,
 }
 CHOICES = {
-    "command_style": {"/x", "$x", "/skill:x"},
+    "command_style": {"/x", "$x", "/skill:x", "unverified"},
     "hook_form": {"exec", "shell"},
     "usage": {"transcript", "headless-json", "otel", "gateway", "none", "unverified"},
 }
