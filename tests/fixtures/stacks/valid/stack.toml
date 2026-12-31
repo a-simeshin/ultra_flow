@@ -1,0 +1,31 @@
+versions = ">=3.10"
+knowledge = "knowledge"
+validators = ["python.imports"]
+
+[detect]
+markers = ["pyproject.toml"]
+dependencies = ["pytest"]
+
+[commands]
+bootstrap = "uv sync"
+lint = "ruff check ."
+test = ["pytest", "-q"]
+junit = true
+
+[commands.check]
+fast = "pytest -q -x"
+full = "pytest -q"
+
+[commands.windows]
+test = "py -m pytest -q"
+
+[paths]
+tests = ["tests/**/test_*.py"]
+lockfiles = ["uv.lock"]
+
+[grammar]
+package = "tree-sitter-python"
+comments = ["#"]
+
+[tokens.skip]
+rules = [{ id = "pytest-skip", pattern = "pytest.mark.skip", in = "code" }]
