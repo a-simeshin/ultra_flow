@@ -55,3 +55,29 @@ def digest(state_dir: Path) -> str:
     """The LF-normalised content hash approvals bind to; empty when the project has no principles.toml."""
     p = path(state_dir)
     return state.content_hash([p]) if p.is_file() else ""
+
+
+def _ids(ids: list[str]) -> str:
+    if len(ids) < 2:
+        return ids[0] if ids else "none"
+    return ", ".join(ids[:-1]) + " and " + ids[-1]
+
+
+def summary(state_dir: Path) -> str:
+    """`Principles: <n> enabled, <ids> disabled[, <ids> warn]`; a principle the file does not list keeps its default."""
+    defaults = not path(state_dir).is_file()
+    entries = read(state_dir).get("principles", {})
+    disabled, warn = [], []
+    enabled = 0
+    for p in PRINCIPLES:
+        entry = entries.get(p.id, {})
+        if not entry.get("enabled", p.default_mode != "off"):
+            disabled.append(p.id)
+            continue
+        enabled += 1
+        if entry.get("mode", p.default_mode) == "warn":
+            warn.append(p.id)
+    line = f"Principles: {enabled} enabled, {_ids(disabled)} disabled"
+    if warn:
+        line += f", {_ids(warn)} warn"
+    return line + (" (defaults)" if defaults else "")
