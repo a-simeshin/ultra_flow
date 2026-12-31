@@ -19,15 +19,21 @@ def find_project(args: argparse.Namespace, quiet: bool = False) -> project.Proje
     return p
 
 
-def change_name(args: argparse.Namespace) -> int:
-    p = find_project(args, quiet=True)
+def unique_name(p: project.Project | None, slug: str) -> str:
     for _ in range(20):
-        name = f"{args.slug}-{base64.b32encode(os.urandom(5)).decode().lower()[:4]}"
+        name = f"{slug}-{base64.b32encode(os.urandom(5)).decode().lower()[:4]}"
         if p is None or not (p.state / "changes" / name).exists():
-            print(name)
-            return 0
-    print("uf: could not find a free change name", file=sys.stderr)
-    return 1
+            return name
+    raise state.StateError("could not find a free change name")
+
+
+def change_name(args: argparse.Namespace) -> int:
+    try:
+        print(unique_name(find_project(args, quiet=True), args.slug))
+        return 0
+    except state.StateError as exc:
+        print(f"uf: {exc}", file=sys.stderr)
+        return 1
 
 
 def contract(args: argparse.Namespace) -> int:
