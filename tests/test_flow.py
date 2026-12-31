@@ -11,8 +11,8 @@ def test_agents_have_no_fixed_model():
 
 def test_plan_reviewer_is_read_only_in_both_adapters():
     adapters = render.render_all()
-    for runtime, read in (("claude-code", "Read"), ("gigacode", "read_file")):
-        agent = adapters[runtime]["agents/plan-reviewer.md"]
+    for runtime, read, name in (("claude-code", "Read", "plan-reviewer"), ("gigacode", "read_file", "uf-plan-reviewer")):
+        agent = adapters[runtime][f"agents/{name}.md"]
         assert f'tools: ["{read}"]' in agent.split("---", 2)[1]
         assert f"`{read}`" in agent
         assert "{{USER_LANGUAGE}}" in agent
