@@ -97,6 +97,13 @@ def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[obje
     return merged
 
 
+def product(state: Path | None) -> str:
+    name = load(state).get("profile", (None,))[0]
+    if not name:
+        return "software"
+    return _read(_profile_file(state, name)).get("product") or name
+
+
 def mode(cfg: dict, module_id: str) -> str:
     return cfg[f"modules.{module_id}.mode"][0]
 
