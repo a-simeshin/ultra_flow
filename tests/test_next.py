@@ -16,7 +16,8 @@ def test_next_golden(repo):
 
     state.write_json(directory / "approval.json", {"schema_version": 1, "status": "pending", "nonce": "7f3a"})
     assert uf(repo, "next") == (
-        heading + "Type `approve 7f3a` or `/ultra_flow:approve demo` to approve demo and let me start building.\n"
+        heading + "Principles: 26 enabled, A3, B5, B8, T11, T12 and T13 disabled, B11 warn (defaults)\n"
+        "Type `approve 7f3a` or `/ultra_flow:approve demo` to approve demo and let me start building.\n"
         "Reply with remarks instead and I will revise the plan before requesting approval again.\n"
     )
 
