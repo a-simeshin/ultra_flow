@@ -42,6 +42,17 @@ def _runtimes(args: argparse.Namespace) -> int:
     return 0
 
 
+def _ci_args(p: argparse.ArgumentParser) -> None:
+    template = p.add_subparsers(required=True).add_parser("template")
+    template.add_argument("name", choices=["pr"])
+
+
+def _ci(args: argparse.Namespace) -> int:
+    path = Path(__file__).with_name("templates") / "pull_request_template.md"
+    print(path.read_text(encoding="utf-8"), end="")
+    return 0
+
+
 def _hook_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("runtime")
     p.add_argument("event")
@@ -53,6 +64,7 @@ def _hook(args: argparse.Namespace) -> int:
     return fast.main(args.runtime, args.event)
 
 
+COMMANDS["ci"] = ("print CI templates", _ci_args, _ci)
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
 COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
 COMMANDS["contract"] = ("convert an OpenSpec change, show or check its contract", contract_cli.add_contract, contract_cli.contract)
@@ -117,7 +129,7 @@ COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_
 COMMANDS["profile"] = ("review or resume the setup interview", profile_cli.add, profile_cli.run)
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
-COMMANDS["doctor"] = ("diagnose hook performance", doctor.add, doctor.run)
+COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 

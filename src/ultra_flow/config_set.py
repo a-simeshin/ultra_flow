@@ -10,8 +10,6 @@ from pathlib import Path
 
 from ultra_flow import config, modules, state
 
-RANK = {"off": 0, "warn": 1, "block": 2}
-
 
 def pending_file(state_dir: Path) -> Path:
     return state_dir / "runs" / "config-pending.json"
@@ -55,12 +53,18 @@ def _toml(data: dict, prefix: tuple[str, ...] = ()) -> str:
     def key(k: str) -> str:
         return k if re.fullmatch(r"[A-Za-z0-9_-]+", k) else json.dumps(k, ensure_ascii=False)
 
+    paths = []
+    if not prefix and "paths" in data:
+        data = data.copy()
+        paths = data.pop("paths")
     lines = [f"{key(k)} = {json.dumps(v, ensure_ascii=False)}" for k, v in data.items() if not isinstance(v, dict)]
-    out = f"[{'.'.join(prefix)}]\n" if prefix and lines else ""
+    out = f"[{'.'.join(prefix)}]\n" if prefix and prefix != ("paths",) and lines else ""
     out += "".join(f"{line}\n" for line in lines)
     for k, v in data.items():
         if isinstance(v, dict):
             out += ("\n" if out else "") + _toml(v, (*prefix, key(k)))
+    for entry in paths:
+        out += "\n[[paths]]\n" + _toml(entry, ("paths",))
     return out
 
 
@@ -82,7 +86,7 @@ def tightens(state_dir: Path, key: str, old: object, new: object) -> bool:
         return True
     parts = key.split(".")
     if parts[0] == "modules" and parts[-1] == "mode":
-        return RANK[new] >= RANK[old]
+        return config.RANK[new] >= config.RANK[old]
     if parts[0] == "modules" and parts[2:3] == ["params"]:
         relax = modules.discover(state_dir)[parts[1]].relax.get(parts[3])
         if relax and isinstance(old, int | float) and isinstance(new, int | float):

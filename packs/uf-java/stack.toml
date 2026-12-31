@@ -1,0 +1,36 @@
+[tokens.mock_framework]
+rules = [
+    { id = "Mockito", pattern = 'Mockito', in = "code" },
+]
+
+[tokens.call_assertion]
+rules = [
+    { id = "verify", pattern = 'verify(', in = "code" },
+]
+
+[tokens.sleep]
+rules = [
+    { id = "Thread.sleep", pattern = 'Thread.sleep', in = "code" },
+]
+
+[tokens.private_access]
+rules = [
+    { id = "setAccessible", pattern = 'setAccessible', in = "code" },
+]
+
+[tokens.clock_random]
+rules = [
+    { id = "System.currentTimeMillis", pattern = 'System.currentTimeMillis', in = "code" },
+    { id = "UUID.randomUUID", pattern = 'UUID.randomUUID', in = "code" },
+]
+
+[tokens.output_log]
+rules = [
+    { id = "System.out", pattern = 'System.out', in = "code" },
+    { id = "LogCaptor", pattern = 'LogCaptor', in = "code" },
+]
+
+[tokens.port_literal]
+rules = [
+    { id = "localhost", pattern = 'localhost:\d+', in = "string" },
+]
