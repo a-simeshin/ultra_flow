@@ -1,1 +1,23 @@
-{"files": ["src/allowed.txt"]}
+{
+ "base_sha": null,
+ "class": "XS",
+ "issue": null,
+ "limits": {},
+ "mode": "owner",
+ "name": "demo-k3f9",
+ "plan_hash": null,
+ "scenarios": [],
+ "schema_version": 1,
+ "source": "manual",
+ "tasks": [
+  {
+   "depends": [],
+   "files": [
+    "src/allowed.txt"
+   ],
+   "id": "1",
+   "tests": [],
+   "title": "Create the allowed file"
+  }
+ ]
+}

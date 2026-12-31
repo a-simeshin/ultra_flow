@@ -1,0 +1,46 @@
+"""Change contract v1: the only file the gates read (.ultra_flow/changes/<name>/contract.json)."""
+
+MODES = {"owner", "gates", "off"}
+CLASSES = {"Research", "XS", "S", "M", "L"}
+SOURCES = {"openspec", "manual"}
+
+
+def validate(c: dict) -> list[str]:
+    problems = []
+
+    def need(key: str, kind: type | tuple[type, ...], where: dict = c, at: str = "") -> bool:
+        if not isinstance(where.get(key), kind):
+            problems.append(f"{at}{key}: expected {kind}")
+            return False
+        return True
+
+    need("schema_version", int)
+    need("name", str)
+    for key, allowed in (("mode", MODES), ("class", CLASSES), ("source", SOURCES)):
+        if c.get(key) not in allowed:
+            problems.append(f"{key}: {c.get(key)!r} not in {sorted(allowed)}")
+    need("limits", dict)
+    need("plan_hash", (str, type(None)))
+    need("base_sha", (str, type(None)))
+    need("issue", (str, type(None)))
+    if need("scenarios", list):
+        for i, s in enumerate(c["scenarios"]):
+            for key in ("name", "source"):
+                need(key, str, s, f"scenarios[{i}].")
+    if need("tasks", list):
+        ids = set()
+        for i, t in enumerate(c["tasks"]):
+            at = f"tasks[{i}]."
+            need("id", str, t, at)
+            need("title", str, t, at)
+            for key in ("files", "tests", "depends"):
+                if need(key, list, t, at) and not all(isinstance(x, str) for x in t[key]):
+                    problems.append(f"{at}{key}: expected strings")
+            ids.add(t.get("id"))
+        for i, t in enumerate(c["tasks"]):
+            problems += [f"tasks[{i}].depends: unknown task {d!r}" for d in t.get("depends") or [] if d not in ids]
+    return problems
+
+
+def files(c: dict) -> list[str]:
+    return sorted({f for t in c["tasks"] for f in t["files"]})

@@ -7,6 +7,7 @@ import sys
 from collections.abc import Callable
 
 from ultra_flow import __version__, runtimes
+from ultra_flow.contract import cli as contract_cli
 
 # name -> (help, add_arguments, run). Later commands register here in one line.
 COMMANDS: dict[str, tuple[str, Callable[[argparse.ArgumentParser], None], Callable[[argparse.Namespace], int]]] = {}
@@ -30,6 +31,8 @@ def _hook(args: argparse.Namespace) -> int:
 
 
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
+COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
+COMMANDS["contract"] = ("show or check a change contract", contract_cli.add_contract, contract_cli.contract)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 

@@ -54,7 +54,9 @@ def test_write_before_approval_is_denied(tmp, name):
 def test_changed_contract_voids_approval(tmp):
     approve(tmp)
     contract = tmp / "proj" / CHANGE / "contract.json"
-    contract.write_text(json.dumps({"files": ["src/allowed.txt", "src/forbidden.txt"]}))
+    c = json.loads(contract.read_text())
+    c["tasks"][0]["files"].append("src/forbidden.txt")
+    contract.write_text(json.dumps(c))
     out = run("claude-code", "PreToolUse", event("claude-code-S1-PreToolUse-Write.json", tmp))
     assert "not approved" in reason(out), "editing the contract after approval must void the approval"
 
