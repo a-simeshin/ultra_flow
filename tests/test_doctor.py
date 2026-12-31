@@ -17,7 +17,14 @@ def isolated(tmp_path, monkeypatch):
 
 
 def fixture(tmp_path, name="green"):
-    return shutil.copytree(PROJECTS / f"doctor-{name}", tmp_path / "project", ignore=shutil.ignore_patterns("runs"))
+    root = shutil.copytree(PROJECTS / f"doctor-{name}", tmp_path / "project", ignore=shutil.ignore_patterns("runs"))
+    set_principles(root)
+    return root
+
+
+def set_principles(root, settings=""):
+    # These fixtures are plain directories without a committed checkout.
+    (root / ".ultra_flow/principles.toml").write_text('[principles.A6]\nmode = "off"\n' + settings)
 
 
 def doctor(root, *args, code=0):
@@ -64,7 +71,7 @@ def test_failure_names_log_and_runs_remaining_commands(tmp_path):
 @pytest.mark.parametrize("setting", ["enabled = false", 'mode = "off"'])
 def test_disabled_never_runs(tmp_path, setting):
     root = fixture(tmp_path, "red")
-    (root / ".ultra_flow/principles.toml").write_text(f"[principles.A1]\n{setting}\n")
+    set_principles(root, f"[principles.A1]\n{setting}\n")
     assert "A1 | skip" in doctor(root)
     assert not (root / ".ultra_flow/runs/commands").exists()
 
@@ -80,11 +87,11 @@ def test_weakened_json_and_language_fallback(tmp_path):
     root = fixture(tmp_path, "red")
     config.user_file().parent.mkdir(parents=True)
     config.user_file().write_text('[language]\nchat = "zz"\n[modules.approval]\nmode = "warn"\n')
-    (root / ".ultra_flow/principles.toml").write_text('[principles.A1]\nmode = "warn"\n')
+    set_principles(root, '[principles.A1]\nmode = "warn"\n')
     assert doctor(root).splitlines()[0] == "Weakened guarantees: approval warn"
     data = json.loads(doctor(root, "--json"))
     assert data["weakened"] == "Weakened guarantees: approval warn"
-    assert [row["id"] for row in data["checks"]] == ["A1", "A3", "A4"]
+    assert [row["id"] for row in data["checks"]] == ["A1", "A3", "A4", "A6"]
     assert data["checks"][0]["status"] == "warn"
     assert all(set(row) == {"id", "status", "detail", "fix"} for row in data["checks"])
 
@@ -114,7 +121,7 @@ def test_multiple_paths_missing_check_and_config_round_trip(tmp_path):
 ])
 def test_tooling(tmp_path, files, tools):
     root = fixture(tmp_path)
-    (root / ".ultra_flow/principles.toml").write_text('[principles.A3]\nenabled = true\nmode = "block"\n')
+    set_principles(root, '[principles.A3]\nenabled = true\nmode = "block"\n')
     for file in files:
         (root / file).write_text("[tool.ruff]" if file == "pyproject.toml" else "spotless")
     output = doctor(root)
@@ -127,7 +134,7 @@ def test_tooling_disabled_then_missing_linter(tmp_path):
     assert "A3 | skip" in doctor(root)
     (root / "pyproject.toml").unlink()
     (root / ".prettierrc").touch()
-    (root / ".ultra_flow/principles.toml").write_text('[principles.A3]\nmode = "block"\n')
+    set_principles(root, '[principles.A3]\nmode = "block"\n')
     assert "A3 | fail | formatter: Prettier, linter: missing" in doctor(root, code=1)
 
 
