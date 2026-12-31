@@ -5,6 +5,9 @@ import sys
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
+    for stream in (sys.stdin, sys.stdout, sys.stderr):  # hooks and uf speak UTF-8 even on a cp1251 or cp866 console
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     if len(args) == 3 and args[0] == "hook":
         from ultra_flow.hooks import fast
 
