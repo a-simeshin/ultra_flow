@@ -22,7 +22,7 @@ SCOPE = HOOKS / "change_scope.py"
 def run(proj: Path, *args: str, stdin: dict | None = None) -> str:
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(proj)}
     r = subprocess.run([sys.executable, str(SCOPE), *args], cwd=proj, env=env, text=True, capture_output=True,
-                       input=json.dumps(stdin) if stdin is not None else None)
+                       input=json.dumps(stdin) if stdin is not None else None, check=False)
     assert r.returncode == 0, r.stderr
     return r.stdout
 

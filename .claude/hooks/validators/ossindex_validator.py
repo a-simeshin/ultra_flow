@@ -69,7 +69,7 @@ def main():
             capture_output=True,
             text=True,
             timeout=180,
-            cwd=project_root,
+            cwd=project_root, check=False,
         )
 
         if result.returncode == 0:

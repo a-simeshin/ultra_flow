@@ -38,13 +38,13 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing a sibling hook must not litter the user's repo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from change_gate import CHANGE_REF, CHANGES, root  # noqa: E402
+from change_gate import CHANGE_REF, CHANGES, root
 
 ORDER = ["Research", "XS", "S", "M", "L"]
 MANIFESTS = ("pom.xml", "build.gradle", "build.gradle.kts", "package.json", "pyproject.toml", "Cargo.toml", "go.mod")
-MIGRATION = re.compile(r"(^|/)(db/migration|migrations?|changelog)/|\.changelog\.(xml|ya?ml|sql)$", re.I)
+MIGRATION = re.compile(r"(^|/)(db/migration|migrations?|changelog)/|\.changelog\.(xml|ya?ml|sql)$", re.IGNORECASE)
 CONTRACT = re.compile(r"openapi|swagger|\.proto$|\.avsc$|\.graphql$|(^|/)application(-[\w-]+)?\.(properties|ya?ml)$",
-                      re.I)
+                      re.IGNORECASE)
 BUILDS = {  # file name or extension -> validator that builds the project around that file
     "pom.xml": "maven_compile_validator.py",
     ".java": "maven_compile_validator.py",
@@ -99,7 +99,7 @@ def classify(files: list[str]) -> tuple[str, list[str]]:
 
 def changed_files(name: str) -> list[str]:
     out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=root(),
-                         capture_output=True, text=True).stdout
+                         capture_output=True, text=True, check=False).stdout
     paths = [line[3:].split(" -> ")[-1].strip('"') for line in out.splitlines() if len(line) > 3]
     return sorted(p for p in paths if not p.startswith(f"{CHANGES}/"))
 
@@ -114,7 +114,7 @@ def build(files: list[str]) -> str | None:
         done.add(script)
         r = subprocess.run(["uv", "run", "--script", str(Path(__file__).parent / "validators" / script)],
                            input=json.dumps({"tool_input": {"file_path": str(root() / f)}}),
-                           capture_output=True, text=True, timeout=600)
+                           capture_output=True, text=True, timeout=600, check=False)
         try:
             verdict = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {}
         except ValueError:
@@ -127,7 +127,7 @@ def build(files: list[str]) -> str | None:
 def failures(name: str, failed: bool) -> int:
     """Build failures per change, kept in the git dir so the change's hash is untouched."""
     git_dir = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=root(),
-                             capture_output=True, text=True).stdout.strip()
+                             capture_output=True, text=True, check=False).stdout.strip()
     store = Path(git_dir or root() / ".git") / "change_scope.json"
     counts = json.loads(store.read_text()) if store.exists() else {}
     counts[name] = counts.get(name, 0) + 1 if failed else 0

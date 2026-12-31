@@ -22,7 +22,7 @@ GATE = Path(__file__).resolve().parent.parent / ".claude/hooks/change_gate.py"
 def run(proj: Path, *args: str, stdin: dict | None = None) -> subprocess.CompletedProcess:
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(proj)}
     return subprocess.run([sys.executable, str(GATE), *args], cwd=proj, env=env, text=True,
-                          capture_output=True, input=json.dumps(stdin) if stdin is not None else None)
+                          capture_output=True, input=json.dumps(stdin) if stdin is not None else None, check=False)
 
 
 def decision(proj: Path, tool: str, tool_input: dict) -> str:

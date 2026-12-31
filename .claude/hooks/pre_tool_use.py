@@ -4,9 +4,10 @@
 # ///
 
 import json
-import sys
 import re
+import sys
 from pathlib import Path
+
 
 def is_dangerous_rm_command(command):
     """
@@ -113,8 +114,8 @@ def main():
     except json.JSONDecodeError:
         # Gracefully handle JSON decode errors
         sys.exit(0)
-    except Exception:
-        # Handle any other errors gracefully
+    except (AttributeError, TypeError):
+        # Malformed hook input (not a dict, non-string command): let the tool call through
         sys.exit(0)
 
 if __name__ == '__main__':

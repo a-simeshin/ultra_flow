@@ -86,7 +86,7 @@ def run_validator(validator_script: str, stdin_json: str) -> dict:
             input=stdin_json,
             capture_output=True,
             text=True,
-            timeout=300,
+            timeout=300, check=False,
         )
 
         stdout = result.stdout.strip()

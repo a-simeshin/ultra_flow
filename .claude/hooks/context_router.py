@@ -40,7 +40,7 @@ import sys
 from pathlib import Path
 
 CLAUDE_DIR = Path(__file__).resolve().parent.parent
-MARKER = re.compile(r"<!-- section:(\w+)((?:\s+\w+=\S+)*)\s*-->\s*(.*?)\s*<!-- /section:\1 -->", re.S)
+MARKER = re.compile(r"<!-- section:(\w+)((?:\s+\w+=\S+)*)\s*-->\s*(.*?)\s*<!-- /section:\1 -->", re.DOTALL)
 STACKS = {  # file stem prefix -> manifests (any) and optional required content
     "java-": (("pom.xml", "build.gradle", "build.gradle.kts"), None),
     "python-": (("pyproject.toml", "setup.py", "requirements.txt"), None),
