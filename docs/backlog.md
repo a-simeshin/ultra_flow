@@ -381,6 +381,25 @@ Owner decision, 2026-12-31: in an ultra_flow project, a missing or wrong `uf` bl
 3. **Runtime adapters ship inside the wheel.** `uf install <runtime>` unpacks the adapter from the installed package, so neither network nor a marketplace is needed; the marketplace stays the convenient path with internet.
 4. **Each network feature is switched separately** (owner decision, 2026-12-31): Context7, the update check and telemetry are three independent settings, each asked about at setup with a one-line explanation of what it sends and where. `UF_OFFLINE=1` (or uv's `UV_OFFLINE`) turns all three off at once. Each call fails open with a visible line in the report.
 
+### CI and uninstall
+
+**CI needs only `uf ci`:** no runtime, no agent, no network features.
+
+- It runs as `uvx "ultra-flow==<version>" ci` with the exact version resolved from the project's `uf_version`, so CI checks with the same version the team works with.
+- Setup proposes a ready job for the project's CI (GitHub Actions, GitLab CI) as an ordinary file in a change, for approval.
+- Telemetry and the update check are always off when `CI` is set.
+
+**`uf uninstall` removes exactly what uf installed.** A manifest with file hashes records every installed file.
+
+| Level | Removed | Kept |
+|---|---|---|
+| Runtime | the adapter and its entries in runtime settings; files the user edited are kept as a copy | other hooks and settings |
+| User | `~/.config/ultra_flow/` | the user's global OKF base: it is their knowledge |
+| Project | `uf uninstall --project` proposes a change that removes `.ultra_flow/` | applied only with approval: it changes the team's repository |
+| Machine | `uv tool uninstall ultra-flow` | nothing |
+
+The project part is never removed silently: it is the team's files in git, so removing it is an ordinary change.
+
 ### One entry point: the uf skill
 
 Owner decision, 2026-12-31: the agent manages everything about uf through one skill, so the user only says what they want in chat.
@@ -1125,7 +1144,7 @@ Unsupported agents include Warp (no hooks), Crush (hooks cannot see subagents), 
 
 Gaps found on 2026-12-31, in the order they will be groomed:
 
-1. **Installation**: missing uv or Python, corporate proxies, internal PyPI mirrors, air-gapped machines, what a second developer cloning a repository with `.ultra_flow/` must install, installation in CI, clean uninstall.
+1. **Installation**: groomed on 2026-12-31 (teammate clone, proxies and offline, CI and uninstall, the single entry point).
 2. **Updates**: versioning of uf, packs and adapters; migrations of the `.ultra_flow/` schema; changes in flight during an update; a version pinned for the team; rollback; deprecation policy; runtime updates that break hooks.
 3. **Telemetry**: what is measured and where it is stored, local or remote, opt-in, privacy, export to the team's OpenTelemetry or Langfuse, and how it feeds E0 and wait estimates.
 4. **Trust and security**: a cloned repository whose project stack runs commands needs a trust step; signing and pinning of packs; supply chain.
