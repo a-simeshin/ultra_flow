@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ultra_flow import approval, project, state
+from ultra_flow import approval, auto, project, state
 from ultra_flow.contract import cli as contract_cli
 from ultra_flow.contract import model, openspec
 from ultra_flow.gates import lint
@@ -23,6 +23,7 @@ def add_approve(p: argparse.ArgumentParser) -> None:
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--request", metavar="CHANGE")
     g.add_argument("--record", metavar="CHANGE")
+    g.add_argument("--auto", metavar="CHANGE", help="approve from a PASS review when the human enabled autonomous mode")
     p.add_argument("--by", choices=sorted(approval.BY))
     p.add_argument("--message", default="")
     p.add_argument("--session")
@@ -48,6 +49,16 @@ def approve(args: argparse.Namespace) -> int:
             approval.request(s, args.request)
             print(f"Approval requested for {args.request}.")
             print(render(p, args.request))
+            return 0
+        if args.auto:
+            message = auto.authorised_by(p, args.auto)
+            problem = None if message else f"{args.auto}: autonomous mode is off; the human enables it with /ultra_flow:auto"
+            if problem := problem or auto.review_problem(p, args.auto):
+                print(f"uf: {problem}", file=sys.stderr)
+                return 1
+            approval.record(s, args.auto, "auto", message)
+            print(f"APPROVED {args.auto} (auto)")
+            print(render(p, args.auto))
             return 0
         if not args.by:
             print("uf: --record needs --by", file=sys.stderr)

@@ -12,7 +12,8 @@ from fnmatch import fnmatchcase
 from ultra_flow.contract import model
 
 PLAN = "openspec/changes/"
-PROTECTED = (".ultra_flow/changes/*/approval.json", ".ultra_flow/changes/*/journal.jsonl", ".ultra_flow/config.toml")
+PROTECTED = (".ultra_flow/changes/*/approval.json", ".ultra_flow/changes/*/auto.json", ".ultra_flow/changes/*/journal.jsonl",
+             ".ultra_flow/config.toml")
 
 
 def _changes(req: dict) -> list[dict]:
@@ -138,6 +139,8 @@ def approval_phrase(req: dict) -> dict:
         if command[1] in {p["name"] for p in pending}:
             return {"verdict": "pass", "approve": command[1], "by": "command"}
         return {"verdict": "fail", "reason": f"uf: {command[1]} has no pending approval request"}
+    if text.lower().startswith("/ultra_flow:"):
+        return {"verdict": "pass"}  # another uf command (auto, next): not remarks on the plan
     words = re.findall(r"[\w-]+", text.lower())
     keys = {k: p["name"] for p in pending for k in (p["nonce"].lower(), p["name"].lower())}
     rest = [w for w in words if w not in keys]
