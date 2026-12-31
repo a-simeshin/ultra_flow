@@ -61,7 +61,7 @@ def _building(project: Project, status: dict, messages: dict) -> str:
         if dirty:
             stat = _git(project.root, "--literal-pathspecs", "diff", "--stat", "HEAD", *paths).stdout.rstrip()
             lines.append(messages["edits"].format(stat=stat, files=shlex.join(dirty.rstrip("\0").split("\0"))))
-        new = _git(project.root, "--literal-pathspecs", "ls-files", "--others", "--exclude-standard", "-z", *paths).stdout
+        new = _git(project.root, "--literal-pathspecs", "ls-files", "--others", "--exclude-standard", "-z", *paths, check=False).stdout
         if new:
             lines.append(messages["untracked"].format(files=shlex.join(new.rstrip("\0").split("\0"))))
     return "\n".join(lines)
