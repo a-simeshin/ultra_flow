@@ -17,7 +17,7 @@ def approve(tmp):
 
 
 def event(name, tmp):
-    return json.loads((EVENTS / name.replace("-S", "/S", 1)).read_text().replace("@TMP@", str(tmp)))
+    return json.loads((EVENTS / name.replace("-S", "/S", 1)).read_text().replace("@TMP@", json.dumps(str(tmp))[1:-1]))
 
 
 def run(dialect, name, payload):

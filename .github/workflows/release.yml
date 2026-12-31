@@ -1,0 +1,51 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - run: uv run uf release --check
+      - name: The tag names the package version
+        run: test "${GITHUB_REF_NAME#v}" = "$(uv run python -c 'import ultra_flow; print(ultra_flow.__version__)')"
+      - run: uv build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # trusted publishing; PEP 740 attestations are on by default
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+  github:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+      - name: Update the Claude Code marketplace
+        # The marketplace reads this repository, so the tagged commit is the update; check that it names this version.
+        if: hashFiles('.claude-plugin/marketplace.json') != ''
+        run: |
+          python3 -c "import json, os, sys; v = os.environ['GITHUB_REF_NAME'][1:]; bad = [p['name'] for p in json.load(open('.claude-plugin/marketplace.json'))['plugins'] if p.get('version') != v]; sys.exit(f'marketplace plugins not at {v}: {bad}' if bad else 0)"
