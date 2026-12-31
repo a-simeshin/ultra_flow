@@ -1332,6 +1332,17 @@ Owner decision, 2026-12-31.
 - **Without code**: entirely through the uf skill and the Next block ("show what to test in change X", "file a bug: ...").
 - **Gain**: test design ready together with the code, every criterion covered, regression chosen from the actual change rather than memory, consistent bug reports.
 
+### Test automation engineer
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: automating manual cases from `qa`, e2e tests (Playwright, Selenium), API tests (RestAssured, pytest with httpx), contract tests (Pact), framework upkeep (page objects, fixtures, test data factories), fixing flaky tests, CI reports (Allure).
+- **Coverage**: the `software` profile with test stacks (Playwright, Selenium, RestAssured, pytest, Pact). In a dedicated test repository a setting makes B1 count test code as the product instead of exempting it.
+- **Approves and receives**: traceability from a manual case id to the autotest through an annotation (`@TmsLink`, an Allure id), with the not yet automated `qa` cases listed; proof the test catches a break (a red run on broken code or a mutation, the "check proven to fail" T rule); a stability report: the new test runs N times in a row and uf shows every result.
+- **Gates that help** (the T rules are central for this role): no `sleep` or `waitForTimeout`, waiting on state instead; real input, never a programmatic click; stable selectors (`data-testid`, roles) instead of layout XPath; independent tests; retries hide nothing, a test passing on the second attempt counts as flaky; flaky tests go to quarantine under a ratchet (A2) so their number never grows.
+- **Switched off**: in a test repository, the B1 exemption for tests.
+- **Gain**: autotests proven to catch regressions, no accumulation of flaky tests, every autotest linked to a case, autotests arriving together with the feature.
+
 ## Epics
 
 Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
