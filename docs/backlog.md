@@ -309,6 +309,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Windows | Hooks call `uf hook <event>` in exec form without a shell; the user picks Git Bash or PowerShell at setup for shell-form hooks and commands; paths, line endings, long paths, per-OS wrappers and UTF-8 are normalised inside `uf`; WSL2 counts as Linux, mixed Windows and WSL2 setups are detected and routed to one side |
 | Admin rights and sources | Setup asks about admin rights, available package managers and allowed sources (public PyPI and Homebrew, corporate index, tap or mirror, fork, offline kit); without admin everything lives in the home directory, `ziglang` replaces a system compiler, uf never runs `sudo` |
 | Repository trust | A cloned repository runs none of its commands until the user trusts that exact set (`uf trust`, a hash in the user's config); changed commands are asked again with a diff; gates work before trust; CI is trusted implicitly |
+| Supply chain | `.ultra_flow/uf.lock` pins uf and packs by hash; releases carry PEP 740 attestations checked by `uf doctor --verify`; third-party packs only through a change; executable pack code falls under `uf trust`; SBOM per release |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -534,6 +535,16 @@ Owner decision, 2026-12-31. uf runs commands that live in the repository (projec
 4. **Own changes are trusted automatically.** When an approved change edits a command, the hash is updated on approval.
 5. **CI is trusted implicitly**: the CI configuration decides what runs, so `uf ci` never asks.
 6. **Trust can be revoked** with `uf trust --revoke` or through the uf skill.
+
+### Pinning and signing packs
+
+Owner decision, 2026-12-31. Checked the same day: PyPI serves PEP 740 provenance attestations (Sigstore) through its Integrity API, and `pypi-attestations` verifies them.
+
+1. **Exact versions and hashes.** uf and pack versions with sha256 live in the committed `.ultra_flow/uf.lock`; teammates install exactly those files (`--require-hashes`), so a swapped wheel in a mirror does not install. `uf update` and adding a pack update the lock through an ordinary change.
+2. **Releases of uf and official packs are signed**: trusted publishing with PEP 740 attestations. With PyPI as the source, `uf doctor --verify` checks that a wheel was built by our workflow from our repository. Corporate mirrors usually do not proxy attestations; there the lock hashes are the anchor.
+3. **Third-party packs only through a change.** Official packs are `uf-*` published from our repository; any other pack needs a change naming source, version and hash, is marked third-party in `uf config list`, and uf never pulls packages on its own.
+4. **Executable pack code runs only after trust.** A pack with code (a report adapter, a validator) falls under the same `uf trust` as repository commands; OKF pages and descriptors are data and run nothing.
+5. **uf's own dependencies** are few and pinned; every release ships a CycloneDX SBOM, Dependabot watches advisories, and `uf doctor` reports a yanked installed version.
 
 ### One entry point: the uf skill
 
@@ -1297,7 +1308,7 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 1. **Installation**: groomed on 2026-12-31 (teammate clone, proxies and offline, CI and uninstall, the single entry point).
 2. **Updates**: groomed on 2026-12-31 (who decides, check frequency, migrations, runtime updates that break hooks). Deprecation policy remains.
 3. **Telemetry**: decided on 2026-12-31: off by default, always; opt-in by the user; deferred.
-4. **Trust and security**: repository trust decided on 2026-12-31 (`uf trust`); signing and pinning of packs and the supply chain remain.
+4. **Trust and security**: groomed on 2026-12-31 (repository trust, pinning and signing).
 5. **Failure and recovery**: a crashing `uf`, a failing hook, a stuck change, cancelling and rolling back a change, resuming after an interruption.
 6. **Team work**: several developers and parallel changes, approval by someone other than the author, CODEOWNERS, who may relax rules.
 7. **Performance**: hook latency (Python start-up on every tool call) and the token cost of a change.
