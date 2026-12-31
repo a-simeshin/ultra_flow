@@ -20,12 +20,17 @@ def add_change(p: argparse.ArgumentParser) -> None:
     p.add_argument("change", nargs="?")
 
 
+def add_next(p: argparse.ArgumentParser) -> None:
+    add_status(p)
+    p.add_argument("--session")
+
+
 def next_step(args: argparse.Namespace) -> int:
     p = _project(args)
     if p is None:
         return 2
     try:
-        result = describe(p, args.change)
+        result = describe(p, args.change, session_id=args.session)
         print(json.dumps(result, ensure_ascii=False) if args.json else result["next"])
     except (OSError, ValueError) as exc:
         print(f"uf: {exc}", file=sys.stderr)

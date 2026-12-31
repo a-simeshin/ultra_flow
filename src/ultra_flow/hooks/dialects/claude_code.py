@@ -14,6 +14,7 @@ REQUIRED: dict[str, dict[str, type]] = {
     "PostToolUse": {"tool_name": str, "cwd": str},
     "UserPromptSubmit": {"prompt": str, "cwd": str},
     "UserPromptExpansion": {"command_name": str, "cwd": str},
+    "CwdChanged": {"old_cwd": str, "new_cwd": str},
     "SessionStart": {"session_id": str, "cwd": str},
     "Stop": {"session_id": str, "cwd": str},
 }
@@ -52,6 +53,6 @@ def render(name: str, verdicts: list[Verdict]) -> dict | None:
     if blocks and name == "Stop":
         return {"decision": "block", "reason": "\n".join(blocks)}
     context = "\n".join(v.context for v in verdicts if v.decision == "context" and v.context)
-    if context and name in ("SessionStart", "UserPromptSubmit", "UserPromptExpansion", "PostToolUse"):
+    if context and name in ("CwdChanged", "SessionStart", "UserPromptSubmit", "UserPromptExpansion", "PostToolUse"):
         return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": context}}
     return None

@@ -115,7 +115,8 @@ def turn_start(event: Event) -> None:
     project = project_.find(Path(event.cwd))
     if project is None or not event.session_id or not (event.prompt or "").strip():
         return  # GigaCode sends an empty prompt after tool results; that is not a new turn
-    session.remember(event.session_id, project=str(project.root), journals=_journal_sizes(project))
+    active = session.read(event.session_id).get("project") or str(project.root)
+    session.remember(event.session_id, project=active, journals=_journal_sizes(project))
 
 
 def stop_gate(event: Event) -> Verdict | None:
@@ -126,11 +127,45 @@ def stop_gate(event: Event) -> Verdict | None:
         return None
     before = memory["journals"]
     moved = [name for name, size in _journal_sizes(project).items() if size > before.get(name, 0)]
-    extra = {"moved": moved, "next": render(project, moved[0] if len(moved) == 1 else None) if moved else ""}
+    extra = {"moved": moved, "next": render(project, moved[0] if len(moved) == 1 else None, session_id=event.session_id) if moved else ""}
     for m, mode, run, report in _modules("stop", event, project, open_changes(project), [], extra):
         if verdict := modules.evaluate(m, mode, run, report):
             return Verdict("block", verdict["reason"])
     return None
+
+
+def activate(project: Project, session_id: str | None) -> str:
+    """Load the first rules file and the same bootstrap used by the first prompt."""
+    contexts = []
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        path = project.root / name
+        if path.is_file():
+            with path.open("rb") as f:
+                data = f.read(8193)
+            contexts.append(data[:8192].decode("utf-8", errors="replace"))
+            if len(data) > 8192:
+                contexts.append(f"uf: {name} truncated at 8 KB.")
+            break
+    out = builtins.bootstrap({"project": str(project.root), "event": {"session_id": session_id}, "include_next": True})
+    if session_id:
+        memory = session.read(session_id)
+        switched = memory.get("project") != str(project.root)
+        session.remember(session_id, project=str(project.root), bootstrapped=True,
+                         auto=False if switched else memory.get("auto", False), journals=_journal_sizes(project))
+    contexts.append(out["context"])
+    if out.get("reason"):
+        contexts.append(out["reason"])
+    return "\n\n".join(contexts)
+
+
+def cwd_changed(event: Event) -> Verdict | None:
+    project = project_.find(Path(event.raw["new_cwd"]))
+    if project is None or event.agent == "sub":
+        return None
+    active = session.read(event.session_id).get("project") if event.session_id else None
+    if active == str(project.root) or (not active and project_.find(Path(event.raw["old_cwd"])) == project):
+        return None
+    return Verdict("context", context=activate(project, event.session_id))
 
 
 def bootstrap(event: Event) -> Verdict | None:

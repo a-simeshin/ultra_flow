@@ -15,6 +15,7 @@ GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
     "session_start": [health.session_start, gates.bootstrap],  # health first: the bootstrap reports what it found
     "prompt": [gates.turn_start, gates.bootstrap, gates.auto_mode, gates.approve_by_phrase],  # turn start first: an approval by phrase moves the state
     "prompt_expansion": [gates.auto_mode, gates.approve_by_phrase],
+    "cwd_changed": [gates.cwd_changed],
     "stop": [gates.stop_gate],
 }
 

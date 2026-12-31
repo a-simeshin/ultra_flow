@@ -48,7 +48,7 @@ def approve(args: argparse.Namespace) -> int:
                 return 1
             approval.request(s, args.request)
             print(f"Approval requested for {args.request}.")
-            print(render(p, args.request))
+            print(render(p, args.request, session_id=args.session))
             return 0
         if args.auto:
             message = auto.authorised_by(p, args.auto)
@@ -58,14 +58,14 @@ def approve(args: argparse.Namespace) -> int:
                 return 1
             approval.record(s, args.auto, "auto", message)
             print(f"APPROVED {args.auto} (auto)")
-            print(render(p, args.auto))
+            print(render(p, args.auto, session_id=args.session))
             return 0
         if not args.by:
             print("uf: --record needs --by", file=sys.stderr)
             return 2
         approval.record(s, args.record, args.by, args.message, args.session, args.prompt)
         print(f"APPROVED {args.record}")
-        print(render(p, args.record))
+        print(render(p, args.record, session_id=args.session))
         return 0
     except (OSError, ValueError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
