@@ -6,7 +6,7 @@ import sys
 
 from ultra_flow import approval, project, state
 from ultra_flow.contract import cli, model, openspec
-from ultra_flow.gates import size
+from ultra_flow.gates import b1, size
 
 PURPOSE = re.compile(r"^## Purpose[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
@@ -44,6 +44,8 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
         if not any(scenario["name"] in test for test in tests):
             problems.append(f'{scenario["source"]}: scenario "{scenario["name"]}" is not named in any task\'s Tests')
 
+    if result := b1.evaluate(p, name, contract, "plan"):
+        problems.append(f"{result['action']}: {result['reason']}")
     cls, _ = size.classify(p.root, model.files(contract))
     if cls in ("M", "L") and not (change / "delta.html").is_file():
         problems.append(f"class {cls}: delta.html is missing")
