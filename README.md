@@ -2,6 +2,7 @@
 
 [![en](https://img.shields.io/badge/lang-en-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.md)
 [![ru](https://img.shields.io/badge/lang-ru-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.ru.md)
+[![zh-CN](https://img.shields.io/badge/lang-zh--CN-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.zh-CN.md)
 
 > **Rebuild in progress.** Ultra Flow v2 is being rebuilt from scratch on `main`. This README and `docs/` describe v1, which is frozen on the [`v1`](https://github.com/a-simeshin/ultra_flow/tree/v1) branch; the install commands below fetch it from there.
 
