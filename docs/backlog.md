@@ -410,7 +410,14 @@ The project part is never removed silently: it is the team's files in git, so re
 6. **Asked at setup** (owner decision, 2026-12-31):
    - **automatic or manual.** Automatic updates run in the background at most once a day, inside the team's range, never during a running change step, and report what changed in the next Next block. Manual means the update check (if enabled) only adds a line "1.6 is out, the project allows up to 2: `uf update`".
    - **the source.** PyPI by default; an internal index; a git fork (`git+https://.../ultra_flow@<tag>`), so a team can maintain its own fork; or a local path or wheelhouse. Packs and the marketplace for adapters can point at the same fork.
-7. **Where the choice lives.** The user's choice in `~/.config/ultra_flow/config.toml`; a team may set `update.source` in the project config (for example its fork), and then the project value wins, like every other setting, and `uf config list` shows where it came from. A changelog is shown before every manual update and summarised after an automatic one.
+7. **How often the check runs** (owner request, 2026-12-31: check before working with uf, but rarely):
+   - only from `SessionStart` and from interactive `uf` runs, never from tool-call hooks;
+   - the result is cached in `~/.cache/ultra_flow/update-check.json` (time, latest version, source); within `update.check_interval` (default 24 hours) the network is not touched;
+   - the hook reads the cache instantly and, when it is stale, starts a detached background refresh and returns at once; the new result appears in a later Next block;
+   - the request is cheap and capped at 1.5 seconds: the PyPI JSON API, the simple API of an internal index, `git ls-remote --tags` for a fork, a version compare for a local path; a timeout waits for the next interval silently;
+   - with automatic updates, a newer version inside the range is downloaded in the background and switched to at the next session start, never mid-session;
+   - no check at all when the update check is off, with `UF_OFFLINE`, with `CI`, or in a sandbox without network; where the home directory is not writable, the cache lives in the gitignored `.ultra_flow/runs/`.
+8. **Where the choice lives.** The user's choice in `~/.config/ultra_flow/config.toml`; a team may set `update.source` in the project config (for example its fork), and then the project value wins, like every other setting, and `uf config list` shows where it came from. A changelog is shown before every manual update and summarised after an automatic one.
 
 ### One entry point: the uf skill
 
