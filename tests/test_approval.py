@@ -16,6 +16,7 @@ def repo(tmp_path, monkeypatch):
                    cwd=tmp_path, check=True)
     (tmp_path / ".ultra_flow").mkdir()
     shutil.copytree(FIXTURES / "valid", tmp_path / CHANGE)
+    shutil.copytree(FIXTURES / "lint/clean", tmp_path / CHANGE, dirs_exist_ok=True)  # passes uf lint
     binary = tmp_path / "bin/openspec"
     binary.parent.mkdir()
     binary.write_text("#!/bin/sh\nexit 0\n")

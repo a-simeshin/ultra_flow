@@ -11,7 +11,7 @@ from ultra_flow import project, state
 from ultra_flow.contract import model, openspec
 
 
-def _project(args: argparse.Namespace, quiet: bool = False) -> project.Project | None:
+def find_project(args: argparse.Namespace, quiet: bool = False) -> project.Project | None:
     p = project.find(Path(args.project))
     if p is None and not quiet:
         print(f"uf: no uf project at {args.project}", file=sys.stderr)
@@ -19,7 +19,7 @@ def _project(args: argparse.Namespace, quiet: bool = False) -> project.Project |
 
 
 def change_name(args: argparse.Namespace) -> int:
-    p = _project(args, quiet=True)
+    p = find_project(args, quiet=True)
     for _ in range(20):
         name = f"{args.slug}-{base64.b32encode(os.urandom(5)).decode().lower()[:4]}"
         if p is None or not (p.state / "changes" / name).exists():
@@ -30,7 +30,7 @@ def change_name(args: argparse.Namespace) -> int:
 
 
 def contract(args: argparse.Namespace) -> int:
-    p = _project(args)
+    p = find_project(args)
     if p is None:
         return 2
     try:
@@ -59,3 +59,18 @@ def add_contract(p: argparse.ArgumentParser) -> None:
     p.add_argument("action", nargs="?", choices=["show", "check"])
     p.add_argument("change")
     p.add_argument("--json", action="store_true")
+
+
+def plan(p: project.Project, name: str) -> dict:
+    openspec.check_name(name)
+    path = p.state / "changes" / name / "contract.json"
+    if path.exists():
+        contract = state.read_json(path)
+        if problems := model.validate(contract):
+            raise state.StateError("\n".join(problems))
+        return contract
+    change = p.root / "openspec/changes" / name
+    if not change.is_dir():
+        raise state.StateError(f"unknown change: {name}")
+    tasks = change / "tasks.md"
+    return {"source": "openspec", "tasks": openspec.tasks(tasks) if tasks.exists() else []}
