@@ -88,7 +88,7 @@ Semantic code intelligence via Language Server Protocol. When available, all age
 
 ### [OpenSpec](https://www.npmjs.com/package/@fission-ai/openspec) (required)
 
-The plan artifact is an OpenSpec change (`npm i -g @fission-ai/openspec`, tested with 2.2). `/ultra_flow` runs `openspec init --tools none` if the project has no `openspec/` yet. Approval is stored as the extension key `x-approved` in the change's `.openspec.yaml`, which `openspec validate --strict` accepts and `openspec archive` carries along. After the build, `openspec archive <name>` merges the spec deltas into `openspec/specs/`.
+The plan artifact is an OpenSpec change (`npm i -g @fission-ai/openspec`, tested with 2.5). `/ultra_flow` runs `openspec init --tools none` if the project has no `openspec/` yet. Approval is stored as the extension key `x-approved` in the change's `.openspec.yaml`, which `openspec validate --strict` accepts and `openspec archive` carries along. After the build, `openspec archive <name>` merges the spec deltas into `openspec/specs/`.
 
 ### [diagram-design](https://github.com/cathrynlavery/diagram-design) (required for changes of class S and above)
 

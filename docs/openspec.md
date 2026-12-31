@@ -24,7 +24,8 @@ Why OpenSpec rather than a custom plan file:
 
 - **Scenarios are the acceptance criteria.** Each `#### Scenario:` gets a test; `tasks.md` names which task proves which scenario, and the gate refuses approval if a scenario is not covered.
 - **Approval is part of the artifact.** `x-approved` is an extension key: OpenSpec ignores it, `validate --strict` stays green, `archive` keeps it.
+- **A new capability brings its Purpose.** `archive` takes `## Purpose` from the delta of a new capability; without one it writes a placeholder that strict spec validation rejects, so `lint` requires 50+ characters there.
 - **Knowledge accumulates.** Archived deltas build up `openspec/specs/`, which the analyst reads first on the next request.
 - **Small changes stay small.** A bug fix is one `MODIFIED` requirement whose scenario reproduces the bug; a pure refactor sets `skip_specs: true`.
 
-Tested with OpenSpec 2.2.0.
+Tested with OpenSpec 2.5.0 (and 2.2.0).

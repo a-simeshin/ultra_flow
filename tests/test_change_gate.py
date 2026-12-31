@@ -51,6 +51,10 @@ def main() -> None:
     TASKS = ("## 1. Impl\n- [ ] 1.1 Add endpoint\n  - Files: src/X.java, src/XTest.java\n"
              "  - Tests: happy -> XTest#returnsX\n")
     (c / "tasks.md").write_text(TASKS)
+    r = run(proj, "lint")
+    assert r.returncode == 2 and "## Purpose" in r.stderr, "new capability without Purpose must fail lint"
+    spec = c / "specs/api/spec.md"
+    spec.write_text("## Purpose\nServes X to API clients so they can stop polling for Y.\n\n" + spec.read_text())
     assert run(proj, "lint").returncode == 0, run(proj, "lint").stderr
     (c / "tasks.md").write_text(TASKS.replace("src/XTest.java", "src/XTest.java, src/Y.java"))
     r = run(proj, "lint")
