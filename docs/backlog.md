@@ -297,6 +297,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Live e2e across runtimes | Run locally for now and move to CI later |
 | Applicability | Any repository task, including code, data marts, analytics, architecture, and documentation. The profile defines the discipline |
 | Setup | The agent installs `uf`, connects the runtime, inspects the project, and proposes settings. They take effect only after a human approves them with a phrase in chat |
+| Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
 ## All task types and agent-led setup
@@ -681,6 +682,27 @@ When a framework with question-asking skills is detected, a plain affirmative ph
 
 A human enables autonomous mode for a change or session by typing a slash command such as `/ultra_flow:auto`. Because a human types the command, the `UserPromptSubmit` hook sees it too. In this mode, a PASS verdict from adversarial review grants approval. The approval record identifies it as automatic and specifies which human message authorized it. Benchmark E0 also requires this mode.
 
+## Guiding the human after every stage
+
+The agent leads the human through the work. Every stage that ends (setup, grooming, review, approval request, each build step, verification, CI, done) ends with an explicit **Next** block, so the human never has to guess what is expected of them.
+
+The block answers one question, "what do I do now", with exactly one of these:
+
+| Situation | What the block says |
+|---|---|
+| The human must wait | what is running, roughly how long (for example "CI, about 8 minutes"), and whether the agent watches it and reports back on its own or the human should come back later |
+| The human must look at something | the files to read, as clickable paths (`changes/add-auth/proposal.md`, `changes/add-auth/visual.html`), local HTML opened in the default app, and what to look for in each |
+| The human must type something | the exact slash command or phrase to type in chat, as a copyable line (`/ultra_flow:approve add-auth` or `approve 7f3a`), and what each possible answer leads to (approve, or reply with remarks) |
+| Nothing is needed | "nothing, I continue with X", so silence never reads as waiting |
+
+Rules:
+
+- **`uf` renders the block, not the model.** Every `uf` command that ends a stage prints the block from the change state (the files written in that stage, the pending approval and its nonce, the next step of the state machine). The skill tells the agent to show it verbatim at the end of its answer. `uf next` prints the block for the current state at any time, and `/ultra_flow:next` lets a lost human ask for it.
+- **Wait estimates come from measurements.** `uf` records step durations in `.ultra_flow/runs/` and estimates a wait as the median of recent runs of the same step (CI job, review, build of a task of similar size). Without history it uses the runtime default and says the number is a first guess.
+- **Checked on stop.** On runtimes with a `Stop` hook, when the state machine moved during the turn and the last answer has no Next block, the hook returns the rendered block as the reason to continue, so the agent adds it. One retry at most, so the hook never loops.
+- **In the human's language.** The block uses the language chosen at installation, like every other message to the user; paths, commands and phrases stay as typed.
+- **One block, at the end.** The block is the last part of the answer, one action per line, no question unless a decision is genuinely the human's.
+
 ## Technical architecture
 
 See the diagram in [docs/rebuild-architecture.html](rebuild-architecture.html). This section describes the rebuilt project's stack, repository layout, event path from runtime to gate, state, installation, tests, and CI. The decisions draw on a 2026-12-31 analysis of how GSD Core 1.26, Superpowers 7.1, and OpenSpec 2.5 ship to different runtimes.
@@ -834,7 +856,7 @@ Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 preced
 
 | # | Epic | Value | Cost | Scope |
 |---|---|---|---|---|
-| E8 | Gate core in the `uf` CLI | High | M | Start with “Development isolation and the test sandbox” and a prototype on Claude Code and GigaCode. Implement modules with `module.toml` and modes `off`, `warn`, `block`, layered settings and `uf config list` showing value sources, a JSON module protocol over stdin and stdout, prompt slots, `uf new` with failing and passing fixtures, and `uf pack add`. Write built-in gates as modules. Build the `ultra-flow` package in Python with uv as described in “Technical architecture”, including the layout, `uf hook` with dialects, runtime descriptors, `uf build-adapters --check`, and CI on three operating systems. Implement the `uf-gates` layer with the neutral `.ultra_flow/contract.json` contract and the `uf contract` adapter for OpenSpec. Move gate logic to the CLI, support approval by phrase in chat through `UserPromptSubmit`, autonomous mode through a human-entered slash command, and thin hook adapters. This is a prerequisite for E7 and the target for all new gates from the outset |
+| E8 | Gate core in the `uf` CLI | High | M | Start with “Development isolation and the test sandbox” and a prototype on Claude Code and GigaCode. Implement modules with `module.toml` and modes `off`, `warn`, `block`, layered settings and `uf config list` showing value sources, a JSON module protocol over stdin and stdout, prompt slots, `uf new` with failing and passing fixtures, and `uf pack add`. Write built-in gates as modules. Build the `ultra-flow` package in Python with uv as described in “Technical architecture”, including the layout, `uf hook` with dialects, runtime descriptors, `uf build-adapters --check`, and CI on three operating systems. Implement the `uf-gates` layer with the neutral `.ultra_flow/contract.json` contract and the `uf contract` adapter for OpenSpec. Move gate logic to the CLI, support approval by phrase in chat through `UserPromptSubmit`, autonomous mode through a human-entered slash command, and thin hook adapters. This is a prerequisite for E7 and the target for all new gates from the outset. Render the Next block in every stage-ending command, add `uf next` with wait estimates from `.ultra_flow/runs/`, and the `Stop` check |
 | E9 | Engineering hygiene principles | High | M | Remove comments from ultra_flow itself under B11. Add `docs/principles.md` with a table of principles, enforcement mechanisms, and strictness. Implement agent-led setup with `INSTALL.md` for agents, the `/ultra_flow:setup` skill, `uf install <runtime>`, `uf init --propose` and `--apply` after approval by phrase, and a test denial in `uf doctor`. Let the adapter pass through events in projects without `.ultra_flow/`. Define the scope of each principle. Protect `principles.toml` against agent edits and include its hash in approval. Use `uf doctor` for A1-A4 and linter conflicts with B11. Add gates for B1, B3, B5, B6, B8, B9, B11 and a principles line in the analyst's report |
 | E10 | Testing principles | High | M | Implement project-wide enforcement with `uf audit` taking a snapshot during setup, `ratchet.json` checked against the default branch, a `uf ci` job and PR template with the T14 checklist added to the project during setup, and `uf hook git pre-commit`. Implement A5 and rules T1-T14 from “Testing principles”, including a layer map in `uf init`, JUnit XML parsing, automatic execution of the contract suite against the real store, a ratchet for bad practices, token lists in stack plugins, and the reviewer checklist |
 | E1 | Adversarial review before approval | High | S | Run `plan-reviewer` inside `/ultra_flow` for class S and above. Record the verdict in `review.md` and include it in the hash. Allow up to two review and revision cycles, then send unresolved comments to the human. Remove the hardcoded model from agents (`model: opus`). Configure reviewers in `uf init` as a list of models from the current runtime, defaulting to the session model alone. Each model reviews the plan independently. A FAIL from any model sends the plan back for revision |
