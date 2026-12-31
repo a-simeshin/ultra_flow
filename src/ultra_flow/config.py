@@ -47,6 +47,8 @@ def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict
                     if k == "mode":
                         if v not in modules.MODES:
                             raise ConfigError(f"{path}: modules.{mid}.mode: {v!r} is not one of {sorted(modules.MODES)}")
+                        if mid in modules.ALWAYS_BLOCK and v != "block":
+                            raise ConfigError(f"{path}: modules.{mid}.mode: {mid} guards uf state and always blocks")
                         flat[f"modules.{mid}.mode"] = v
                     elif k == "params" and isinstance(v, dict):
                         flat |= {f"modules.{mid}.params.{p}": pv for p, pv in v.items()}

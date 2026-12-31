@@ -1,0 +1,7 @@
+id = "protected-state"
+description = "File tools never write uf state: approval records, journals, config; it always blocks"
+events = ["pre_tool"]
+command = ["uf", "module", "run", "protected-state"]
+fail = "closed"
+default_mode = "block"
+core = true

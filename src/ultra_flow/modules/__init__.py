@@ -13,6 +13,7 @@ from ultra_flow.packs import Pack, installed
 
 EVENTS = KINDS | {"task_end", "change_end"}
 MODES = {"block", "warn", "off"}
+ALWAYS_BLOCK = {"protected-state"}  # it guards the guard
 
 
 class ModuleError(ValueError):

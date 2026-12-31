@@ -1,0 +1,7 @@
+id = "approval"
+description = "Writes wait for an approved, current change; plan files under openspec/changes/ are exempt"
+events = ["pre_tool"]
+command = ["uf", "module", "run", "approval"]
+fail = "closed"
+default_mode = "block"
+core = true

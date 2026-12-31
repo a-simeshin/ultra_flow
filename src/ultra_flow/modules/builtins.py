@@ -1,21 +1,63 @@
-"""Built-in modules: the same request and verdict dicts as external ones, called in process or via uf module run."""
+"""Built-in modules: the same request and verdict dicts as external ones, called in process or via uf module run.
+
+A pre_tool request carries `changes`: the open changes with `name`, `approved` (approved and current), `reason`
+(why not) and `files`. A verdict may carry `next`, the step for the main agent; uf drops it for subagents.
+"""
 
 import json
 import sys
+from fnmatch import fnmatchcase
 
 from ultra_flow.contract import model
 
+PLAN = "openspec/changes/"
+PROTECTED = (".ultra_flow/changes/*/approval.json", ".ultra_flow/changes/*/journal.jsonl", ".ultra_flow/config.toml")
+
+
+def _changes(req: dict) -> list[dict]:
+    if "changes" in req:
+        return req["changes"]
+    c = req.get("contract")  # a single-change request, as an external caller may send
+    return [{"name": req.get("change"), "approved": True, "reason": "", "files": model.files(c) if c else []}]
+
+
+def _approved_files(req: dict) -> list[str]:
+    return [f for c in _changes(req) if c["approved"] for f in c["files"]]
+
 
 def scope(req: dict) -> dict:
-    allowed = model.files(req["contract"]) if req.get("contract") else []
-    outside = [p for p in req.get("paths", []) if p not in allowed]
-    if not outside:
-        return {"verdict": "pass"}
-    return {"verdict": "fail", "reason": f"uf: {', '.join(outside)} outside Files of change {req.get('change')} ({', '.join(allowed)})",
+    allowed = _approved_files(req)
+    outside = [p for p in req.get("paths", []) if p not in allowed and not p.startswith(PLAN)]
+    if not outside or not any(c["approved"] for c in _changes(req)):
+        return {"verdict": "pass"}  # no approved change: the approval module answers
+    named = "; ".join(f"{c['name']}: {', '.join(c['files'])}" for c in _changes(req) if c["approved"])
+    return {"verdict": "fail", "reason": f"uf: {', '.join(outside)} outside Files of the approved changes ({named})",
+            "next": "add the path to a task's Files and request approval again, or write inside Files",
             "findings": [{"path": p, "line": 0, "message": "outside Files"} for p in outside]}
 
 
-BUILTINS = {"scope": scope}
+def approval(req: dict) -> dict:
+    changes = _changes(req)
+    if any(c["approved"] for c in changes) or all(p.startswith(PLAN) for p in req.get("paths", [])):
+        return {"verdict": "pass"}
+    if not changes:
+        return {"verdict": "fail", "reason": "uf: no approved change in this project",
+                "next": "groom a change and request approval with uf approve --request <change>"}
+    return {"verdict": "fail", "reason": "uf: " + "; ".join(c["reason"] for c in changes),
+            "next": f"approve the plan: uf approve --request {changes[0]['name']}"}
+
+
+def protected_state(req: dict) -> dict:
+    allowed = _approved_files(req)
+    hit = [p for p in req.get("paths", []) if any(fnmatchcase(p, g) for g in PROTECTED)
+           or (p.startswith(".ultra_flow/") and p not in allowed)]
+    if not hit:
+        return {"verdict": "pass"}
+    return {"verdict": "fail", "reason": f"uf: {', '.join(hit)} is uf state; it changes only through uf commands",
+            "next": "use the uf command for this state (uf approve, uf config) instead of editing the file"}
+
+
+BUILTINS = {"scope": scope, "approval": approval, "protected-state": protected_state}
 
 
 def main(module_id: str) -> int:
