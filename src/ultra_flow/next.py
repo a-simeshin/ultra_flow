@@ -7,6 +7,7 @@ from pathlib import Path
 from ultra_flow import approval, config, failures, journal, state, wait
 from ultra_flow.hooks import session
 from ultra_flow.lifecycle import _git
+from ultra_flow.principles.config import summary
 from ultra_flow.project import Project
 
 MESSAGES = {
@@ -107,6 +108,7 @@ def describe(project: Project, change: str | None = None, files: Iterable[str | 
     if request.get("status") == "pending" and request.get("hash") and request["hash"] != approval.approval_hash(project.state, change)[0]:
         action = messages["grooming"].format(change=change)
     elif request.get("status") == "pending":
+        heading += "\n" + summary(project.state)
         key = "pending" if hook_health.get("phrase_approval", True) else "pending_command"
         action = messages[key].format(change=change, nonce=request["nonce"])
     elif last.get("event") == "verify":
