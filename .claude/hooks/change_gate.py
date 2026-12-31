@@ -96,6 +96,7 @@ def check(name: str) -> str | None:
 
 TASK = re.compile(r"^- \[[ xX]\] (\d+(?:\.\d+)*)\b", re.M)
 SCENARIO = re.compile(r"^#### Scenario:\s*(.+?)\s*$", re.M)
+PURPOSE = re.compile(r"^## Purpose[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
 
 def lint(name: str) -> list[str]:
@@ -117,6 +118,14 @@ def lint(name: str) -> list[str]:
         for scenario in SCENARIO.findall(spec.read_text()):
             if scenario not in tested:
                 problems.append(f'{spec.relative_to(change)}: scenario "{scenario}" is not named in any task\'s Tests')
+    # archive copies a new capability's Purpose from the delta, else a placeholder that strict spec validation rejects
+    for spec in sorted(change.glob("specs/*/spec.md")):
+        if (root() / "openspec/specs" / spec.parent.name / "spec.md").exists():
+            continue
+        m = PURPOSE.search(spec.read_text())
+        if not m or len(m.group(1).strip()) < 50:
+            problems.append(f"{spec.relative_to(change)}: new capability needs `## Purpose` of 50+ characters "
+                            "(archive puts it into openspec/specs/)")
     from change_scope import classify, files_in  # here: change_scope imports this module
     size, _ = classify(files_in(tasks))
     if size not in ("Research", "XS") and not (change / "delta.html").exists():

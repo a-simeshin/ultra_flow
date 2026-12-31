@@ -88,7 +88,7 @@ Flow этого форка **полностью покрывает** четыр�
 
 ### [OpenSpec](https://www.npmjs.com/package/@fission-ai/openspec) (обязательно)
 
-Артефакт плана это изменение OpenSpec (`npm i -g @fission-ai/openspec`, проверено на 2.2). Если в проекте ещё нет `openspec/`, `/ultra_flow` выполняет `openspec init --tools none`. Апрув хранится ключом расширения `x-approved` в `.openspec.yaml` изменения: `openspec validate --strict` его принимает, `openspec archive` переносит вместе с изменением. После сборки `openspec archive <имя>` вливает дельты спецификаций в `openspec/specs/`.
+Артефакт плана это изменение OpenSpec (`npm i -g @fission-ai/openspec`, проверено на 2.5). Если в проекте ещё нет `openspec/`, `/ultra_flow` выполняет `openspec init --tools none`. Апрув хранится ключом расширения `x-approved` в `.openspec.yaml` изменения: `openspec validate --strict` его принимает, `openspec archive` переносит вместе с изменением. После сборки `openspec archive <имя>` вливает дельты спецификаций в `openspec/specs/`.
 
 ### [diagram-design](https://github.com/cathrynlavery/diagram-design) (обязательно для change класса S и выше)
 
