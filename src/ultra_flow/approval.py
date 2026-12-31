@@ -34,6 +34,12 @@ def read(state_dir: Path, change: str) -> dict | None:
     return state.read_json(path) if path.exists() else None
 
 
+def mark_stale(state_dir: Path, change: str, base: str, files: list[str]) -> None:
+    data = read(state_dir, change) or {"schema_version": state.SCHEMA_VERSION}
+    data.update(status="stale", stale_base=base, stale_files=files)
+    state.write_json(_change(state_dir, change) / "approval.json", data)
+
+
 def request(state_dir: Path, change: str) -> dict:
     problems = model.validate(state.read_json(_change(state_dir, change) / "contract.json"))
     if problems:
@@ -69,6 +75,8 @@ def record(state_dir: Path, change: str, by: str, message: str, session: str | N
 def check(state_dir: Path, change: str) -> str | None:
     """None when approved and current, else the reason."""
     a = read(state_dir, change)
+    if a and a.get("status") == "stale":
+        return f"change {change}: plan is stale; request approval again"
     if not a or a.get("status") != "approved":
         return f"change {change} is not approved"
     h, cfg = approval_hash(state_dir, change)
