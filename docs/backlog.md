@@ -1308,6 +1308,17 @@ Owner decision, 2026-12-31.
 - **Switched off**: T rules that demand exact equality of values, replaced by the tolerance rule.
 - **Gain**: no silent metric regression, every model change arrives with its delta and invariant, experiments are reproducible, and the agent does not burn the GPU budget.
 
+### Data scientist
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: exploratory analysis, hypothesis checks and A/B test analysis, a report or notebook, an ad-hoc query, a model prototype (which moves to the `ml` profile when it goes to production).
+- **Coverage**: the `analytics` profile with the Python data stack (pandas, Jupyter) and the warehouse SQL.
+- **Approves and receives**: the methodology before the analysis: hypothesis, metric, statistical test, sample size, significance threshold and assumptions in the proposal, approved before the agent sees results (pre-registration against p-hacking); conclusions where every number traces to a cell or query; results with confidence intervals, not point estimates alone; a rendered report (HTML) linked in the Next block.
+- **Gates that help**: a method changed after results (another test, another slice, excluded outliers) returns the change for approval and shows in the PR; the notebook runs top to bottom on a fresh kernel with deterministic or cleared outputs; the data version or snapshot is recorded; **personal data is never committed**: uf scans notebook outputs for columns and values that look like PII (email, phone, passport) and blocks the commit; warehouse reads are allowed with limits (row cap, cost estimate), writes are denied.
+- **Switched off**: the `software` T rules; B1 counts code cells only; the notebook run replaces tests.
+- **Gain**: conclusions that can be trusted (method fixed in advance, numbers traceable), reproducible analysis, no personal data in the repository, and reviewers do not recompute figures by hand.
+
 ## Epics
 
 Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
