@@ -303,6 +303,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Stacks | The top 25 stacks plus dbt and PySpark as data add-ons, built as language packs with framework packs on top, in three waves. Packs hold conventions, APIs come from Context7. Anything uncovered is a project stack with the same `stack.toml` contract, `extends` and `uf pack export` |
 | Single entry point | One skill, `ultra_flow:uf`, lets the agent manage all settings and stages of uf through validated `uf` commands; relaxations still need approval by phrase |
 | Network features | Context7, the update check and telemetry are switched separately, each asked about at setup; `UF_OFFLINE=1` turns all off; the offline kit and adapters inside the wheel make uf work without internet |
+| Telemetry | Off by default, always: a fixed repository rule. Only the user turns it on, for example in a corporate installation. Deferred: kept in the backlog, not built now |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -427,6 +428,25 @@ The project part is never removed silently: it is the team's files in git, so re
 4. **Approval survives.** The approval hash is computed over the plan's content, not the file format, so a change in flight stays approved after a migration. If a migration alters what the human saw, the change returns for approval, and the Next block says so.
 5. **No build step is interrupted.** An update waits for the current task to finish; a change started on the old version continues on the new one from the same point.
 6. **Rollback.** `uf update --to <version>` returns to an earlier version inside the range. If the schema was already migrated forward, uf says that the rollback needs the migration change reverted.
+
+### Runtime updates that break hooks
+
+Runtimes release often, and a new version can change the hook input format or stop sending an event, so the gates go blind while the work looks normal.
+
+1. **A tested runtime range in the descriptor.** `runtimes/claude-code.toml` carries `tested = ">=2.1,<2.3"`. Outside it uf does not block; the Next block adds one line: "Claude Code 2.4 is not tested with this uf version".
+2. **Every hook input is checked against the dialect's schema.** On a mismatch, product writes in a uf project fail closed with the reason: "Claude Code changed the hook format, uf cannot check this action: run `uf update` or set `ULTRA_FLOW=off` for now". Passing silently would switch the guarantees off.
+3. **A liveness check at session start.** `SessionStart` records which events actually arrived in the previous session. If there were edits but `PreToolUse` never fired, the Next block says the gates did not see the edits and names the runtime and its version. `uf ci` in the PR stays the backstop.
+4. **Approval without its event.** If `UserPromptSubmit` stops arriving, approval by phrase is switched off and only `/ultra_flow:approve` works; the Next block says so.
+5. **On the release side.** The E7 live matrix runs against fresh runtime versions, locally first and nightly in CI later, so a broken format is caught by uf and an updated descriptor ships before users hit it.
+
+### Telemetry: off by default, deferred
+
+Owner decision, 2026-12-31: kept in the backlog, not built now.
+
+- **Off by default, always.** This is a fixed rule of the repository: no release, setting or update may turn telemetry on by default or ask for it with a preselected yes.
+- **Only the user turns it on**, explicitly, at setup or later through the uf skill, and can turn it off at any time. The interest is corporate installations, where a team wants its own usage numbers.
+- **Local run records are not telemetry.** `.ultra_flow/runs/` (wait estimates, E0 measurements) stays on the machine and is sent nowhere.
+- **When it is built**, the open points are: what exactly is collected, where it goes (the team's own OpenTelemetry or Langfuse rather than a uf server), and what never leaves the machine (code, prompts, file paths).
 
 ### One entry point: the uf skill
 
@@ -1173,8 +1193,8 @@ Unsupported agents include Warp (no hooks), Crush (hooks cannot see subagents), 
 Gaps found on 2026-12-31, in the order they will be groomed:
 
 1. **Installation**: groomed on 2026-12-31 (teammate clone, proxies and offline, CI and uninstall, the single entry point).
-2. **Updates**: versioning of uf, packs and adapters; migrations of the `.ultra_flow/` schema; changes in flight during an update; a version pinned for the team; rollback; deprecation policy; runtime updates that break hooks.
-3. **Telemetry**: what is measured and where it is stored, local or remote, opt-in, privacy, export to the team's OpenTelemetry or Langfuse, and how it feeds E0 and wait estimates.
+2. **Updates**: groomed on 2026-12-31 (who decides, check frequency, migrations, runtime updates that break hooks). Deprecation policy remains.
+3. **Telemetry**: decided on 2026-12-31: off by default, always; opt-in by the user; deferred.
 4. **Trust and security**: a cloned repository whose project stack runs commands needs a trust step; signing and pinning of packs; supply chain.
 5. **Failure and recovery**: a crashing `uf`, a failing hook, a stuck change, cancelling and rolling back a change, resuming after an interruption.
 6. **Team work**: several developers and parallel changes, approval by someone other than the author, CODEOWNERS, who may relax rules.
