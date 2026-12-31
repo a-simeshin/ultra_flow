@@ -109,7 +109,7 @@ def main() -> int:
         event = json.loads(sys.stdin.read() or "{}")
         handlers = {"PreToolUse": lambda e: pre_tool_use(dialect, e), "UserPromptSubmit": approve_by_phrase}
         out = handlers.get(name, session_context)(event)
-    except Exception as exc:  # fail closed: a broken gate must not let writes through
+    except Exception as exc:  # noqa: BLE001  fail closed: a broken gate must not let writes through
         if name != "PreToolUse":
             return 0
         out = {
