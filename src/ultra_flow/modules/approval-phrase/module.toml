@@ -1,0 +1,8 @@
+id = "approval-phrase"
+description = "Approve the pending change when the human says so in chat or runs the approve command"
+events = ["prompt", "prompt_expansion"]
+command = ["uf", "module", "run", "approval-phrase"]
+fail = "open"
+default_mode = "block"
+core = true
+fixtures = ["fixtures/fail", "fixtures/pass"]

@@ -12,6 +12,7 @@ GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
     "post_tool": [gates.post_tool],
     "session_start": [gates.bootstrap],
     "prompt": [gates.turn_start, gates.bootstrap, gates.approve_by_phrase],  # turn start first: an approval by phrase moves the state
+    "prompt_expansion": [gates.approve_by_phrase],
     "stop": [gates.stop_gate],
 }
 

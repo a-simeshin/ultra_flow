@@ -43,6 +43,6 @@ def render(name: str, verdicts: list[Verdict]) -> dict | None:
     if blocks and name == "Stop":
         return {"decision": "block", "reason": "\n".join(blocks)}
     context = "\n".join(v.context for v in verdicts if v.decision == "context" and v.context)
-    if context and name in ("SessionStart", "UserPromptSubmit", "PostToolUse"):
+    if context and name in ("SessionStart", "UserPromptSubmit", "UserPromptExpansion", "PostToolUse"):
         return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": context}}
     return None

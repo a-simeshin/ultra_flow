@@ -5,6 +5,7 @@ A pre_tool request carries `changes`: the open changes with `name`, `approved` (
 """
 
 import json
+import re
 import sys
 from fnmatch import fnmatchcase
 
@@ -116,7 +117,42 @@ def bootstrap(req: dict) -> dict:
     return {"verdict": "pass", "context": text}
 
 
-BUILTINS = {"bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
+PHRASES = ("yes", "i agree", "ok", "okay", "approved", "looks good", "lgtm", "go", "approve")
+VOCABULARY = {w for p in PHRASES for w in p.split()}
+COMMAND = re.compile(r"^/ultra_flow:approve\s+(\S+)\s*$", re.IGNORECASE)
+FEEDBACK = "uf: not an approval: treat the message as remarks, revise the plan and request approval again"
+
+
+def approval_phrase(req: dict) -> dict:
+    """An approval in chat: a short phrase from PHRASES, naming the change or its nonce when it must; else remarks.
+
+    The request carries `text` (the prompt, or `/<command> <args>` of an expansion), `pending` (name and nonce of
+    each change awaiting approval) and `require_nonce`. A pass with `approve` names the change to record.
+    """
+    text, pending = (req.get("text") or "").strip(), req.get("pending") or []
+    if not text or not pending:
+        return {"verdict": "pass"}
+    command = COMMAND.match(text)
+    if command:
+        if command[1] in {p["name"] for p in pending}:
+            return {"verdict": "pass", "approve": command[1], "by": "command"}
+        return {"verdict": "fail", "reason": f"uf: {command[1]} has no pending approval request"}
+    words = re.findall(r"[\w-]+", text.lower())
+    keys = {k: p["name"] for p in pending for k in (p["nonce"].lower(), p["name"].lower())}
+    rest = [w for w in words if w not in keys]
+    named = {keys[w] for w in words if w in keys}
+    # ponytail: every other word must come from the phrase list, so "but", "remove", a wrong nonce or a request is remarks
+    if "?" in text or not rest or len(rest) > 6 or not set(rest) <= VOCABULARY or not any(p in " ".join(rest) for p in PHRASES):
+        return {"verdict": "fail", "reason": FEEDBACK}
+    if len(named) == 1:
+        return {"verdict": "pass", "approve": named.pop(), "by": "phrase"}
+    if not named and len(pending) == 1 and not req.get("require_nonce"):
+        return {"verdict": "pass", "approve": pending[0]["name"], "by": "phrase"}
+    codes = ", ".join(f"`approve {p['nonce']}` for {p['name']}" for p in pending)
+    return {"verdict": "fail", "reason": f"uf: not an approval yet: name the change, type {codes}, or run the approve command"}
+
+
+BUILTINS = {"approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
 
 
 def main(module_id: str) -> int:

@@ -6,7 +6,7 @@ from dataclasses import asdict
 from functools import partial
 from pathlib import Path
 
-from ultra_flow import approval, config, journal, modules
+from ultra_flow import approval, config, journal, modules, state
 from ultra_flow import project as project_
 from ultra_flow.contract import model
 from ultra_flow.hooks.event import WRITES, Event, Verdict
@@ -154,15 +154,26 @@ def bootstrap(event: Event) -> Verdict | None:
 
 
 def approve_by_phrase(event: Event) -> Verdict | None:
-    prompt = (event.prompt or "").strip()
-    if not prompt:
-        return None
+    """Approval in chat or by /ultra_flow:approve (approval-phrase decides, uf records); other messages are remarks."""
     project = project_.find(Path(event.cwd))
-    change = active_change(project) if project else None
-    pending = approval.read(project.state, change.name) if change else None
-    if not pending or pending.get("status") != "pending":
+    if project is None:
         return None
-    if prompt.lower() != f"approve {pending['nonce']}".lower():
+    pending = [{"name": c, "nonce": a["nonce"]} for c in journal.open_changes(project.state)
+               if (a := approval.read(project.state, c)) and a.get("status") == "pending"]
+    if not pending:
         return None
-    approval.record(project.state, change.name, "phrase", prompt, event.session_id, event.prompt_id)
-    return Verdict("context", context=f"uf: change {change.name} is approved by the human; building may start.")
+    raw = event.raw
+    text = f"/{raw.get('command_name', '')} {raw.get('command_args', '')}" if event.kind == "prompt_expansion" else event.prompt
+    require = config.load(project.state).get("approval.require_nonce", (False, ""))[0]
+    extra = {"text": text, "pending": pending, "require_nonce": bool(require)}
+    for _m, _mode, run, _report in _modules(event.kind, event, project, open_changes(project), [], extra):
+        out = run()
+        if out.get("approve"):
+            try:
+                approval.record(project.state, out["approve"], out["by"], text.strip(), event.session_id, event.prompt_id)
+            except state.StateError as exc:
+                return Verdict("context", context=f"uf: {exc}")
+            return Verdict("context", context=f"APPROVED {out['approve']}: the human approved the change; building may start.")
+        if out["verdict"] == "fail" and out["reason"]:
+            return Verdict("context", context=out["reason"])
+    return None

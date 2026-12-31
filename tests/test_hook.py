@@ -84,7 +84,7 @@ def test_phrase_with_nonce_approves(tmp):
     assert approval.read(change.parent.parent, "demo-k3f9")["by"] == "phrase", "the typed phrase with the nonce must record approval"
 
 
-@pytest.mark.parametrize("prompt", ["approve", "approve WRONG", "please approve {nonce} now"])
+@pytest.mark.parametrize("prompt", ["approve WRONG", "please approve {nonce} now"])
 def test_phrase_without_exact_nonce_does_not_approve(tmp, prompt):
     change = tmp / "proj" / CHANGE
     nonce = approval.request(tmp / "proj/.ultra_flow", "demo-k3f9")["nonce"]
