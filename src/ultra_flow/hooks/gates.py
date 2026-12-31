@@ -1,4 +1,4 @@
-"""Hook gates behind the canonical event: write modules, the session marker, approval by phrase."""
+"""Hook gates behind the canonical event: write modules, the session bootstrap, approval by phrase, the stop check."""
 
 import json
 import os
@@ -13,8 +13,6 @@ from ultra_flow.hooks.event import WRITES, Event, Verdict
 from ultra_flow.modules import builtins, protocol
 from ultra_flow.next import render
 from ultra_flow.project import Project
-
-MARKER_FILE = "marker.txt"
 
 
 def active_change(project: Project) -> Path | None:
@@ -94,9 +92,21 @@ def post_tool(event: Event) -> Verdict | None:
     return Verdict("context", context="\n\n".join(contexts)) if contexts else None
 
 
-def _turn_file(session_id: str) -> Path:
+def _session_file(session_id: str) -> Path:
+    """Per-session hook memory outside the repository: turn start and whether the bootstrap was injected."""
     cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
     return cache / "ultra_flow/sessions" / f"{Path(session_id).name}.json"
+
+
+def _session(session_id: str) -> dict:
+    path = _session_file(session_id)
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def _remember(session_id: str, **data) -> None:
+    path = _session_file(session_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(_session(session_id) | data), encoding="utf-8")
 
 
 def _journal_sizes(project: Project) -> dict[str, int]:
@@ -108,18 +118,16 @@ def turn_start(event: Event) -> None:
     project = project_.find(Path(event.cwd))
     if project is None or not event.session_id or not (event.prompt or "").strip():
         return  # GigaCode sends an empty prompt after tool results; that is not a new turn
-    path = _turn_file(event.session_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"project": str(project.root), "journals": _journal_sizes(project)}), encoding="utf-8")
+    _remember(event.session_id, project=str(project.root), journals=_journal_sizes(project))
 
 
 def stop_gate(event: Event) -> Verdict | None:
     """When the state moved this turn, stop modules may ask the agent to continue once (next-check)."""
     project = project_.find(Path(event.cwd))
-    path = _turn_file(event.session_id) if event.session_id else None
-    if project is None or path is None or not path.is_file():
+    session = _session(event.session_id) if event.session_id else {}
+    if project is None or "journals" not in session:
         return None
-    before = json.loads(path.read_text(encoding="utf-8")).get("journals", {})
+    before = session["journals"]
     moved = [name for name, size in _journal_sizes(project).items() if size > before.get(name, 0)]
     extra = {"moved": moved, "next": render(project, moved[0] if len(moved) == 1 else None) if moved else ""}
     for m, mode, run, report in _modules("stop", event, project, open_changes(project), [], extra):
@@ -128,17 +136,20 @@ def stop_gate(event: Event) -> Verdict | None:
     return None
 
 
-def marker_context(event: Event) -> Verdict | None:
+def bootstrap(event: Event) -> Verdict | None:
+    """Inject the session bootstrap on the first prompt of a session and again after compaction; never for subagents."""
     project = project_.find(Path(event.cwd))
-    if project is None:
+    if project is None or event.agent == "sub" or not event.session_id:
+        return None
+    if event.kind == "session_start" and event.source != "compact":
+        return None
+    if event.kind == "prompt" and (_session(event.session_id).get("bootstrapped") or not (event.prompt or "").strip()):
         return None
     contexts = []
-    marker = project.state / MARKER_FILE
-    if marker.exists():
-        contexts.append(f"ultra_flow project rules are active. Verification marker: {marker.read_text(encoding='utf-8').strip()}")
-    for change in journal.open_changes(project.state):
-        if journal.status(project.state, change)["state"] == "building":
-            contexts.append(render(project, change, runtime=event.runtime))
+    for _m, _mode, run, _report in _modules(event.kind, event, project, open_changes(project), []):
+        out = run()
+        contexts += [text for text in (out.get("context"), out["reason"] if out["verdict"] == "fail" else "") if text]
+    _remember(event.session_id, bootstrapped=True)
     return Verdict("context", context="\n\n".join(contexts)) if contexts else None
 
 

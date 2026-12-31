@@ -7,9 +7,8 @@ NAME = "demo-k3f9"
 
 
 @pytest.fixture
-def turn(tmp, monkeypatch):
-    """A turn started by a human prompt in the fixture project; the session cache lives in tmp."""
-    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp / "cache"))
+def turn(tmp):
+    """A turn started by a human prompt in the fixture project."""
     prompt = event("claude-code-S1-UserPromptSubmit-prompt.json", tmp)
     run("claude-code", "UserPromptSubmit", prompt)
     return tmp
