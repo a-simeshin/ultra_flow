@@ -14,6 +14,7 @@ REQUIRED: dict[str, dict[str, type]] = {
     "PostToolUse": {"tool_name": str, "cwd": str},
     "UserPromptSubmit": {"prompt": str, "cwd": str},
     "UserPromptExpansion": {"command_name": str, "cwd": str},
+    "CwdChanged": {"old_cwd": str, "new_cwd": str},
     "SessionStart": {"session_id": str, "cwd": str},
     "Stop": {"session_id": str, "cwd": str},
 }
