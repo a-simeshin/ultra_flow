@@ -6,9 +6,12 @@ from pathlib import Path
 
 from ultra_flow import approval_cli, config, state
 from ultra_flow.principles import config as selection
+from ultra_flow.principles.b11 import linters, published_library_warning
 from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, V1_MESSAGE, Project, find, is_v1_installed
 from ultra_flow.run import run_project_command
+
+__all__ = ["published_library_warning", "readiness"]
 
 TIMEOUT = 600
 
@@ -79,7 +82,7 @@ def branch(project, t):
     return "ok", detail, ""
 
 
-CHECKS = {"A1": commands, "A3": tooling, "A4": branch}
+CHECKS = {"A1": commands, "A3": tooling, "A4": branch, "B11": linters}
 
 
 def readiness(root: Path, as_json: bool) -> int:
@@ -105,13 +108,15 @@ def readiness(root: Path, as_json: bool) -> int:
             mode = entry.get("mode", principle.default_mode)
             if not isinstance(mode, str) or mode not in selection.MODES or not isinstance(entry.get("enabled", True), bool):
                 raise config.ConfigError(t("Invalid mode or enabled flag for {id}").format(id=pid))
-            if not entry.get("enabled", True) or mode == "off":
+            if not entry.get("enabled", pid != "B11") or mode == "off":
+                if pid == "B11":
+                    continue
                 status, detail, fix = "skip", t("disabled"), ""
             else:
                 status, detail, fix = CHECKS[pid](project, t)
                 if status == "fail" and mode == "warn":
                     status = "warn"
-            rows.append({"id": pid, "status": status, "detail": detail, "fix": fix})
+            rows.append({"id": "b11-linters" if pid == "B11" else pid, "status": status, "detail": detail, "fix": fix})
     except (OSError, ValueError) as exc:
         rows.append({"id": "config", "status": "fail", "detail": str(exc), "fix": t("Check configuration and rerun uf doctor")})
     if as_json:
