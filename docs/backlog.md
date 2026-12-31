@@ -306,7 +306,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Telemetry | Off by default, always: a fixed repository rule. Only the user turns it on, for example in a corporate installation. Deferred: kept in the backlog, not built now |
 | Platforms and check providers | macOS, Linux glibc and Windows x86_64 in full; musl and Nix checked at install; ARM gaps covered by the provider chain: prebuilt wheel, build from source, the stack's own tools (detected, proposed through a change, called through the project wrapper), the team's own providers. Only a check with no provider at all is switched off, and uf names the fix |
 | Containers and cloud agents | `uf setup` generates the install for devcontainers, Docker, cloud agents and IDE agents as a change; everything is installed while there is network, the agent phase works offline; sandboxes do not replace the gates |
-| Windows | Hooks call `uf hook <event>` in exec form without a shell; the user picks Git Bash or PowerShell at setup for shell-form hooks and commands; paths, line endings, long paths, per-OS wrappers and UTF-8 are normalised inside `uf`; WSL counts as Linux |
+| Windows | Hooks call `uf hook <event>` in exec form without a shell; the user picks Git Bash or PowerShell at setup for shell-form hooks and commands; paths, line endings, long paths, per-OS wrappers and UTF-8 are normalised inside `uf`; WSL2 counts as Linux, mixed Windows and WSL2 setups are detected and routed to one side |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -487,7 +487,14 @@ Owner decision, 2026-12-31. Claude Code on Windows runs hooks under Git Bash or 
 4. **Long paths.** `uf doctor` checks `core.longpaths` and `LongPathsEnabled` and names the commands to enable them; if that is impossible, worktrees move to a short directory outside the repository.
 5. **Per-OS commands.** A `stack.toml` command may have a Windows variant (`mvnw.cmd`, `gradlew.bat`, `npx.cmd`); uf picks the wrapper for the current OS.
 6. **Encoding.** Hooks and `uf` always write UTF-8 (`PYTHONUTF8=1`), so non-Latin text in the Next block survives cp1251 or cp866 consoles.
-7. **WSL counts as Linux** with the full tier. On native Windows there is no runtime sandbox, the gates are the only guard, and `uf doctor` says so.
+7. **WSL2 counts as Linux** with the full tier when the runtime, `uf` and the repository are all inside WSL. On native Windows there is no runtime sandbox, the gates are the only guard, and `uf doctor` says so.
+8. **WSL2 mixed setups** (owner request, 2026-12-31). uf detects WSL (`WSL_DISTRO_NAME`, `/proc/version`) and which side each part lives on:
+   - **repository on `/mnt/c`, tools in WSL**: works, but file access across the boundary is slow and line endings mix; `uf doctor` recommends moving the clone into the Linux file system and names the command;
+   - **runtime on Windows, repository in WSL** (`\\wsl$\...` or `\\wsl.localhost\...` paths): hooks must run `uf` on the same side as the repository; setup installs the adapter so the hook calls `wsl.exe uf hook <event>`, and paths are translated with `wslpath`;
+   - **one installation per side**: a `uf` in Windows and a `uf` in WSL are separate tools with separate caches; both read the same `uf_version` from the repository, and `uf doctor` warns when they differ;
+   - **git on both sides**: two git installations can disagree on `core.autocrlf` and file modes; `uf doctor` checks both and the normalised hashes keep approvals stable;
+   - **network**: proxies and certificates are configured separately inside WSL; `uf doctor` checks the index from the side that installs.
+
 
 ### Containers, sandboxes and cloud agents
 
