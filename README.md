@@ -52,9 +52,9 @@ This fork extends [@disler](https://github.com/disler)'s original repository.
 | Feature | What it does | vs Original | Docs |
 |---------|-------------|-------------|------|
 | **Context Routing** | Tag-based section routing with base, project and repo layers: loads only the refs a task needs, zero LLM cost | Original loads all refs into context | [docs/context-routing.md](docs/context-routing.md) |
-| **Analyst + approval** | `/plan_w_team` grooms the request into an OpenSpec change; only a human can `/approve` it, and builders cannot start without that approval | Not in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
-| **Plan Review** | `plan-reviewer` (Opus) reviews changes of class L before any builder starts; smaller changes skip it | Not in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
-| **Visual delta** | Every change of class S and above ships `delta.html`: before/after diagrams of code, processes and technology drawn with [diagram-design](https://github.com/cathrynlavery/diagram-design); `lint` refuses approval without it | Not in original | [docs/plan-w-team.md](docs/plan-w-team.md) |
+| **Analyst + approval** | `/ultra_flow` grooms the request into an OpenSpec change; only a human can `/approve` it, and builders cannot start without that approval | Not in original | [docs/ultra_flow.md](docs/ultra_flow.md) |
+| **Plan Review** | `plan-reviewer` (Opus) reviews changes of class L before any builder starts; smaller changes skip it | Not in original | [docs/ultra_flow.md](docs/ultra_flow.md) |
+| **Visual delta** | Every change of class S and above ships `delta.html`: before/after diagrams of code, processes and technology drawn with [diagram-design](https://github.com/cathrynlavery/diagram-design); `lint` refuses approval without it | Not in original | [docs/ultra_flow.md](docs/ultra_flow.md) |
 | **Context7** | Optional live documentation lookup for any library via MCP | Not in original | [docs/context7.md](docs/context7.md) |
 | **Serena** | Optional semantic code navigation via LSP — symbol search, references, type hierarchy | Not in original | [docs/serena.md](docs/serena.md) |
 | **Validators** | Smart dispatcher runs matching validators per file extension (Java/React/Python) | Separate hooks per tool in original | [docs/validators.md](docs/validators.md) |
@@ -70,7 +70,7 @@ Compatible with any project that drops its own `CLAUDE.md` in the root: Claude C
 
 | CLAUDE.md section | Enforced by | Strength |
 |-------------------|-------------|----------|
-| **§1 Think Before Coding** — assumptions, ambiguity, tradeoffs | `plan_w_team` Interview Round 1 + Round 2 (`AskUserQuestion`); plan-reviewer criteria #1 Problem Alignment, #3 Questions Gap | Strong — formalized gate |
+| **§1 Think Before Coding** — assumptions, ambiguity, tradeoffs | `/ultra_flow` Interview Round 1 + Round 2 (`AskUserQuestion`); plan-reviewer criteria #1 Problem Alignment, #3 Questions Gap | Strong — formalized gate |
 | **§2 Simplicity First** — minimum code, no speculative abstractions | plan-reviewer criterion #5 Overengineering — explicit FAIL | Strong — gate |
 | **§3 Surgical Changes** — touch only what's needed, no scope creep | `Files` per task in the approved change; `change_scope.py` after every builder compares the working tree (untracked included) with them and escalates by size | Strong — gate + post-check |
 | **§3 Match existing style** | Refs chosen by task tags via `context_router.py`, project and repo layers override the base + Context7 for live API docs | Strong |
@@ -84,11 +84,11 @@ Live documentation lookup for any library. When available, builder and validator
 
 ### [Serena](https://github.com/oraios/serena) (optional)
 
-Semantic code intelligence via Language Server Protocol. When available, all agents prefer Serena's symbol-level navigation (`find_symbol`, `get_symbols_overview`, `find_referencing_symbols`) over Glob/Grep for code exploration. Plan_w_team also uses Serena's `write_memory` / `read_memory` to persist architectural decisions across sessions. If Serena is not configured, agents fall back to Glob/Grep/Read.
+Semantic code intelligence via Language Server Protocol. When available, all agents prefer Serena's symbol-level navigation (`find_symbol`, `get_symbols_overview`, `find_referencing_symbols`) over Glob/Grep for code exploration. `/ultra_flow` also uses Serena's `write_memory` / `read_memory` to persist architectural decisions across sessions. If Serena is not configured, agents fall back to Glob/Grep/Read.
 
 ### [OpenSpec](https://www.npmjs.com/package/@fission-ai/openspec) (required)
 
-The plan artifact is an OpenSpec change (`npm i -g @fission-ai/openspec`, tested with 2.2). `/plan_w_team` runs `openspec init --tools none` if the project has no `openspec/` yet. Approval is stored as the extension key `x-approved` in the change's `.openspec.yaml`, which `openspec validate --strict` accepts and `openspec archive` carries along. After the build, `openspec archive <name>` merges the spec deltas into `openspec/specs/`.
+The plan artifact is an OpenSpec change (`npm i -g @fission-ai/openspec`, tested with 2.2). `/ultra_flow` runs `openspec init --tools none` if the project has no `openspec/` yet. Approval is stored as the extension key `x-approved` in the change's `.openspec.yaml`, which `openspec validate --strict` accepts and `openspec archive` carries along. After the build, `openspec archive <name>` merges the spec deltas into `openspec/specs/`.
 
 ### [diagram-design](https://github.com/cathrynlavery/diagram-design) (required for changes of class S and above)
 
@@ -115,7 +115,7 @@ Configure display with `/claude-hud:configure` — choose layout (compact/expand
 
 | Command | Description |
 |---------|-------------|
-| `/plan_w_team <request>` | Analyst: research, Context7, interview, OpenSpec change with visual delta (diagram-design) and tasks |
+| `/ultra_flow <request>` | Analyst: research, Context7, interview, OpenSpec change with visual delta (diagram-design) and tasks |
 | `/approve <change>` | Human-only approval of a change (the model cannot invoke it) |
 | `/smart_build <change>` | Orchestrator: executes an approved change through builders, checks the artifact, reports |
 

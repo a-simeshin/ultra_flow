@@ -45,7 +45,8 @@ OWNED_FILES=(
     .claude/agents/team/validator.md
     # commands
     .claude/commands/approve.md
-    .claude/commands/plan_w_team.md
+    .claude/commands/plan_w_team.md  # name before /ultra_flow
+    .claude/commands/ultra_flow.md
     .claude/commands/smart_build.md
 )
 

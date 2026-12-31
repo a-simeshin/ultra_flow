@@ -26,7 +26,7 @@ bash install.sh --force
 
 ```
 .claude/
-├── commands/          — slash commands (plan_w_team, smart_build, etc.)
+├── commands/          — slash commands (ultra_flow, smart_build, etc.)
 ├── agents/team/       — agent definitions (builder, validator, plan-reviewer)
 ├── hooks/             — context router, section loader, validators
 ├── refs/              # tagged standards (Java, React, Python; project layers in refs/project/)

@@ -67,6 +67,8 @@ if [ -f "$SETTINGS_FILE" ]; then
     echo -e "${YELLOW}Kept your .claude/settings.json; ours is in ${SETTINGS_FILE}: merge its hooks and permissions by hand${NC}"
 fi
 cp -r "$SRC/." .claude/
+# /plan_w_team was renamed to /ultra_flow; drop the stale copy from older installs
+rm -f .claude/commands/plan_w_team.md
 
 echo ""
 echo -e "${GREEN}Configuration${NC}"

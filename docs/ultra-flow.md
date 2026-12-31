@@ -2,7 +2,7 @@
 
 Work is split between two agents with a human approval between them.
 
-| | Analyst: `/plan_w_team <request>` | Orchestrator: `/smart_build <change>` |
+| | Analyst: `/ultra_flow <request>` | Orchestrator: `/smart_build <change>` |
 |---|---|---|
 | Works with | the human, interactively | an approved change only |
 | Produces | `openspec/changes/<name>/` | the diff, through `builder` agents |

@@ -7,7 +7,7 @@
 """
 Approval gate for OpenSpec changes.
 
-The analyst (/plan_w_team) writes openspec/changes/<name>/. Only a human can
+The analyst (/ultra_flow) writes openspec/changes/<name>/. Only a human can
 approve it, via /approve <name>, which runs `change_gate.py approve <name>`
 before the model sees the command. Approval is stored in the change's
 .openspec.yaml as an `x-approved` block bound to a hash of the change content:

@@ -21,7 +21,7 @@ The approval check below ran before this prompt reached you:
 
 !`uv run --script "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/change_gate.py" check $ARGUMENTS`
 
-If it does not start with `OK:`, stop now and report the reason to the user. The usual fix is `/plan_w_team` to finish the change, then `/approve <name>` by the human. Do not try to approve or repair the change yourself; the hooks will deny it anyway.
+If it does not start with `OK:`, stop now and report the reason to the user. The usual fix is `/ultra_flow` to finish the change, then `/approve <name>` by the human. Do not try to approve or repair the change yourself; the hooks will deny it anyway.
 
 ## Variables
 
@@ -110,7 +110,7 @@ Run the project's test command once for everything the change touched, then spaw
 
 ### 6. Divergence from the change
 
-If the work shows the change itself is wrong (a needed file is missing from every task, a scenario contradicts the code, the design does not hold), **stop**. Do not re-plan silently. Report `DIVERGENCE: <what and why>` and tell the user to return to `/plan_w_team <name>`; the edited change needs a fresh `/approve`.
+If the work shows the change itself is wrong (a needed file is missing from every task, a scenario contradicts the code, the design does not hold), **stop**. Do not re-plan silently. Report `DIVERGENCE: <what and why>` and tell the user to return to `/ultra_flow <name>`; the edited change needs a fresh `/approve`.
 
 ### 7. Report
 
