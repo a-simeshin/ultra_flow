@@ -35,3 +35,5 @@ read_file = "read"
 run_shell_command = "shell"
 
 [wait_defaults]
+# Estimated durations in seconds.
+ci = 480

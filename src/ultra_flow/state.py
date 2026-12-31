@@ -53,3 +53,10 @@ def content_hash(
 
 def runs_dir(state: Path) -> Path:
     return state / "runs"
+
+
+def ensure_runs_dir(runs: Path) -> None:
+    runs.mkdir(parents=True, exist_ok=True)
+    ignore = runs / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text("*\n", encoding="utf-8", newline="\n")
