@@ -314,6 +314,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Stuck and cancelled changes | Explicit change states; resume from the last commit in the next session; uncommitted work never discarded without the user; stuck detection hands the choice to the human; `uf park`, `uf cancel`, `uf revert` through a PR |
 | Approval in a team | The engineer approves the plan, the team approves the merge; a second plan reviewer can be required by class or path through a plan-only PR; team rules change only through a change guarded by CODEOWNERS; `uf ci` checks against the project config |
 | Parallel changes | One directory per change and no shared mutable state; unique names; overlapping `Files` of open changes shown at grooming; a plan whose files changed on main returns for approval; no central lock |
+| Hook latency | `PreToolUse` within 100 ms at p95 as a release gate; matchers limited to write tools and `Skill`; a minimal import path deciding from a precomputed snapshot; no daemon unless measurement demands it |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -594,6 +595,16 @@ Owner decision, 2026-12-31.
 3. **Overlaps are caught at grooming.** `uf groom` looks at other open changes (local branches and open PRs with `changes/*` through the API); when their `Files` intersect, the Next block names the author, the PR and the shared files and offers: add `Depends` on that change, agree and narrow `Files`, or proceed in parallel knowingly.
 4. **A stale plan.** Before the build and before the PR, uf compares the plan's base with the current main. If no file from `Files` changed there, a plain rebase is enough; if some did, the change returns for approval with the diff of those files.
 5. **No central lock.** Coordination goes through PRs and grooming warnings, so uf needs no infrastructure.
+
+### Hook latency
+
+Owner decision, 2026-12-31. Measured the same day on a Mac: Python 3.15 start-up with `json`, `tomllib` and `fnmatch` takes 10 to 20 ms, so the interpreter is not the bottleneck; heavy imports and work inside the hook are.
+
+1. **A latency budget as a gate**: `PreToolUse` within 100 ms at p95 on a warm machine, measured by the E0 bench; a release with a latency regression does not ship.
+2. **Hooks fire only for the tools that matter.** The matcher covers write tools (`Write`, `Edit`, `MultiEdit`, `NotebookEdit`) and `Skill`; Read, Grep and Glob never start `uf`.
+3. **A fast path in `uf hook`.** The hook imports a minimal module (no tree-sitter, no packs) and decides from a compact snapshot `.ultra_flow/runs/hook-state.json` (allowed `Files`, approval status, mode), rebuilt only when the change state changes. Heavy checks (AST, B11, linters) stay at the end of the task.
+4. **No daemon for now.** A resident `uf serve` over a socket comes only if measurement shows the budget cannot be held without it.
+5. **`uf doctor --perf`** measures hook latency on the user's machine and names the cause when it is over budget (slow disk, antivirus on Windows, a network file system).
 
 ### One entry point: the uf skill
 
