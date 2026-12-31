@@ -1,0 +1,7 @@
+id = "scope"
+description = "Writes stay inside Files of the approved change"
+events = ["pre_tool"]
+command = ["uf", "module", "run", "scope"]
+fail = "closed"
+default_mode = "block"
+core = true

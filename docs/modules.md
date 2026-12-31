@@ -40,3 +40,36 @@ timeout = 10
 - `off`: the module does not run at all.
 
 List modules with `uf modules [--json]`.
+
+## Protocol
+
+A module is any executable. uf starts its `command` with the project root as
+the working directory, `PYTHONUTF8=1`, and a timeout (`params.timeout`, default
+10 seconds). `{dir}` in an argument is replaced with the module's directory,
+so a script next to `module.toml` is `["python3", "{dir}/check.py"]` or, with
+dependencies in a `# /// script` header, `["uv", "run", "--script", "{dir}/check.py"]`.
+
+Input on stdin:
+
+```json
+{"schema_version": 1, "module": "scope", "event": {"kind": "pre_tool", "tool": "write", "...": "..."},
+ "project": "/path/to/repo", "change": "add-export-k3f9", "contract": {"...": "..."},
+ "params": {"timeout": 10}, "mode": "block", "paths": ["src/export.py"]}
+```
+
+`paths` are the repository-relative POSIX paths the action touches.
+
+Output on stdout:
+
+```json
+{"verdict": "pass", "reason": "", "findings": [{"path": "src/x.py", "line": 3, "message": "..."}], "context": ""}
+```
+
+`verdict` is `pass` or `fail`; the other keys are optional. A crash, a
+timeout, a missing executable, or output that is not such an object is a
+module failure: with `fail = "closed"` it becomes a failing verdict with the
+error, with `fail = "open"` it passes and the error is written to the report.
+
+Built-in modules implement the same dicts in Python. `uf module run <id>`
+serves them over stdin and stdout; the hook may call the function directly
+with the identical request.

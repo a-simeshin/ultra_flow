@@ -1,0 +1,4 @@
+id = "broken"
+description = "Exits 3 and prints no verdict"
+events = ["pre_tool"]
+command = ["python3", "{dir}/broken.py"]
