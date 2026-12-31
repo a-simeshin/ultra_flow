@@ -89,3 +89,58 @@ def convert(p: project.Project, name: str) -> None:
         raise state.StateError("\n".join(problems))
     state.write_json(p.state / "changes" / name / "contract.json", contract)
     journal.append(p.state, name, "contract", source="openspec", base_sha=contract["base_sha"], plan_hash=contract["plan_hash"])
+
+
+OP = re.compile(r"^## (ADDED|MODIFIED|REMOVED|RENAMED) Requirements\s*$")
+REQUIREMENT = re.compile(r"^### Requirement:[ \t]*(.+?)\s*$")
+
+
+def requirements(change: Path) -> list[dict]:
+    """Each requirement block of the change's spec deltas: capability, operation, name and scenario names."""
+    out = []
+    for spec in sorted(change.glob("specs/*/spec.md")):
+        op = None
+        for line in spec.read_text(encoding="utf-8").splitlines():
+            if m := OP.match(line):
+                op = m[1]
+            elif line.startswith("## "):
+                op = None
+            elif op and (m := REQUIREMENT.match(line)):
+                out.append({"capability": spec.parent.name, "op": op, "name": m[1], "scenarios": []})
+            elif op and out and (m := SCENARIO.match(line)):
+                out[-1]["scenarios"].append(m[1])
+    return out
+
+
+def overlaps(p: project.Project, name: str) -> list[str]:
+    """MODIFIED requirements of this change that another unarchived change also modifies."""
+    changes = p.root / "openspec" / "changes"
+    mine = {(r["capability"], r["name"]) for r in requirements(changes / name) if r["op"] == "MODIFIED"}
+    problems = []
+    for other in sorted(d for d in changes.iterdir() if d.is_dir() and d.name not in ("archive", name)):
+        for r in requirements(other):
+            if r["op"] == "MODIFIED" and (r["capability"], r["name"]) in mine:
+                problems.append(f'{r["capability"]}: requirement "{r["name"]}" is also MODIFIED by open change {other.name}; '
+                                "archive one change first and rebase the other on the live spec")
+    return problems
+
+
+def archive(p: project.Project, name: str) -> list[str]:
+    """openspec archive one change, then the scenarios missing from the live spec, named with their requirement."""
+    check_name(name)
+    expected = [r for r in requirements(p.root / "openspec" / "changes" / name) if r["op"] in ("ADDED", "MODIFIED")]
+    try:
+        r = subprocess.run([shutil.which("openspec") or "openspec", "archive", name, "--yes"], cwd=p.root,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+    except FileNotFoundError:
+        raise state.StateError("openspec not found. Install with npm i -g @fission-ai/openspec") from None
+    if r.returncode or "Aborted" in r.stdout:
+        raise state.StateError(r.stdout.strip() or "openspec archive failed")
+    missing = []
+    for req in expected:
+        live = p.root / "openspec" / "specs" / req["capability"] / "spec.md"
+        have = set(SCENARIO.findall(live.read_text(encoding="utf-8"))) if live.is_file() else set()
+        missing += [f'{req["capability"]}: requirement "{req["name"]}" lost scenario "{s}" in the live spec'
+                    for s in req["scenarios"] if s not in have]
+    journal.append(p.state, name, "archived", missing=len(missing))
+    return missing

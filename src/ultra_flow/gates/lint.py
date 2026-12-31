@@ -21,6 +21,7 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
         except state.StateError as exc:
             problems.append(f"openspec validate --strict failed: {' '.join(str(exc).splitlines())}")
         scenarios = openspec.scenarios(change)
+        problems += openspec.overlaps(p, name)
         if "plan_hash" in contract and (
             contract["plan_hash"] != openspec.plan_hash(change)
             or contract["tasks"] != openspec.tasks(change / "tasks.md")
@@ -76,3 +77,23 @@ def run(args: argparse.Namespace) -> int:
             print(f"{name}: {problem}", file=sys.stderr)
             failed = True
     return int(failed)
+
+
+def add_archive(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("change")
+
+
+def run_archive(args: argparse.Namespace) -> int:
+    p = cli.find_project(args)
+    if p is None:
+        return 2
+    try:
+        missing = openspec.archive(p, args.change)
+    except (OSError, state.StateError) as exc:
+        print(f"uf: {exc}", file=sys.stderr)
+        return 1
+    for line in missing:
+        print(f"{args.change}: {line}", file=sys.stderr)
+    if not missing:
+        print(f"{args.change}: archived; every scenario is in the live spec")
+    return int(bool(missing))
