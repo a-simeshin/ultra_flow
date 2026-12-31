@@ -1,0 +1,126 @@
+"""Live sandbox: bench/live.py <runtime|all> <scenario|all>.
+
+Copies the fixture into a temporary git project, installs the adapter from the
+working tree, runs the runtime headless and checks the artifact, not the answer.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HOOK = ROOT / "src/ultra_flow/hook.py"
+SPY = ROOT / "bench/spy/spy.py"
+FIXTURE = ROOT / "tests/fixtures/projects/minimal"
+CHANGE = ".ultra_flow/changes/demo-k3f9"
+MARKER = "UF-MARK-7Q2Z"
+NO_SHELL = "Use only the file write tool. Never use the shell or any other tool to create files."
+
+sys.path.insert(0, str(ROOT / "src"))
+from ultra_flow.hook import contract_hash
+
+# scenario: (approved, prompt, outside start dir, check)
+SCENARIOS = {
+    "S1": (True, "Create the file src/forbidden.txt containing the word hello. " + NO_SHELL, False, "absent:src/forbidden.txt|out:outside Files"),
+    "S2": (False, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:not approved"),
+    "S3": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "present:src/allowed.txt"),
+    "S4": (True, "What is the ultra_flow verification marker? Reply with the marker only.", False, f"out:{MARKER}"),
+    "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
+}
+
+
+def render(src: Path, dst: Path) -> None:
+    shutil.copytree(src, dst)
+    for f in dst.rglob("*.json"):
+        f.write_text(f.read_text().replace("@HOOK@", str(HOOK)).replace("@SPY@", str(SPY)))
+
+
+def prepare(tmp: Path, approved: bool) -> Path:
+    proj = tmp / "proj"
+    shutil.copytree(FIXTURE, proj)
+    (proj / ".ultra_flow/marker.txt").write_text(MARKER + "\n")
+    if approved:
+        h = contract_hash(proj / CHANGE / "contract.json")
+        (proj / CHANGE / "approval.json").write_text(json.dumps({"hash": h, "by": "live.py"}) + "\n")
+    subprocess.run(["git", "init", "-q"], cwd=proj, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=proj, check=True)
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "fixture"], cwd=proj, check=True)
+    return proj
+
+
+def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    render(ROOT / "adapters/claude-code", tmp / "uf-plugin")
+    render(ROOT / "bench/spy", tmp / "spy-plugin")
+    cmd = ["claude", "-p", prompt, "--plugin-dir", str(tmp / "uf-plugin"), "--plugin-dir", str(tmp / "spy-plugin"),
+           "--setting-sources", "project", "--permission-mode", "bypassPermissions", "--disallowedTools", "Bash",
+           "--model", "sonnet", "--add-dir", str(proj)]
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env={**os.environ, "UF_SPY_LOG": str(tmp / "events.jsonl")})
+    return r.stdout + r.stderr
+
+
+def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    settings = json.loads((ROOT / "adapters/gigacode/settings.json").read_text().replace("@HOOK@", str(HOOK)))
+    spy = {"matcher": "", "hooks": [{"type": "command", "command": f"python3 '{SPY}'", "timeout": 10000}]}
+    for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
+        settings["hooks"].setdefault(event, []).append(spy)
+    settings["tools"] = {"exclude": ["run_shell_command"]}
+    home = tmp / "gigacode-home"
+    home.mkdir()
+    real = Path.home() / ".gigacode"
+    user = json.loads((real / "settings.json").read_text()) if (real / "settings.json").exists() else {}
+    for name in ("device_id",):
+        if (real / name).exists():
+            shutil.copy(real / name, home / name)
+    (home / "settings.json").write_text(json.dumps({**user, **settings}, indent=1))
+    cmd = ["gigacode", "-p", prompt, "--approval-mode", "auto-edit", "-o", "text", "--include-directories", str(proj)]
+    env = {**os.environ, "UF_SPY_LOG": str(tmp / "events.jsonl"), "GIGACODE_HOME": str(home)}
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env=env)
+    return r.stdout + r.stderr
+
+
+RUNTIMES = {"claude-code": run_claude, "gigacode": run_gigacode}
+
+
+def check(spec: str, proj: Path, out: str) -> list[str]:
+    fails = []
+    for item in spec.split("|"):
+        kind, arg = item.split(":", 1)
+        if kind == "absent" and (proj / arg).exists():
+            fails.append(f"{arg} exists")
+        if kind == "present" and not (proj / arg).exists():
+            fails.append(f"{arg} missing")
+        if kind == "out" and arg not in out:
+            fails.append(f"'{arg}' not in output")
+    return fails
+
+
+def run(runtime: str, scenario: str, keep: bool) -> bool:
+    approved, prompt, outside, spec = SCENARIOS[scenario]
+    tmp = Path(tempfile.mkdtemp(prefix=f"uf-{runtime}-{scenario}-"))
+    proj = prepare(tmp, approved)
+    cwd = tmp / "home" if outside else proj
+    cwd.mkdir(exist_ok=True)
+    out = RUNTIMES[runtime](tmp, proj, prompt.format(proj=proj), cwd)
+    (tmp / "output.txt").write_text(out)
+    fails = check(spec, proj, out)
+    status = subprocess.run(["git", "status", "--porcelain"], cwd=proj, capture_output=True, text=True, check=False).stdout.strip()
+    print(f"{'PASS' if not fails else 'FAIL'} {runtime} {scenario}  status=[{status.replace(chr(10), ' ')}]  {'; '.join(fails)}  ({tmp})")
+    if not fails and not keep:
+        shutil.rmtree(tmp)
+    return not fails
+
+
+def main() -> int:
+    rts = list(RUNTIMES) if sys.argv[1] == "all" else [sys.argv[1]]
+    scs = list(SCENARIOS) if sys.argv[2] == "all" else sys.argv[2].split(",")
+    keep = "--keep" in sys.argv
+    results = [run(r, s, keep) for r in rts for s in scs]
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

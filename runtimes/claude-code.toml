@@ -1,0 +1,13 @@
+# Facts verified by bench/live.py on 2026-12-31 (prototype E8).
+id = "claude-code"
+tested = ">=2.1.330,<2.2"
+adapter_dir = "adapters/claude-code"
+install = "plugin, user scope; live sandbox: --plugin-dir with --setting-sources project"
+hook_form = "exec"            # command + args, no shell
+write_tools = ["Write", "Edit", "MultiEdit", "NotebookEdit"]
+path_keys = ["file_path", "notebook_path"]
+deny = "hookSpecificOutput.permissionDecision = deny, reason shown to the model"
+context = "SessionStart hookSpecificOutput.additionalContext reaches the model"
+cwd = "hook input cwd is the session directory; resolve the project from file_path"
+start_outside_project = "plugin hooks still fire; project resolved from file_path"
+usage = "transcript"
