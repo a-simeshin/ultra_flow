@@ -8,9 +8,11 @@ import tomllib
 from pathlib import Path
 
 from ultra_flow import modules
+from ultra_flow.modules import testing
 
 TABLES = {"approval", "stuck", "locate", "language", "wait", "update"}
 SCALARS = {"profile", "uf_version"}
+PROFILE_META = {"indicators", "product", "checks"}  # describe the profile; E12 reads them
 
 
 class ConfigError(ValueError):
@@ -80,10 +82,14 @@ def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[obje
         pf = _profile_file(state, name)
         if pf is None:
             raise ConfigError(f"profile {name!r} not found")
-        merged |= {k: (v, f"profile:{name}") for k, v in _flatten(_read(pf), pf, known).items()}
+        data = {k: v for k, v in _read(pf).items() if k not in PROFILE_META}
+        merged |= {k: (v, f"profile:{name}") for k, v in _flatten(data, pf, known).items()}
     merged |= {k: (v, "user") for k, v in user.items()}
     merged |= {k: (v, "project") for k, v in project.items()}
     for m in known.values():
+        key = f"modules.{m.id}.mode"
+        if merged[key][0] == "block" and state and not m.path.is_relative_to(modules.builtin_dir()) and not testing.passed(state, m):
+            merged[key] = ("warn", f"{merged[key][1]}; block refused until uf module test {m.id} passes")
         if m.pack:
             label = "third-party pack" if m.pack.third_party else "pack"
             merged[f"modules.{m.id}.mode"] = ("off", f"{label}:{m.pack.name}")

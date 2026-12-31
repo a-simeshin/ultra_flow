@@ -105,6 +105,20 @@ timeout, a missing executable, or output that is not such an object is a
 module failure: with `fail = "closed"` it becomes a failing verdict with the
 error, with `fail = "open"` it passes and the error is written to the report.
 
+## Writing a module
+
+`uf new module <id>` writes `.ultra_flow/modules/<id>/` with `module.toml`
+(default mode `warn`), `check.py` (run with `uv run --script`) and two examples:
+`fixtures/fail/` and `fixtures/pass/`, each a `request.json` merged over the
+default request plus `files/` copied into a temporary project root.
+`uf module test <id>` passes only when the fail example fails and the pass
+example passes; the result is cached in `.ultra_flow/runs/module-tests.json`
+under the hash of the module directory. A project or pack module set to
+`block` runs as `warn` until its current version has passed, and
+`uf config list` says so. `uf new profile <name>` writes `profile.toml`
+(`indicators`, `product`, `checks`, `[modules]`), `knowledge/` and the same
+fixtures. Built-in modules ship fixtures too and pass them in CI.
+
 ## Built-in write gates
 
 All three run on `pre_tool` for file-tool writes, fail closed and block by
