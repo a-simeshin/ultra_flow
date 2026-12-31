@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from ultra_flow.hooks import dialects, run
+from ultra_flow.hooks import dialects
 from ultra_flow.hooks.event import Verdict
+from ultra_flow.hooks.runner import run
 
 DIR = Path(__file__).parent / "dialects"
 RECORDED = sorted(f for f in DIR.glob("*/*.json") if not f.name.endswith(".expected.json"))
