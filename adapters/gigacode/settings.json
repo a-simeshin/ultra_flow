@@ -1,0 +1,40 @@
+{
+ "hooks": {
+  "PreToolUse": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3 '@HOOK@' gigacode PreToolUse",
+      "timeout": 10000
+     }
+    ]
+   }
+  ],
+  "SessionStart": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3 '@HOOK@' gigacode SessionStart",
+      "timeout": 10000
+     }
+    ]
+   }
+  ],
+  "UserPromptSubmit": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3 '@HOOK@' gigacode UserPromptSubmit",
+      "timeout": 10000
+     }
+    ]
+   }
+  ]
+ }
+}

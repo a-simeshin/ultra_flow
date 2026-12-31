@@ -1,0 +1,15 @@
+# Facts verified by bench/live.py on 2026-12-31 (prototype E8).
+id = "gigacode"
+tested = ">=26.11.141,<26.12"
+adapter_dir = "adapters/gigacode"
+base = "fork of qwen-code; GIGACODE_HOME sets the user directory (maps to QWEN_HOME)"
+install = "hooks in the user settings.json under GIGACODE_HOME; project .gigacode/settings.json loads only when the session starts inside the project"
+hook_form = "shell"
+hook_format = "Claude Code compatible: PreToolUse, UserPromptSubmit, SessionStart, tool_name, tool_input"
+write_tools = ["write_file", "edit", "replace"]
+path_keys = ["file_path", "absolute_path"]
+deny = "hookSpecificOutput.permissionDecision = deny; the CLI prints 'Tool was not run', the model may still claim the write happened"
+context = "SessionStart additionalContext reaches the model"
+user_prompt_submit = "fires a second time with an empty prompt and the same prompt_id after a tool result; approval ignores empty prompts"
+disable_shell = 'settings tools.exclude = ["run_shell_command"]'
+usage = "unverified"

@@ -1,0 +1,94 @@
+{
+ "hooks": {
+  "SessionStart": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3",
+      "args": [
+       "@SPY@"
+      ],
+      "timeout": 10
+     }
+    ]
+   }
+  ],
+  "UserPromptSubmit": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3",
+      "args": [
+       "@SPY@"
+      ],
+      "timeout": 10
+     }
+    ]
+   }
+  ],
+  "PreToolUse": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3",
+      "args": [
+       "@SPY@"
+      ],
+      "timeout": 10
+     }
+    ]
+   }
+  ],
+  "PostToolUse": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3",
+      "args": [
+       "@SPY@"
+      ],
+      "timeout": 10
+     }
+    ]
+   }
+  ],
+  "CwdChanged": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3",
+      "args": [
+       "@SPY@"
+      ],
+      "timeout": 10
+     }
+    ]
+   }
+  ],
+  "Stop": [
+   {
+    "matcher": "",
+    "hooks": [
+     {
+      "type": "command",
+      "command": "python3",
+      "args": [
+       "@SPY@"
+      ],
+      "timeout": 10
+     }
+    ]
+   }
+  ]
+ }
+}
