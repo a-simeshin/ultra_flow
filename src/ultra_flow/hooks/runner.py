@@ -35,7 +35,7 @@ def run(runtime: str, name: str, stdin: str) -> dict | None:
     try:
         payload = json.loads(stdin or "{}")
         if problems := health.format_problems(dialect.REQUIRED.get(name, {}), payload):
-            return dialect.render(name, failures.format_changed(runtime, name, payload, problems))
+            return dialects.output(dialect, name, failures.format_changed(runtime, name, payload, problems), None)
         event = dialect.parse(name, payload)
         session.count(event)
         if os.environ.get("ULTRA_FLOW") == "off":
@@ -44,7 +44,7 @@ def run(runtime: str, name: str, stdin: str) -> dict | None:
         verdicts = [v for gate in GATES.get(event.kind, []) if (v := gate(event))]
     except Exception as exc:  # noqa: BLE001  fail closed on writes: a broken gate must not let them through
         verdicts = failures.handle(exc, runtime, name, event, payload if isinstance(payload, dict) else {})
-    return dialect.render(name, verdicts)
+    return dialects.output(dialect, name, verdicts, event.agent if event else None)
 
 
 def main(runtime: str, name: str) -> int:
