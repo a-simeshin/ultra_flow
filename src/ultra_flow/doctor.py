@@ -1,5 +1,6 @@
-"""Measure installed hook latency and diagnose over-budget projects."""
+"""Check project readiness or measure installed hook latency."""
 
+import argparse
 import json
 import os
 import subprocess
@@ -83,10 +84,18 @@ def diagnose(runtime: str, write: dict) -> None:
 
 
 def add(parser):
-    parser.add_argument("--perf", action="store_true", required=True, help="measure PreToolUse latency")
+    parser.add_argument("-C", dest="project", metavar="PATH", default=argparse.SUPPRESS)
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--perf", action="store_true", help="measure PreToolUse latency")
 
 
 def run(args) -> int:
+    if not args.perf:
+        from ultra_flow.principles.doctor import readiness
+
+        return readiness(Path(args.project), args.json)
+
     from ultra_flow.modules.builtins import PLAN
 
     root = Path(args.project).resolve()
