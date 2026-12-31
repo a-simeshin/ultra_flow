@@ -1,27 +1,42 @@
-"""uf config list|get."""
+"""uf config list|get|set|apply."""
 
 import argparse
 import json
 import sys
 from pathlib import Path
 
-from ultra_flow import config, project
+from ultra_flow import config, config_set, project, state
 
 
 def add(p: argparse.ArgumentParser) -> None:
-    p.add_argument("action", choices=["list", "get"])
-    p.add_argument("key", nargs="?")
+    p.add_argument("action", choices=["list", "get", "set", "apply"])
+    p.add_argument("key", nargs="?", help="the setting; for apply, the nonce")
+    p.add_argument("value", nargs="?")
+    p.add_argument("--user", action="store_true", help="set writes the user layer instead of the project")
     p.add_argument("--json", action="store_true")
     p.add_argument("--project-only", action="store_true", help="ignore the user layer, as uf ci does")
 
 
 def run(args: argparse.Namespace) -> int:
     p = project.find(Path(args.project))
-    state = p.state if p else None
+    state_dir = p.state if p else None
+    if args.action in ("set", "apply"):
+        if state_dir is None or not args.key or (args.action == "set") != (args.value is not None):
+            print("uf: usage: uf config set [--user] <key> <value> | uf config apply <nonce>, inside a uf project", file=sys.stderr)
+            return 1
+        try:
+            if args.action == "set":
+                print(config_set.set_value(state_dir, args.key, args.value, args.user))
+            else:
+                print(f"uf: applied {', '.join(config_set.apply(state_dir, args.key))}")
+        except (OSError, ValueError, state.StateError) as exc:
+            print(f"uf: {exc}", file=sys.stderr)
+            return 1
+        return 0
     try:
-        cfg = config.load(state, args.project_only)
+        cfg = config.load(state_dir, args.project_only)
         if args.action == "list":
-            line = config.weakened(state, cfg)
+            line = config.weakened(state_dir, cfg)
     except (OSError, ValueError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1
