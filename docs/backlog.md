@@ -1404,6 +1404,18 @@ Owner decision, 2026-12-31.
 - **Switched off**: the `software` T rules; `terraform test`, `promtool test` and molecule serve as tests.
 - **Gain**: infrastructure changes reviewed on the real plan and blast radius, no accidental deletions, CI changes proven by a green run, alerts tested before an incident.
 
+### Technical writer
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: user documentation and tutorials, API reference, release notes, translations, the documentation site (MkDocs, Docusaurus), screenshots in docs.
+- **Coverage**: the `docs` profile with added stacks: `vale` (the project style guide as Vale rules), `mkdocs` and `docusaurus` (strict builds), `openapi` (reference generation and drift checks).
+- **Approves and receives**: the documentation impact in the proposal: when a change alters a public API, CLI flags or UI, the proposal lists the touched documentation pages, so the writer sees it before the release; refreshed screenshots: a UI change re-captures documentation screenshots with the same e2e that captures `ui` states; a translation diff showing which language versions lag behind the source.
+- **Gates that help**: the style guide as a gate (Vale rules from the project `STYLE.md` block violations; the em dash ban, for example, is one Vale rule); documentation is written in full prose by the style guide, and the agent's chat compression modes never apply to reader text; code samples in docs compile and run, a broken sample fails the build; documentation does not drift from code (a changed public API or flag without a docs update is flagged, the OpenAPI reference is compared with the real spec); translations stay in sync (one language version edited without the others shows in the PR, a warning by default that a team may make blocking); links resolve and the build has no warnings.
+- **Switched off**: code T rules; B1 counts documents as the product.
+- **Without code**: entirely ("document the new command X", "refresh the settings page screenshots", "translate the changes into English and Chinese").
+- **Gain**: documentation that keeps up with code, working examples, one style, synchronised translations, current screenshots.
+
 ## Epics
 
 Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
