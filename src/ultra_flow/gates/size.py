@@ -59,6 +59,24 @@ def _default_base(root: Path) -> str:
     return subprocess.check_output(["git", "hash-object", "-t", "tree", "--stdin"], cwd=root, input=b"").decode().strip()
 
 
+def limit(principles: dict) -> int:
+    return principles.get("b1", {}).get("limit", 200)
+
+
+def measure(root: Path, plan: dict, principles: dict, base: str | None = None) -> dict:
+    report = b1.count(root, base or plan.get("base_sha") or _default_base(root), None, principles)
+    return dict(asdict(report), total=report.total, limit=limit(principles))
+
+
+def lines(report: dict) -> list[str]:
+    return [
+        f"B1: {report['total']} production lines (limit {report['limit']})",
+        *(f"  {path}: {count}" for path, count in report["counted"].items()),
+        *(f"  excluded: {path} ({reason})" for path, reason in report["excluded"].items()),
+        *(f"  binary: {path}" for path in report["binary"]),
+    ]
+
+
 def run(args: argparse.Namespace) -> int:
     p = cli.find_project(args)
     if p is None:
@@ -68,24 +86,14 @@ def run(args: argparse.Namespace) -> int:
         cls, reasons = classify(p.root, model.files(plan))
         report = None
         if (p.root / ".git").exists() or args.base:
-            principles = config.read(p.state)
-            limit = principles.get("b1", {}).get("limit", 200)
-            base = args.base or plan.get("base_sha") or _default_base(p.root)
-            report = b1.count(p.root, base, None, principles)
+            report = measure(p.root, plan, config.read(p.state), args.base)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1
     if args.json:
-        details = dict(asdict(report), total=report.total, limit=limit) if report else None
-        print(json.dumps({"class": cls, "reasons": reasons, "b1": details}))
+        print(json.dumps({"class": cls, "reasons": reasons, "b1": report}))
         return 0
     print(f"{cls}: {'; '.join(reasons)}")
     if report:
-        print(f"B1: {report.total} production lines (limit {limit})")
-        for path, lines in report.counted.items():
-            print(f"  {path}: {lines}")
-        for path, reason in report.excluded.items():
-            print(f"  excluded: {path} ({reason})")
-        for path in report.binary:
-            print(f"  binary: {path}")
+        print("\n".join(lines(report)))
     return 0

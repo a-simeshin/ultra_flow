@@ -1,0 +1,6 @@
+id = "b1"
+description = "Decompose oversized plans and escalate oversized builds"
+events = ["change_end"]
+command = ["uf", "module", "run", "b1"]
+default_mode = "block"
+fixtures = ["fixtures/fail", "fixtures/pass"]
