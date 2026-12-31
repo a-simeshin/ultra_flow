@@ -400,6 +400,18 @@ Owner decision, 2026-12-31: in an ultra_flow project, a missing or wrong `uf` bl
 
 The project part is never removed silently: it is the team's files in git, so removing it is an ordinary change.
 
+### How uf updates and who decides
+
+1. **The team's range in the repository is the source of truth.** `uf_version = ">=1.4,<2"` in `.ultra_flow/config.toml`; a developer updates only inside it.
+2. **`uf update`** (or "update uf" through the skill) installs the newest version inside the range, redeploys the runtime adapters and applies state migrations.
+3. **Leaving the range** (a new major version) is a change in the repository: editing `uf_version` goes through grooming, approval and a PR. `uf update` never crosses the range on its own.
+4. **Adapter and CLI always match.** The adapter ships inside the wheel; when a plugin came from a marketplace, the shim compares its version with `uf` and names the fix on a mismatch.
+5. **Packs are versioned separately** with `requires_uf = ">=1.4"`, and `uf update` updates them within compatibility.
+6. **Asked at setup** (owner decision, 2026-12-31):
+   - **automatic or manual.** Automatic updates run in the background at most once a day, inside the team's range, never during a running change step, and report what changed in the next Next block. Manual means the update check (if enabled) only adds a line "1.6 is out, the project allows up to 2: `uf update`".
+   - **the source.** PyPI by default; an internal index; a git fork (`git+https://.../ultra_flow@<tag>`), so a team can maintain its own fork; or a local path or wheelhouse. Packs and the marketplace for adapters can point at the same fork.
+7. **Where the choice lives.** The user's choice in `~/.config/ultra_flow/config.toml`; a team may set `update.source` in the project config (for example its fork), and then the project value wins, like every other setting, and `uf config list` shows where it came from. A changelog is shown before every manual update and summarised after an automatic one.
+
 ### One entry point: the uf skill
 
 Owner decision, 2026-12-31: the agent manages everything about uf through one skill, so the user only says what they want in chat.
