@@ -1,6 +1,7 @@
 """uf hook <runtime> <event>: native JSON in, canonical event to gates, native JSON out."""
 
 import json
+import os
 import sys
 from collections.abc import Callable
 
@@ -18,12 +19,19 @@ GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
 
 
 def run(runtime: str, name: str, stdin: str) -> dict | None:
+    from ultra_flow import failures
+
     dialect = dialects.get(runtime)
+    event, payload = None, {}
     try:
-        event = dialect.parse(name, json.loads(stdin or "{}"))
+        payload = json.loads(stdin or "{}")
+        event = dialect.parse(name, payload)
+        if os.environ.get("ULTRA_FLOW") == "off":
+            failures.ungated(event)
+            return None
         verdicts = [v for gate in GATES.get(event.kind, []) if (v := gate(event))]
-    except Exception as exc:  # noqa: BLE001  fail closed: a broken gate must not let writes through
-        verdicts = [Verdict("deny", f"uf: hook failed ({exc.__class__.__name__}: {exc})")]  # deny renders on PreToolUse only
+    except Exception as exc:  # noqa: BLE001  fail closed on writes: a broken gate must not let them through
+        verdicts = failures.handle(exc, runtime, name, event, payload if isinstance(payload, dict) else {})
     return dialect.render(name, verdicts)
 
 

@@ -4,7 +4,7 @@ import shlex
 from collections.abc import Iterable
 from pathlib import Path
 
-from ultra_flow import approval, config, journal, state, wait
+from ultra_flow import approval, config, failures, journal, state, wait
 from ultra_flow.lifecycle import _git
 from ultra_flow.project import Project
 
@@ -37,6 +37,7 @@ MESSAGES = {
         "parked": "Type `Resume {change}` in chat to continue the parked change.",
         "done": "Nothing needed. {change} is complete.",
         "cancelled": "Nothing needed. {change} was cancelled.",
+        "bug": "The same uf error happened {times} times in a row: run `uf bug --error {error}` to draft an issue.",
     }
 }
 
@@ -76,6 +77,8 @@ def describe(project: Project, change: str | None = None, files: Iterable[str | 
     language = config.load(project.state).get("language.chat", ("en", None))[0]
     messages = MESSAGES.get(str(language), MESSAGES["en"])
     heading = messages["heading"].format(root=project.root)
+    if error := failures.repeated(project.state):
+        heading += "\n" + messages["bug"].format(times=failures.REPEATS, error=error)
     if change is None:
         changes = journal.open_changes(project.state)
         if not changes:

@@ -48,7 +48,7 @@ def test_protected_state_cannot_be_weakened(tmp):
     (tmp / "proj/.ultra_flow/config.toml").write_text('[modules.protected-state]\nmode = "off"\n')
     with pytest.raises(config.ConfigError, match="always blocks"):
         config.load(tmp / "proj/.ultra_flow")
-    assert "hook failed" in reason(write(tmp, "src/allowed.txt")), "a bad config fails closed"
+    assert "always blocks" in reason(write(tmp, "src/allowed.txt")), "a bad config fails closed and says why"
 
 
 def test_scope_warn_records_and_lets_the_write_through(tmp):

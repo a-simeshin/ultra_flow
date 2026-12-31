@@ -72,7 +72,7 @@ def test_write_outside_any_project_is_ignored(tmp):
 def test_broken_state_fails_closed(tmp):
     (tmp / "proj" / CHANGE / "approval.json").write_text("{broken")
     out = run("claude-code", "PreToolUse", event("claude-code-S1-PreToolUse-Write.json", tmp))
-    assert "hook failed" in reason(out), "a crashing gate must deny, not pass"
+    assert "internal error" in reason(out), "a crashing gate must deny, not pass"
 
 
 def test_phrase_with_nonce_approves(tmp):
