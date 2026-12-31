@@ -347,6 +347,7 @@ The **discipline profile** defines what counts as the product, how to verify it,
 | `infra` | `*.tf`, `.terraform.lock.hcl`, shell scripts, `Dockerfile`, Kubernetes manifests | infrastructure code, scripts | `terraform fmt`, `validate`, tflint, trivy or checkov, `terraform test`, shellcheck, bats | The agent never runs `apply` or any command that changes a real environment; plan-only tests are flagged |
 | `ml` | `dvc.yaml`, `MLproject`, Hydra configs, `torch`, `sklearn`, `mlflow` dependencies | Training and inference code, configs, evaluation specs (weights and data excluded) | Smoke training on a tiny subset, evaluation on a fixed set against the baseline | The metric delta comes with its invariant; the agent never runs full training or a registry promotion; tolerance-based comparisons; explicit leakage-free split |
 | `qa` | Test case directories, `.feature` files, TMS exports | Test cases, checklists, test plans | Template completeness, duplicates, traceability to acceptance criteria | Every acceptance criterion has a case; only a human records a manual run result; TMS sync shows a diff first |
+| `product` | `PRODUCT.md`, `docs/prd/`, `requirements/` | PRDs, stories, acceptance criteria | Measurable acceptance criteria and a success metric present, links to the tracker | Business part approved separately from the technical one; a scope change returns for approval; uf never changes tracker priorities |
 | `docs` | Markdown only | Documents | Markdown linter, link checker | None |
 
 This clarifies two aspects of the principles.
@@ -1342,6 +1343,18 @@ Owner decision, 2026-12-31.
 - **Gates that help** (the T rules are central for this role): no `sleep` or `waitForTimeout`, waiting on state instead; real input, never a programmatic click; stable selectors (`data-testid`, roles) instead of layout XPath; independent tests; retries hide nothing, a test passing on the second attempt counts as flaky; flaky tests go to quarantine under a ratchet (A2) so their number never grows.
 - **Switched off**: in a test repository, the B1 exemption for tests.
 - **Gain**: autotests proven to catch regressions, no accumulation of flaky tests, every autotest linked to a case, autotests arriving together with the feature.
+
+### Product owner
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: turning an idea into a requirement with acceptance criteria, user stories, backlog prioritisation, release status ("what is ready, what is stuck"), release notes, demo preparation.
+- **Coverage**: a new `product` profile (indicators `PRODUCT.md`, `docs/prd/`, `requirements/`); the product is PRDs, stories and acceptance criteria. The PO may never touch code and work through a cloud agent or chat.
+- **Approves and receives**: "what and why" separately from "how": the business part of the proposal (Why, `## Not doing`, acceptance criteria, success metric), where the team may make the PO the second reviewer of exactly these sections through the second reviewer mechanism, while the engineer approves the technical part; status in product language through `uf status --audience product` (in progress, done, blocked and by whom), with a Next block like "approve the scope of change X: [link]"; release notes built from the Why of finished changes; a demo checklist built from the acceptance criteria.
+- **Gates that help**: every story has measurable acceptance criteria and a success metric, and the agent asks to rephrase "convenient" or "fast" into something checkable; a scope change during the build is visible: criteria added or dropped return the change for approval of the business part; uf never changes tracker priorities itself, it proposes and the PO decides.
+- **Switched off**: everything about code; B1 counts documents.
+- **Without code**: entirely in plain language ("shape this idea: ...", "what is ready for the release?", "draft release notes").
+- **Gain**: an idea becomes a checkable requirement quickly, scope changes are visible at once, status without asking developers, release notes for free.
 
 ## Epics
 
