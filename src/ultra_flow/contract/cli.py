@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ultra_flow import project, state
 from ultra_flow.contract import model, openspec
+from ultra_flow.next import render
 
 
 def find_project(args: argparse.Namespace, quiet: bool = False) -> project.Project | None:
@@ -36,6 +37,7 @@ def contract(args: argparse.Namespace) -> int:
     try:
         if args.action is None:
             openspec.convert(p, args.change)
+            print(render(p, args.change, files=[p.state / "changes" / args.change / "contract.json"]))
             return 0
         c = state.read_json(p.state / "changes" / args.change / "contract.json")
     except (OSError, ValueError) as exc:

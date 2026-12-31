@@ -9,6 +9,7 @@ from ultra_flow import approval, project, state
 from ultra_flow.contract import cli as contract_cli
 from ultra_flow.contract import model, openspec
 from ultra_flow.gates import lint
+from ultra_flow.next import render
 
 
 def _project(args: argparse.Namespace) -> project.Project | None:
@@ -44,14 +45,16 @@ def approve(args: argparse.Namespace) -> int:
                     print(f"uf: {args.request}: {problem}", file=sys.stderr)
                 print("uf: fix the lint problems before requesting approval", file=sys.stderr)
                 return 1
-            nonce = approval.request(s, args.request)["nonce"]
-            print(f"Approval requested for {args.request}. To approve, type: approve {nonce}  (or /ultra_flow:approve {args.request})")
+            approval.request(s, args.request)
+            print(f"Approval requested for {args.request}.")
+            print(render(p, args.request))
             return 0
         if not args.by:
             print("uf: --record needs --by", file=sys.stderr)
             return 2
         approval.record(s, args.record, args.by, args.message, args.session, args.prompt)
         print(f"APPROVED {args.record}")
+        print(render(p, args.record))
         return 0
     except (OSError, ValueError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
