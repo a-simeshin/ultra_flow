@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from ultra_flow import approval, config, failures, journal, state, wait
+from ultra_flow.hooks import session
 from ultra_flow.lifecycle import _git
 from ultra_flow.project import Project
 
@@ -72,15 +73,18 @@ def _building(project: Project, status: dict, messages: dict) -> str:
     return "\n".join(lines)
 
 
-def render(project: Project, change: str | None = None, files: Iterable[str | Path] = (), *, runtime: str = "claude-code") -> str:
-    return describe(project, change, files, runtime=runtime)["next"]
+def render(project: Project, change: str | None = None, files: Iterable[str | Path] = (), *, runtime: str = "claude-code",
+           session_id: str | None = None) -> str:
+    return describe(project, change, files, runtime=runtime, session_id=session_id)["next"]
 
 
-def describe(project: Project, change: str | None = None, files: Iterable[str | Path] = (), *, runtime: str = "claude-code") -> dict:
+def describe(project: Project, change: str | None = None, files: Iterable[str | Path] = (), *, runtime: str = "claude-code",
+             session_id: str | None = None) -> dict:
     estimate = None
     language = config.load(project.state).get("language.chat", ("en", None))[0]
     messages = MESSAGES.get(str(language), MESSAGES["en"])
-    heading = messages["heading"].format(root=project.root)
+    root = session.read(session_id).get("project") if session_id else None
+    heading = messages["heading"].format(root=root or project.root)
     from ultra_flow import health  # health reads the hook session files through gates, which import this module
 
     hook_health = health.read(project.state)

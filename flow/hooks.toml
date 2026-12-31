@@ -33,3 +33,8 @@ fail_closed = false
 kind = "stop"
 timeout = 10
 fail_closed = false
+
+[[hook]]
+kind = "cwd_changed"
+timeout = 10
+fail_closed = false
