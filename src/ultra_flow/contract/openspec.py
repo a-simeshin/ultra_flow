@@ -9,7 +9,7 @@ from ultra_flow import journal, project, state
 from ultra_flow.contract import model
 
 TASK = re.compile(r"^- \[[ xX]\] (\d+(?:\.\d+)*)\b(.*)$")
-FIELD = re.compile(r"^\s+- (Files|Tests|Depends):(.*)$")
+FIELD = re.compile(r"^\s+- (Files|Tests|Depends|EstimateLines):(.*)$")
 SCENARIO = re.compile(r"^#### Scenario:[ \t]*(.+?)\s*$", re.MULTILINE)
 
 
@@ -23,6 +23,11 @@ def tasks(path: Path) -> list[dict]:
                 current = {"id": match[1], "title": match[2].strip(), "files": [], "tests": [], "depends": []}
                 result.append(current)
         elif current and (field := FIELD.match(line)):
+            if field[1] == "EstimateLines":
+                if not field[2].strip().isdecimal():
+                    raise state.StateError("estimate_lines: expected a non-negative integer")
+                current["estimate_lines"] = int(field[2])
+                continue
             current[field[1].lower()].extend(v.strip().strip("`") for v in field[2].split(",") if v.strip())
     for task in result:
         task["files"] = model.files({"tasks": [task]})
