@@ -1382,6 +1382,19 @@ The following rules apply.
 3. **Run sandbox** `bench/live.py <runtime> <scenario>` copies a fixture from `tests/fixtures/projects/<name>` to a temporary directory initialized with `git init`. Install the adapter from the working tree (Claude Code uses `--plugin-dir` and `--setting-sources project`, GigaCode copies it into the fixture's `.gigacode/`). A spy plugin records all events in `events.jsonl`, which also supplies recorded events for dialect tests. Verify the result against the artifact using `git status`, `.ultra_flow/`, and the gate denial in the output.
 4. **Prototype scenarios** for Claude Code and GigaCode verify that writes outside `Files` are denied, writes before approval are denied, and the initial prompt reaches the model (verified by a unique marker). Test approval by phrase separately in an interactive tmux session on Claude Code only.
 
+### Prototype results (2026-12-31)
+
+Branch `proto/e8-isolation`: `src/ultra_flow/hook.py`, adapters for Claude Code and GigaCode, `bench/live.py`, dialect unit tests on recorded events, `runtimes/*.toml` with the verified facts.
+
+- **S1 to S5 pass live on Claude Code 2.1.330 and GigaCode 26.11.141**: a write outside `Files` and a write before approval are denied, a write inside `Files` after approval passes, the SessionStart marker reaches the model, and a session started outside the project is still gated (the project resolved from `file_path`).
+- **S6** (approval by phrase) is implemented in the hook and unit-tested; the interactive tmux run is still to do.
+- **16 dialect unit tests** on recorded events; disabling the gate makes 11 of them fail.
+- **Claude Code** runs exec-form plugin hooks (`command` with `args`, no shell).
+- **GigaCode is a fork of qwen-code** with a Claude Code compatible hook format (write tools `write_file`, `edit`, `replace`). `GIGACODE_HOME` sets its user directory, so the live sandbox installs user-level hooks without touching the real `~/.gigacode`. Project `.gigacode/settings.json` is not loaded when the session starts outside the project, so uf installs at user level there too.
+- **GigaCode fires a second `UserPromptSubmit` with an empty prompt** and the same `prompt_id` after a tool result; approval by phrase ignores empty prompts.
+- **A denied write can be misreported by the model**: once GigaCode's model said the file was created while the CLI printed "Tool was not run". This confirms checking the artifact, never the answer.
+- **The v1 hooks of this repository block the development session** (three times during the prototype), so step 1 of "Development isolation" (product hooks out of `.claude/`) is a precondition of autonomous work.
+
 ### CI and release
 
 - GitHub Actions uses a matrix of Ubuntu, macOS, and Windows with the minimum and latest Python versions. Jobs run ruff, pytest, `uf build-adapters --check`, the project's own gates, and `uf release --check`.
