@@ -40,7 +40,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 CHANGES = Path("openspec/changes")
@@ -76,7 +76,7 @@ def approval(change: Path) -> str | None:
 
 def validate(name: str) -> tuple[bool, str]:
     r = subprocess.run(["openspec", "validate", name, "--strict", "--no-interactive"],
-                       cwd=root(), capture_output=True, text=True)
+                       cwd=root(), capture_output=True, text=True, check=False)
     return r.returncode == 0, (r.stdout + r.stderr).strip()
 
 
@@ -94,8 +94,8 @@ def check(name: str) -> str | None:
     return None if ok else f"change '{name}' fails openspec validate --strict:\n{out}"
 
 
-TASK = re.compile(r"^- \[[ xX]\] (\d+(?:\.\d+)*)\b", re.M)
-SCENARIO = re.compile(r"^#### Scenario:\s*(.+?)\s*$", re.M)
+TASK = re.compile(r"^- \[[ xX]\] (\d+(?:\.\d+)*)\b", re.MULTILINE)
+SCENARIO = re.compile(r"^#### Scenario:\s*(.+?)\s*$", re.MULTILINE)
 PURPOSE = re.compile(r"^## Purpose[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
 
@@ -126,7 +126,10 @@ def lint(name: str) -> list[str]:
         if not m or len(m.group(1).strip()) < 50:
             problems.append(f"{spec.relative_to(change)}: new capability needs `## Purpose` of 50+ characters "
                             "(archive puts it into openspec/specs/)")
-    from change_scope import classify, files_in  # here: change_scope imports this module
+    from change_scope import (  # here: change_scope imports this module
+        classify,
+        files_in,
+    )
     size, _ = classify(files_in(tasks))
     if size not in ("Research", "XS") and not (change / "delta.html").exists():
         problems.append(f"class {size}: delta.html with the before/after diagrams (diagram-design skill) is missing")
@@ -142,10 +145,10 @@ def approve(name: str) -> int:
     if problems:
         print("NOT APPROVED:\n- " + "\n- ".join(problems))
         return 1
-    who = subprocess.run(["git", "config", "user.name"], cwd=root(), capture_output=True, text=True).stdout.strip()
+    who = subprocess.run(["git", "config", "user.name"], cwd=root(), capture_output=True, text=True, check=False).stdout.strip()
     meta_path = change / ".openspec.yaml"
     meta = strip_approval(meta_path.read_text() if meta_path.exists() else "").rstrip("\n")
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     meta += f"\nx-approved:\n  by: {who or 'unknown'}\n  at: {stamp}\n  hash: {content_hash(change)}\n"
     meta_path.write_text(meta.lstrip("\n"))
     print(f"APPROVED: {name} by {who or 'unknown'} at {stamp}")

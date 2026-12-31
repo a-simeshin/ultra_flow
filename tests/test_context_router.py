@@ -22,7 +22,7 @@ HOOKS = Path(__file__).resolve().parent.parent / ".claude/hooks"
 def call(claude: Path, repo: Path, script: str, stdin: str = "", *args: str) -> subprocess.CompletedProcess:
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(repo)}
     return subprocess.run([sys.executable, str(claude / "hooks" / script), *args], input=stdin,
-                          env=env, text=True, capture_output=True)
+                          env=env, text=True, capture_output=True, check=False)
 
 
 def route(claude: Path, repo: Path, tags: str) -> list[str]:

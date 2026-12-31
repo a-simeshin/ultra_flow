@@ -52,7 +52,7 @@ def main():
             ["uvx", "bandit", "-f", "json", "-ll", file_path],  # -ll = medium and high severity only
             capture_output=True,
             text=True,
-            timeout=60,
+            timeout=60, check=False,
         )
 
         if result.returncode == 0:
