@@ -307,6 +307,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Platforms and check providers | macOS, Linux glibc and Windows x86_64 in full; musl and Nix checked at install; ARM gaps covered by the provider chain: prebuilt wheel, build from source, the stack's own tools (detected, proposed through a change, called through the project wrapper), the team's own providers. Only a check with no provider at all is switched off, and uf names the fix |
 | Containers and cloud agents | `uf setup` generates the install for devcontainers, Docker, cloud agents and IDE agents as a change; everything is installed while there is network, the agent phase works offline; sandboxes do not replace the gates |
 | Windows | Hooks call `uf hook <event>` in exec form without a shell; the user picks Git Bash or PowerShell at setup for shell-form hooks and commands; paths, line endings, long paths, per-OS wrappers and UTF-8 are normalised inside `uf`; WSL2 counts as Linux, mixed Windows and WSL2 setups are detected and routed to one side |
+| Admin rights and sources | Setup asks about admin rights, available package managers and allowed sources (public PyPI and Homebrew, corporate index, tap or mirror, fork, offline kit); without admin everything lives in the home directory, `ziglang` replaces a system compiler, uf never runs `sudo` |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -474,6 +475,22 @@ Owner decision, 2026-12-31.
 | Full, checked in CI on every release | macOS arm64 and x86_64; Linux glibc x86_64 and arm64 (Ubuntu, Debian, Fedora, containers, cloud agents); Windows x86_64 | everything works; on Windows hooks run under Git Bash or PowerShell, and hashes use content with normalised line endings so `autocrlf` never breaks an approval |
 | Checked at install | Linux musl (Alpine) x86_64; Nix and NixOS (a flake installs uf with its own versions; uv's Python needs nix-ld, nixpkgs ships tree-sitter 0.25) | `uf doctor` verifies the install |
 | With limits | Linux musl arm64, Windows arm64 (no prebuilt wheels for some grammars) | the provider chain in "Every check has a chain of providers" builds or replaces what is missing; anything still uncovered is named |
+
+### Without admin rights, from the user's own sources
+
+Owner decision, 2026-12-31: the user may have no admin rights, and everything may come from Homebrew and public PyPI or from corporate sources only; setup asks, and the user tells.
+
+1. **Setup asks three things** before installing anything:
+   - **admin rights**: yes, no, or "only through IT";
+   - **package managers available**: Homebrew, apt or dnf, winget, scoop, conda, none;
+   - **allowed sources**: public PyPI and Homebrew, a corporate index (Nexus, Artifactory), an internal Homebrew tap or package mirror, an internal git (fork), the offline kit. Several can be combined, and the user can name the URLs.
+
+   The answers live in `~/.config/ultra_flow/config.toml`; a team may preset them in the project config (for example its index and tap), and then setup only confirms them.
+2. **The install route follows the answers.** Homebrew: a formula in a uf tap (or the corporate tap). PyPI or a corporate index: `uv tool install ultra-flow` with `UV_DEFAULT_INDEX`. Neither: the offline kit. uv itself comes from the same choice (Homebrew has `uv`, the standalone installer writes to the user's home, or the wheel from the index).
+3. **Without admin rights everything stays in the user's home**: uv, `uf`, grammars, packs, caches. uf never runs `sudo`, never writes to system paths and never edits the Windows registry.
+4. **The missing compiler without admin.** Instead of `apt install build-essential` or Visual Studio Build Tools, uf proposes the `ziglang` wheel from the allowed index as the C compiler for grammar builds (`python -m ziglang cc`). Checked 2026-12-31: it has wheels for macOS, Linux glibc and musl including aarch64, and Windows x86_64 and arm64, exactly the platforms where grammar wheels are missing.
+5. **What needs admin is said, not attempted.** Things like `LongPathsEnabled` on Windows are shown as "needs admin: ask IT", with the fallback uf uses meanwhile (short worktree directory).
+6. **`uf doctor` checks the chosen sources**, not public ones: reachability of the configured index, tap or mirror, and that every package uf needs (uf, grammars, packs, `ziglang`) is available there, naming what the corporate mirror is missing.
 
 ### Windows
 
