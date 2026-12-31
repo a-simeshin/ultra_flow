@@ -10,7 +10,7 @@ from pathlib import Path
 from ultra_flow import modules
 from ultra_flow.modules import testing
 
-TABLES = {"approval", "stuck", "locate", "language", "wait", "update"}
+TABLES = {"review", "approval", "stuck", "locate", "language", "wait", "update"}
 SCALARS = {"profile", "uf_version"}
 PROFILE_META = {"indicators", "product", "checks"}  # describe the profile; E12 reads them
 

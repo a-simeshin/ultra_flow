@@ -5,7 +5,7 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ultra_flow import approval, journal, state
+from ultra_flow import journal, state
 from ultra_flow.hooks import session
 from ultra_flow.project import Project
 
@@ -58,14 +58,12 @@ def authorised_by(project: Project, change: str) -> str | None:
 
 
 def review_problem(project: Project, change: str) -> str | None:
-    """None when review.md starts with `Verdict: PASS` and names the current approval hash, else what is wrong."""
-    path = project.state / "changes" / change / "review.md"
-    if not path.is_file():
+    """None when the latest review cycle is PASS for the current plan, else what is wrong."""
+    from ultra_flow.gates import review
+
+    if not review.file(project, change).is_file():
         return f"{change}: no review; .ultra_flow/changes/{change}/review.md is missing"
-    lines = path.read_text(encoding="utf-8").splitlines()
-    if not lines or lines[0].strip() != "Verdict: PASS":
-        return f"{change}: the review verdict is not PASS"
-    current = approval.approval_hash(project.state, change)[0]
-    if f"Hash: {current}" not in (line.strip() for line in lines):
-        return f"{change}: the review is for another plan or configuration (expected Hash: {current})"
-    return None
+    verdict = review.status(project, change)["verdict"]
+    if verdict == "stale":
+        return f"{change}: the review is for another plan; review the current plan again"
+    return None if verdict == "PASS" else f"{change}: the review verdict is {verdict}, not PASS"
