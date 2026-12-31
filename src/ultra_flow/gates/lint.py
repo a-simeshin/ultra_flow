@@ -6,7 +6,7 @@ import sys
 
 from ultra_flow import approval, project, state
 from ultra_flow.contract import cli, model, openspec
-from ultra_flow.gates import b1, b8, size
+from ultra_flow.gates import b1, b5, b8, size
 
 PURPOSE = re.compile(r"^## Purpose[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
@@ -47,6 +47,8 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
 
     if result := b1.evaluate(p, name, contract, "plan"):
         problems.append(f"{result['action']}: {result['reason']}")
+    if result := b5.evaluate(p, name, contract, "plan"):
+        problems.append(result["reason"])
     if result := b8.evaluate(p, name, contract):
         if result["verdict"] == "fail":
             problems.append(f"{result['action']}: {result['reason']}")

@@ -1,9 +1,11 @@
+"""B8: added comments hold no commented-out code and no TODO without an issue link."""
+
 import ast
 import re
 from pathlib import Path
 
-from ultra_flow import config, modules, project, scan
-from ultra_flow.gates import size
+from ultra_flow import project, scan
+from ultra_flow.gates import evaluate_principle, size
 from ultra_flow.principles import config as principles
 from ultra_flow.scan import diff, treesitter
 
@@ -67,7 +69,7 @@ def _covered(settings: dict) -> bool:
 def check(root: Path, contract: dict, settings: dict) -> dict:
     if _covered(settings):
         return {"verdict": "pass", "reason": "B8 covered by B11"}
-    base = contract.get("base_sha") or size._default_base(root)
+    base = contract.get("base_sha") or size.default_base(root)
     added = diff.added_lines(root, base, None)
     findings = []
     for path in sorted(added.keys() | diff.untracked_files(root)):
@@ -81,17 +83,7 @@ def check(root: Path, contract: dict, settings: dict) -> dict:
 
 
 def evaluate(p: project.Project, name: str, contract: dict) -> dict | None:
-    settings = principles.read(p.state)
-    entry = settings.get("principles", {}).get("B8", {})
-    mode, source = config.load(p.state)["modules.b8.mode"]
-    if source == "default" and entry.get("enabled"):
-        mode = entry.get("mode", "block")
-    if not entry.get("enabled", True) or entry.get("mode") == "off" or mode == "off":
-        return None
-    result = check(p.root, contract, settings)
-    if result["verdict"] == "pass":
-        return result if "reason" in result else None
-    if mode == "block":
-        mode = entry.get("mode", mode)
-    module = modules.discover(p.state)["b8"]
-    return modules.evaluate(module, mode, lambda: result, modules.report_path(p.state, name))
+    """A failing verdict, the covered-by-B11 note, or None."""
+    if _covered(principles.read(p.state)):
+        return {"verdict": "pass", "reason": "B8 covered by B11"}
+    return evaluate_principle(p, name, "b8", lambda settings: check(p.root, contract, settings))

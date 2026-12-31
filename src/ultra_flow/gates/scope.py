@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ultra_flow import journal, project, state
 from ultra_flow.contract import model
-from ultra_flow.gates import b1, b8, size
+from ultra_flow.gates import b1, b5, b8, size
 
 ORDER = ["Research", "XS", "S", "M", "L"]
 OUTSIDE_LIMIT = 2
@@ -61,6 +61,8 @@ def report(p: project.Project, change: str, task: str | None = None) -> tuple[st
             signals.append(f"class rose to {diff_class}")
     if result := b1.evaluate(p, change, contract, "build"):
         lines.extend(size.lines(result["report"]))
+        signals.append(result["reason"])
+    if result := b5.evaluate(p, change, contract, "build"):
         signals.append(result["reason"])
     if result := b8.evaluate(p, change, contract):
         if result["verdict"] == "fail":

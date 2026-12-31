@@ -28,9 +28,14 @@ class Report:
         return sum(self.counted.values())
 
 
+def is_test(path: str) -> bool:
+    file = PurePosixPath(path)
+    return not TEST_DIRS.isdisjoint(file.parts[:-1]) or any(fnmatchcase(file.name, g) for g in TEST_FILES)
+
+
 def _exclude(path, product, globs):
     file = PurePosixPath(path)
-    if TEST_DIRS.intersection(file.parts[:-1]) or any(fnmatchcase(file.name, g) for g in TEST_FILES):
+    if is_test(path):
         return "test"
     if file.name in LOCKFILES:
         return "lockfile"
@@ -44,7 +49,8 @@ def _exclude(path, product, globs):
         return "configured"
 
 
-def _binary(repo, base, head):
+def numstat(repo, base, head):
+    """Yield base path, destination path and deleted line count (None for binary files)."""
     revision = base if head is None else f"{base}...{head}"
     data = subprocess.check_output([
         "git", "diff", "--numstat", "-z", "--no-ext-diff", "--no-textconv", "--find-renames",
@@ -54,12 +60,9 @@ def _binary(repo, base, head):
     for entry in fields:
         if not entry:
             break
-        added, _, path = entry.split(b"\t", 2)
-        if not path:
-            next(fields)
-            path = next(fields)
-        if added == b"-":
-            yield os.fsdecode(path)
+        _, deleted, path = entry.split(b"\t", 2)
+        old, new = (path, path) if path else (next(fields), next(fields))
+        yield os.fsdecode(old), os.fsdecode(new), None if deleted == b"-" else int(deleted)
 
 
 def _generated(repo, head, paths):
@@ -83,7 +86,7 @@ def count(repo, base, head, principles) -> Report:
         untracked = untracked_files(repo) - set(added)
         added |= {f: None for f in untracked}
     generated = _generated(repo, head, added)
-    report = Report({}, {}, list(_binary(repo, base, head)))
+    report = Report({}, {}, [new for _, new, deleted in numstat(repo, base, head) if deleted is None])
     for path, numbers in added.items():
         reason = _exclude(path, product, globs)
         if reason or path in generated:
