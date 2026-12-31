@@ -2,53 +2,54 @@
  "hooks": {
   "PreToolUse": [
    {
-    "matcher": "Write|Edit|MultiEdit|NotebookEdit",
     "hooks": [
      {
-      "type": "command",
-      "command": "@UF@",
       "args": [
        "hook",
        "claude-code",
        "PreToolUse"
       ],
-      "timeout": 10
+      "command": "uf",
+      "onFailure": "block",
+      "timeout": 10,
+      "type": "command"
      }
-    ]
+    ],
+    "matcher": "Write|Edit|MultiEdit|NotebookEdit|Skill"
    }
   ],
   "SessionStart": [
    {
-    "matcher": "",
     "hooks": [
      {
-      "type": "command",
-      "command": "@UF@",
       "args": [
        "hook",
        "claude-code",
        "SessionStart"
       ],
-      "timeout": 10
+      "command": "uf",
+      "timeout": 10,
+      "type": "command"
      }
-    ]
+    ],
+    "matcher": ""
    }
   ],
   "UserPromptSubmit": [
    {
-    "matcher": "",
     "hooks": [
      {
-      "type": "command",
-      "command": "@UF@",
       "args": [
        "hook",
        "claude-code",
        "UserPromptSubmit"
       ],
-      "timeout": 10
+      "command": "uf",
+      "timeout": 10,
+      "type": "command"
      }
-    ]
+    ],
+    "matcher": ""
    }
   ]
  }

@@ -1,0 +1,19 @@
+# Neutral hook list rendered into every adapter by uf build-adapters.
+# kind: canonical event; tools: canonical tool names for the matcher (empty: every event);
+# timeout: seconds; fail_closed: a crashed or timed out hook blocks where the runtime supports it.
+
+[[hook]]
+kind = "pre_tool"
+tools = ["write", "edit", "multi_edit", "notebook_edit", "skill"]
+timeout = 10
+fail_closed = true
+
+[[hook]]
+kind = "session_start"
+timeout = 10
+fail_closed = false
+
+[[hook]]
+kind = "prompt"
+timeout = 10
+fail_closed = false

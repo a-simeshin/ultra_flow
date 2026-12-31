@@ -1,0 +1,47 @@
+import hashlib
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from ultra_flow import render
+
+GOLDEN = Path(__file__).parent / "golden"
+
+
+@pytest.mark.parametrize("runtime", sorted(render.FORMATTERS))
+def test_golden_tree(runtime):
+    files = render.render_all()[runtime]
+    got = "".join(f"{hashlib.sha256(t.encode()).hexdigest()}  {rel}\n" for rel, t in sorted(files.items()))
+    assert got == (GOLDEN / f"{runtime}.txt").read_text(), "regenerate tests/golden after an intended adapter change"
+
+
+def test_committed_adapters_match_flow():
+    r = subprocess.run(["uf", "build-adapters", "--check"], capture_output=True, text=True, check=False)
+    assert r.returncode == 0, r.stdout
+
+
+def test_one_byte_drift_is_named(tmp_path):
+    shutil.copytree(render.adapters_dir(), tmp_path / "adapters")
+    hooks = tmp_path / "adapters/claude-code/hooks/hooks.json"
+    hooks.write_bytes(hooks.read_bytes().replace(b'"uf"', b'"uF"', 1))
+    (tmp_path / "adapters/gigacode/stale.json").write_text("{}")
+    assert render.drift(tmp_path / "adapters", render.render_all()) == ["claude-code/hooks/hooks.json", "gigacode/stale.json"]
+    render.write(tmp_path / "adapters", render.render_all())
+    assert render.drift(tmp_path / "adapters", render.render_all()) == []
+
+
+def test_claude_code_hooks_are_exec_form_with_timeouts():
+    text = render.render_all()["claude-code"]["hooks/hooks.json"]
+    assert "python3" not in text and "@UF@" not in text
+    groups = [g for gs in json.loads(text)["hooks"].values() for g in gs]
+    assert all(h["timeout"] and h["command"] == "uf" for g in groups for h in g["hooks"])
+    pre = json.loads(text)["hooks"]["PreToolUse"][0]
+    assert pre["matcher"] == "Write|Edit|MultiEdit|NotebookEdit|Skill" and pre["hooks"][0]["onFailure"] == "block"
+
+
+def test_approve_command_is_user_invoked_only():
+    text = render.render_all()["claude-code"]["commands/approve.md"]
+    assert "disable-model-invocation: true" in text and "{{" not in text and "/ultra_flow:approve" in text

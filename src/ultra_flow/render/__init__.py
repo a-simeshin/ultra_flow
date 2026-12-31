@@ -1,0 +1,102 @@
+"""Render flow/ into per-runtime adapters: pure formatters, deterministic output."""
+
+import json
+import tomllib
+from pathlib import Path
+
+from ultra_flow import __version__, runtimes
+from ultra_flow.hooks import dialects
+
+FLOW = Path(__file__).resolve().parents[3] / "flow"
+
+
+def native_event(runtime: dict, kind: str) -> str:
+    return next(name for name, k in dialects.get(runtime["dialect"]).KINDS.items() if k == kind)
+
+
+def matcher(runtime: dict, tools: list[str]) -> str:
+    return "|".join(native for native, canonical in runtime["tool_map"].items() if canonical in tools)
+
+
+def fill(text: str, runtime: dict) -> str:
+    style = runtime["command_style"]
+    for name in ("approve",):
+        text = text.replace(f"{{{{CMD:{name}}}}}", style.replace("x", f"ultra_flow:{name}") if style == "/x" else style.replace("x", name))
+    return text
+
+
+def dump(data: dict) -> str:
+    return json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def claude_code(runtime: dict, flow: dict) -> dict[str, str]:
+    hooks: dict[str, list] = {}
+    for h in flow["hooks"]:
+        cmd = {"type": "command", "command": "uf", "args": ["hook", runtime["id"], native_event(runtime, h["kind"])], "timeout": h["timeout"]}
+        if h["fail_closed"]:
+            cmd["onFailure"] = "block"
+        hooks.setdefault(native_event(runtime, h["kind"]), []).append({"matcher": matcher(runtime, h.get("tools", [])), "hooks": [cmd]})
+    out = {
+        ".claude-plugin/plugin.json": dump({"name": "ultra_flow", "version": __version__, "description": "ultra_flow gates for Claude Code"}),
+        "hooks/hooks.json": dump({"hooks": hooks}),
+    }
+    out |= {f"commands/{name}": fill(text, runtime) for name, text in flow["commands"].items()}
+    return out
+
+
+def gigacode(runtime: dict, flow: dict) -> dict[str, str]:
+    hooks: dict[str, list] = {}
+    for h in flow["hooks"]:
+        event = native_event(runtime, h["kind"])
+        cmd = {"type": "command", "command": f"uf hook {runtime['id']} {event}", "timeout": h["timeout"] * 1000}
+        hooks.setdefault(event, []).append({"matcher": matcher(runtime, h.get("tools", [])), "hooks": [cmd]})
+    return {"settings.json": dump({"hooks": hooks})}
+
+
+FORMATTERS = {"claude-code": claude_code, "gigacode": gigacode}
+
+
+def load_flow(root: Path = FLOW) -> dict:
+    return {"hooks": tomllib.loads((root / "hooks.toml").read_text(encoding="utf-8"))["hook"],
+            "commands": {p.name: p.read_text(encoding="utf-8") for p in sorted((root / "commands").glob("*.md"))}}
+
+
+def render_all(root: Path = FLOW) -> dict[str, dict[str, str]]:
+    flow = load_flow(root)
+    return {rid: fmt(runtimes.load(rid), flow) for rid, fmt in FORMATTERS.items()}
+
+
+def adapters_dir() -> Path:
+    return Path(__file__).resolve().parents[1] / "adapters"
+
+
+def drift(out: Path, rendered: dict[str, dict[str, str]]) -> list[str]:
+    want = {f"{rid}/{rel}": text for rid, files in rendered.items() for rel, text in files.items()}
+    have = {p.relative_to(out).as_posix() for rid in rendered for p in (out / rid).rglob("*") if p.is_file()}
+    return sorted(rel for rel in want.keys() | have if rel not in want or rel not in have or (out / rel).read_bytes() != want[rel].encode())
+
+
+def write(out: Path, rendered: dict[str, dict[str, str]]) -> None:
+    for rel in drift(out, rendered):
+        rid, _, name = rel.partition("/")
+        path = out / rel
+        if name in rendered[rid]:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(rendered[rid][name].encode())
+        else:
+            path.unlink()
+
+
+def add(p) -> None:
+    p.add_argument("--check", action="store_true", help="exit 1 listing files that differ from flow/")
+
+
+def run(args) -> int:
+    rendered, out = render_all(), adapters_dir()
+    if args.check:
+        diff = drift(out, rendered)
+        for rel in diff:
+            print(f"uf: {(out / rel).relative_to(out.parents[2]).as_posix()} differs from flow/; run uf build-adapters")
+        return int(bool(diff))
+    write(out, rendered)
+    return 0

@@ -1,1 +1,5 @@
-{"name": "ultra_flow", "version": "0.0.0-proto", "description": "ultra_flow gates (E8 prototype)"}
+{
+ "description": "ultra_flow gates for Claude Code",
+ "name": "ultra_flow",
+ "version": "0.1.0"
+}

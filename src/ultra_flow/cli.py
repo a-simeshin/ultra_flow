@@ -6,7 +6,7 @@ import os
 import sys
 from collections.abc import Callable
 
-from ultra_flow import __version__, approval_cli, config_cli, packs, runtimes
+from ultra_flow import __version__, approval_cli, config_cli, packs, render, runtimes
 from ultra_flow.contract import cli as contract_cli
 from ultra_flow.gates import lint, size
 from ultra_flow.modules import cli as modules_cli
@@ -37,6 +37,7 @@ COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_
 COMMANDS["contract"] = ("convert an OpenSpec change, show or check its contract", contract_cli.add_contract, contract_cli.contract)
 COMMANDS["lint"] = ("check changes before approval", lint.add, lint.run)
 COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
+COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)
 COMMANDS["pack"] = ("add, list or remove installed packs", packs.add, packs.run)
 COMMANDS["modules"] = ("list modules with mode, events and source", modules_cli.add, modules_cli.run)
 def _module_args(p: argparse.ArgumentParser) -> None:
