@@ -1416,6 +1416,21 @@ Owner decision, 2026-12-31.
 - **Without code**: entirely ("document the new command X", "refresh the settings page screenshots", "translate the changes into English and Chinese").
 - **Gain**: documentation that keeps up with code, working examples, one style, synchronised translations, current screenshots.
 
+### Architect
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: ADRs, C4 diagrams, architecture review of changes, dependency rules between modules, the tech radar, non-functional requirements, system decomposition, integration contracts.
+- **Coverage**: the `architecture` profile plus architecture rules as code (fitness functions): ArchUnit for Java, import-linter for Python, dependency-cruiser for TypeScript, deptrac for PHP, run in `check.full` and owned by the architect through CODEOWNERS.
+- **Approves and receives**: the architecture delta (before and after topology, the diagram-design "Architecture delta" type) for changes of class L and above; a second review only where architecture is touched: uf calls the architect when a change crosses a module boundary, adds a service, adds an external integration or pulls a new dependency, and other changes pass by; a summary across changes, `uf report architecture` (changed boundaries, new dependencies, pending ADRs, rule violations).
+- **Gates that help**: a decision without an ADR is visible (a new technology or pattern, detected as a new manifest dependency, service or integration, makes uf ask for an ADR); a fitness function violation blocks (a forbidden import between layers); the tech radar is checked (an OKF page with adopt, trial, assess and hold rings: a dependency in `hold` blocks, one in `assess` needs an ADR); accepted ADRs are not edited, a changed decision is a new ADR (the existing profile rule).
+- **Switched off**: code T rules when a change is only ADRs and diagrams.
+- **Gain**: decisions recorded, module boundaries held automatically instead of by reviewer attention, the architect sees only changes that touch architecture, new dependencies checked against the radar.
+
+### System analyst and developer
+
+The core roles of uf, described throughout this backlog: the system analyst grooms a request into a change (proposal, spec deltas, design, visual delta, tasks) and approves it, the developer builds it task by task under the gates and principles of the `software` profile and its stacks. Listed here so the roles section is complete.
+
 ## Epics
 
 Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
@@ -1492,7 +1507,7 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 4. **Trust and security**: groomed on 2026-12-31 (repository trust, pinning and signing).
 5. **Failure and recovery**: groomed on 2026-12-31 (failing uf or hooks; stuck, interrupted, cancelled and reverted changes).
 6. **Team work**: groomed on 2026-12-31 (approval levels, relaxing rules, parallel changes).
-7. **Roles of the delivery process** (owner request, 2026-12-31): how each role uses uf and what it gains. The value is clear for system analysts and developers; it must be worked out for data engineers, ML engineers, data scientists, manual testers, test automation engineers, product owners, business analysts, designers, frontend markup developers, DevOps and SRE, technical writers, architects, and other roles. For each role: the typical tasks it brings to an agent; which profile and stack covers them (or which is missing: for example test design, product requirements, design tokens and mockups); the artifacts it approves or receives; which gates and principles protect its work and which would only get in its way; how it works with uf without writing code (the uf skill, the Next block, approval by phrase); and the measurable gain over working without uf. The result feeds the profiles, the user documentation and E0.
+7. **Roles of the delivery process**: groomed on 2026-12-31 (see "Roles of the delivery process"): data engineer, ML engineer, data scientist, manual tester, test automation engineer, product owner, business analyst, designer, markup developer, DevOps and SRE, technical writer, architect; new profiles `ml`, `qa`, `product`; every default customisable.
 8. **Performance**: hook latency (Python start-up on every tool call) and the token cost of a change.
 9. **Migration from the current ultra_flow** to the rebuild.
 10. **User documentation**: site, tutorial, `/ultra_flow:help`.
