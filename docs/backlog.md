@@ -319,6 +319,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Token cost | Measured locally per stage from a per-runtime usage source in the descriptor (transcript, headless JSON, OpenTelemetry, a gateway log, or a marked estimate); budgets per class; savings levers used where the runtime supports them; compared in E0 at an unchanged result |
 | User documentation | Docs as code in three languages with a Diátaxis structure (tutorials per runtime, how-to per role and environment, generated reference, explanation); offline help from the wheel; the tutorial is run in the E7 matrix and blocks the release when broken |
 | Success criteria | Release 2.0 ships only if all hold: spread between 5+ repeats at most half the best competitor's, pass rate not lower than the best competitor beyond noise, zero unguarded violations, tokens within the best competitor and 1.3x the bare runtime, no harm next to other frameworks, results on three runtimes and every profile |
+| Setup interview | Before proposing settings the agent interviews the user (role and tasks, repositories, tools, environment, team, preferences), then shows a readiness plan: ready, to install or configure with exact commands, optional; plain numbered instructions; tracked by `uf doctor --plan` |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -372,6 +373,27 @@ The human tells the agent “install ultra_flow” or provides a link to `INSTAL
 6. **Run a self-check.** `uf doctor` verifies the enabled principles and tests enforcement by attempting a write outside scope, which must be denied. The agent presents the setup results to the human in a single table.
 
 Every subsequent settings change follows the same sequence of proposal, approval by phrase, and application.
+
+### The setup interview and the readiness plan
+
+Owner decision, 2026-12-31: before proposing anything, the agent interviews the user in detail, and only then says what is missing and what to do, in plain and simple instructions.
+
+1. **The interview comes first**, one question at a time in plain language, skipping what the agent can see for itself and confirming it instead:
+   - **role and tasks**: who the user is (the roles from "Roles of the delivery process") and what they will do with uf: features, bug fixes, data marts, analyses, test design, documentation, infrastructure;
+   - **repositories**: which repositories and where they live (local paths, the forge: GitHub, GitLab, other), monorepo or several, the roots `uf locate` should search;
+   - **tools**: runtimes and agents in use (and which other frameworks: GSD, Superpowers, OpenSpec, Pocock), the tracker, CI, the TMS, design tools, knowledge systems (Obsidian, Confluence, Notion), the warehouse or cloud;
+   - **environment**: operating system, admin rights, package managers and allowed sources, proxy and corporate CA, network limits (the questions from "Without admin rights, from the user's own sources");
+   - **team**: working alone or in a team, who approves, whether there is a process owner and CODEOWNERS;
+   - **preferences**: language, update policy and source, the network features (Context7, update check, telemetry), Git Bash or PowerShell on Windows.
+
+   The answers are saved in `~/.config/ultra_flow/profile.toml` (user level) and, for team facts, proposed for the project config; the interview can be resumed and changed later through the uf skill ("I now also work on data marts").
+2. **Then the readiness plan.** From the answers and what `uf doctor` sees, the agent shows one plan with three parts:
+   - **ready**: what already works, briefly;
+   - **to install or configure**: each missing item with why uf needs it, for which of the user's tasks, and the exact command or click path for this platform (for example "Playwright browsers for UI checks of repo X: `npx playwright install`"); items needing admin rights or IT are marked as such;
+   - **optional**: what would improve results but is not required, with the gain in one line.
+3. **Plain and simple instructions.** Every step is one action, numbered, with a copyable command or the exact phrase to type, and how to check it worked; no jargon without a one-line explanation; the user's language.
+4. **The agent does what it may itself**: anything inside the user's home and allowed by their answers it offers to run, after a yes; it never runs what needs admin rights.
+5. **The plan is tracked.** `uf doctor --plan` re-checks the plan and marks completed steps; the Next block keeps showing the open ones until done or explicitly dismissed.
 
 ### Installation locations
 
