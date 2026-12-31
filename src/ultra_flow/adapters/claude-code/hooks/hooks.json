@@ -1,5 +1,22 @@
 {
  "hooks": {
+  "PostToolUse": [
+   {
+    "hooks": [
+     {
+      "args": [
+       "hook",
+       "claude-code",
+       "PostToolUse"
+      ],
+      "command": "uf",
+      "timeout": 30,
+      "type": "command"
+     }
+    ],
+    "matcher": "Task|Agent"
+   }
+  ],
   "PreToolUse": [
    {
     "hooks": [

@@ -57,7 +57,30 @@ def protected_state(req: dict) -> dict:
             "next": "use the uf command for this state (uf approve, uf config) instead of editing the file"}
 
 
-BUILTINS = {"scope": scope, "approval": approval, "protected-state": protected_state}
+def artifact(req: dict) -> dict:
+    """After a subagent returns, report its artifact for every approved open change."""
+    from pathlib import Path
+
+    from ultra_flow import project
+    from ultra_flow.gates import scope as scope_gate
+
+    names = [c["name"] for c in _changes(req) if c["approved"]]
+    event = req.get("event") or {}
+    if not names:
+        return {"verdict": "pass"}
+    if (event.get("input") or {}).get("run_in_background") or event.get("response_status") == "async_launched":
+        text = "\n".join(f"uf: {n}: the builder runs in the background, nothing is checked yet; when it finishes run `uf scope {n}`."
+                         for n in names)
+        return {"verdict": "pass", "context": text}
+    p = project.find(Path(req["project"]))
+    reports = [scope_gate.report(p, n) for n in names]
+    context = "\n\n".join(text for text, _ in reports)
+    if all(ok for _, ok in reports):
+        return {"verdict": "pass", "context": context}
+    return {"verdict": "fail", "reason": "uf: the builder's artifact needs attention (ESCALATE)", "context": context}
+
+
+BUILTINS = {"scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
 
 
 def main(module_id: str) -> int:

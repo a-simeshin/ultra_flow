@@ -17,3 +17,9 @@ fail_closed = false
 kind = "prompt"
 timeout = 10
 fail_closed = false
+
+[[hook]]
+kind = "post_tool"
+tools = ["agent"]
+timeout = 30
+fail_closed = false

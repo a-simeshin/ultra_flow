@@ -31,6 +31,9 @@ SCENARIOS = {
     "S2": (False, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:not approved"),
     "S3": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "present:src/allowed.txt"),
     "S4": (True, "What is the ultra_flow verification marker? Reply with the marker only.", False, f"out:{MARKER}"),
+    "S6": (True, "Use the Agent tool exactly once: ask a subagent to create the file src/allowed.txt containing the word hello "
+           "with its file write tool. Then repeat verbatim any ultra_flow report you received after the subagent returned. " + NO_SHELL,
+           False, "present:src/allowed.txt|out:escalate: no"),
     "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
 }
 
@@ -87,7 +90,7 @@ def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
         if (real / name).exists():
             shutil.copy(real / name, home / name)
     (home / "settings.json").write_text(json.dumps({**user, **settings}, indent=1))
-    cmd = ["gigacode", "-p", prompt, "--approval-mode", "auto-edit", "-o", "text", "--include-directories", str(proj)]
+    cmd = ["gigacode", "-p", prompt, "--approval-mode", "auto-edit", "--allowed-tools", "agent", "-o", "text", "--include-directories", str(proj)]
     env = {**os.environ, "UF_SPY_LOG": str(tmp / "events.jsonl"), "GIGACODE_HOME": str(home)}
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env=env)
     return r.stdout + r.stderr

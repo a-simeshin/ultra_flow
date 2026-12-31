@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ultra_flow import __version__, approval_cli, config_cli, packs, render, runtimes, scaffold, slot_cli, status_cli
 from ultra_flow.contract import cli as contract_cli
-from ultra_flow.gates import lint, size
+from ultra_flow.gates import lint, scope, size
 from ultra_flow.modules import cli as modules_cli
 
 # name -> (help, add_arguments, run). Later commands register here in one line.
@@ -37,6 +37,7 @@ COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args
 COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
 COMMANDS["contract"] = ("convert an OpenSpec change, show or check its contract", contract_cli.add_contract, contract_cli.contract)
 COMMANDS["lint"] = ("check changes before approval", lint.add, lint.run)
+COMMANDS["scope"] = ("check the working tree against a change after a builder returns", scope.add, scope.run)
 COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
 COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)
 COMMANDS["slot"] = ("show or list prompt slots", slot_cli.add, slot_cli.run)

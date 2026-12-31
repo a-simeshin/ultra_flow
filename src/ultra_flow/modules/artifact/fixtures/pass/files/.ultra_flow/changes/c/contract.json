@@ -1,0 +1,1 @@
+{"schema_version": 1, "name": "c", "tasks": [{"id": "1", "title": "t", "files": ["src/a.txt"], "tests": ["x"], "depends": []}]}
