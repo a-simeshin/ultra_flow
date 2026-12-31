@@ -23,7 +23,10 @@ JS = re.compile(
 DIRECTIVES = {"go": GO, "rust": re.compile(r"// SAFETY:"), "javascript": JS, "typescript": JS}
 
 
-def _nodes(source, suffix):
+COMMENT_TYPES = {"comment", "line_comment", "block_comment"}
+
+
+def nodes(source, suffix, stop_at=COMMENT_TYPES, *, leaves=False):
     from tree_sitter import Language, Parser
 
     lang = LANGUAGES[suffix]
@@ -36,7 +39,7 @@ def _nodes(source, suffix):
     stack = [tree.root_node]
     while stack:
         node = stack.pop()
-        if node.type in {"comment", "line_comment", "block_comment"}:
+        if node.type in stop_at or (leaves and not node.child_count):
             yield node
         else:
             stack.extend(reversed(node.children))
@@ -49,7 +52,7 @@ def comments(source: str, suffix: str, *, license_header="") -> list[Finding]:
     header_size = len(header) if lines[:len(header)] == header else 0
     directive = DIRECTIVES.get(LANGUAGES[suffix])
     findings = []
-    for node in _nodes(source.encode(), suffix):
+    for node in nodes(source.encode(), suffix):
         row, byte_col = node.start_point
         prefix = lines[row].encode()[:byte_col].decode()
         text = node.text.decode().removesuffix("\n")

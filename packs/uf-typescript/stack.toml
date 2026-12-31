@@ -1,0 +1,38 @@
+[tokens.mock_framework]
+rules = [
+    { id = "jest.mock", pattern = 'jest.mock', in = "code" },
+    { id = "vi.mock", pattern = 'vi.mock', in = "code" },
+]
+
+[tokens.call_assertion]
+rules = [
+    { id = "toHaveBeenCalled", pattern = 'toHaveBeenCalled*', in = "code" },
+]
+
+[tokens.sleep]
+rules = [
+    { id = "setTimeout", pattern = 'setTimeout', in = "code" },
+    { id = "waitForTimeout", pattern = 'waitForTimeout', in = "code" },
+]
+
+[tokens.private_access]
+rules = [
+    { id = "Reflect.get", pattern = 'Reflect.get', in = "code" },
+    { id = "Reflect.set", pattern = 'Reflect.set', in = "code" },
+]
+
+[tokens.clock_random]
+rules = [
+    { id = "Date.now", pattern = 'Date.now', in = "code" },
+    { id = "crypto.randomUUID", pattern = 'crypto.randomUUID', in = "code" },
+]
+
+[tokens.output_log]
+rules = [
+    { id = "console.log", pattern = 'console.log', in = "code" },
+]
+
+[tokens.port_literal]
+rules = [
+    { id = "localhost", pattern = 'localhost:\d+', in = "string" },
+]
