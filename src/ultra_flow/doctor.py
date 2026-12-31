@@ -1,6 +1,8 @@
-"""Measure installed hook latency and diagnose over-budget projects."""
+"""Check project readiness or measure installed hook latency."""
 
+import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -12,6 +14,9 @@ from time import perf_counter
 # The hook latency budget at p95. Windows starts processes slower: hosted windows-latest runners measured p95
 # 73-80 ms in one run and 99-122 ms in another for the same hook code, so Windows gets a measured 150 ms.
 BUDGET_MS = 150 if sys.platform == "win32" else 100
+# 200 samples: with 50, p95 was the third-worst run and two scheduler hiccups on a shared CI VM failed the gate
+# at p50 = 41 ms; with 200 it takes ten slow runs to move p95.
+SAMPLES = 200
 TOOLS = {"claude-code": ("Write", "Read"), "gigacode": ("write_file", "read_file")}
 
 
@@ -19,7 +24,7 @@ def measure(runtime: str, write: dict, read: dict, cache: Path, *, fixture=False
     env = dict(os.environ, XDG_CACHE_HOME=str(cache))
     events = [json.dumps(event).encode() for event in (write, read)]
     samples = []
-    for i in range(-5, 50):  # five warm-ups, then 25 write/read pairs
+    for i in range(-5, SAMPLES):  # five warm-ups, then alternating write and read events
         start = perf_counter()
         result = subprocess.run(["uf", "hook", runtime, "PreToolUse"], input=events[i % 2], stdout=subprocess.PIPE, env=env, check=True)
         elapsed = (perf_counter() - start) * 1000
@@ -30,7 +35,7 @@ def measure(runtime: str, write: dict, read: dict, cache: Path, *, fixture=False
         if i >= 0:
             samples.append(elapsed)
     samples.sort()
-    p95 = samples[47]  # nearest rank, ceil(0.95 * 50)
+    p95 = samples[math.ceil(0.95 * SAMPLES) - 1]  # nearest rank
     print(f"{runtime} PreToolUse: p50={median(samples):.2f} ms p95={p95:.2f} ms (budget {BUDGET_MS} ms)", flush=True)
     return p95
 
@@ -85,10 +90,18 @@ def diagnose(runtime: str, write: dict) -> None:
 
 
 def add(parser):
-    parser.add_argument("--perf", action="store_true", required=True, help="measure PreToolUse latency")
+    parser.add_argument("-C", dest="project", metavar="PATH", default=argparse.SUPPRESS)
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--perf", action="store_true", help="measure PreToolUse latency")
 
 
 def run(args) -> int:
+    if not args.perf:
+        from ultra_flow.principles.doctor import readiness
+
+        return readiness(Path(args.project), args.json)
+
     from ultra_flow.modules.builtins import PLAN
 
     root = Path(args.project).resolve()

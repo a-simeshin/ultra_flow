@@ -10,8 +10,9 @@ from pathlib import Path
 from ultra_flow import modules
 from ultra_flow.modules import testing
 
+RANK = {"off": 0, "warn": 1, "block": 2}
 TABLES = {"review", "approval", "check", "stuck", "locate", "language", "wait", "update", "forge", "b9"}
-SCALARS = {"profile", "uf_version"}
+SCALARS = {"profile", "uf_version", "okf_path"}
 PROFILE_META = {"indicators", "product", "checks"}  # describe the profile; E12 reads them
 
 
@@ -37,7 +38,7 @@ def _read(path: Path) -> dict:
 def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict:
     flat = {}
     for key, value in data.items():
-        if key in SCALARS:
+        if key in SCALARS or (key == "paths" and isinstance(value, list)):
             flat[key] = value
         elif key in TABLES and isinstance(value, dict):
             flat |= {f"{key}.{k}": v for k, v in value.items()}
@@ -107,9 +108,10 @@ def mode(cfg: dict, module_id: str) -> str:
     return cfg[f"modules.{module_id}.mode"][0]
 
 
-def weakened(state: Path | None, cfg: dict) -> str | None:
-    weak = [f"{m.id} {mode(cfg, m.id)}" for m in modules.discover(state).values() if m.core and mode(cfg, m.id) != "block"]
-    return f"Weakened guarantees: {', '.join(weak)}" if weak else None
+def weakened(state: Path | None, cfg: dict, t=str) -> str | None:
+    weak = [f"{m.id} {mode(cfg, m.id)}" for m in modules.discover(state).values()
+            if RANK[mode(cfg, m.id)] < RANK[m.default_mode]]
+    return t("Weakened guarantees: {weak}").format(weak=", ".join(weak)) if weak else None
 
 
 def config_hash(state: Path) -> str:

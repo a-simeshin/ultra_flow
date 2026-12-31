@@ -2,9 +2,8 @@
 
 from pathlib import Path
 
-from ultra_flow import config, modules, project
-from ultra_flow.gates import size
-from ultra_flow.principles import config as principles
+from ultra_flow import project
+from ultra_flow.gates import evaluate_principle, size
 
 
 def check(root: Path, contract: dict, settings: dict, phase: str) -> dict:
@@ -23,12 +22,4 @@ def check(root: Path, contract: dict, settings: dict, phase: str) -> dict:
 
 
 def evaluate(p: project.Project, name: str, contract: dict, phase: str) -> dict | None:
-    module = modules.discover(p.state)["b1"]
-    mode = config.mode(config.load(p.state), module.id)
-    settings = principles.read(p.state)
-    entry = settings.get("principles", {}).get("B1", {})
-    if not entry.get("enabled", True) or entry.get("mode") == "off":
-        return None
-    if mode == "block":
-        mode = entry.get("mode", mode)
-    return modules.evaluate(module, mode, lambda: check(p.root, contract, settings, phase), modules.report_path(p.state, name))
+    return evaluate_principle(p, name, "b1", lambda settings: check(p.root, contract, settings, phase))

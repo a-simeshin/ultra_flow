@@ -1,0 +1,125 @@
+"""Readiness checks for the project's selected principles."""
+
+import gettext
+import json
+from pathlib import Path
+
+from ultra_flow import approval_cli, config, state
+from ultra_flow.principles import config as selection
+from ultra_flow.principles.registry import PRINCIPLES
+from ultra_flow.project import STATE, V1_MESSAGE, Project, find, is_v1_installed
+from ultra_flow.run import run_project_command
+
+TIMEOUT = 600
+
+
+def commands(project, t):
+    paths = config._read(project.state / "config.toml").get("paths", [])
+    details = []
+    failed = not paths
+    for index, entry in enumerate(paths):
+        if not isinstance(entry, dict) or not entry.get("glob") or not entry.get("profile"):
+            details.append(t("paths[{index}] needs glob and profile").format(index=index))
+            failed = True
+            continue
+        checks = entry.get("check", {})
+        for kind in ("fast", "full"):
+            label = f"{entry['profile']} {entry['glob']} check.{kind}"
+            cmd = checks.get(kind) if isinstance(checks, dict) else None
+            if not (isinstance(cmd, str) and cmd.strip() or isinstance(cmd, list) and cmd and all(isinstance(a, str) for a in cmd)):
+                details.append(f"{label}: " + t("missing or invalid command"))
+                failed = True
+                continue
+            result = run_project_command(project, f"{index}-{kind}", cmd, TIMEOUT)
+            detail = f"{label}: {cmd if isinstance(cmd, str) else ' '.join(cmd)}"
+            if result.exit_code:
+                failed = True
+                detail += t(" (exit {code}, log {log})").format(code=result.exit_code, log=result.log_path)
+            details.append(detail)
+    return ("fail" if failed else "ok", ", ".join(details) or t("No [[paths]] with check.fast and check.full"),
+            t("Edit .ultra_flow/config.toml and rerun uf doctor") if failed else "")
+
+
+def tooling(project, t):
+    root = project.root
+    formatters, linters = [], []
+    if (root / "ruff.toml").is_file() or "ruff" in config._read(root / "pyproject.toml").get("tool", {}):
+        formatters.append("Ruff")
+        linters.append("Ruff")
+    if (root / "biome.json").is_file():
+        formatters.append("Biome")
+        linters.append("Biome")
+    if (root / ".editorconfig").is_file() and any(
+        "spotless" in p.read_text(encoding="utf-8").lower()
+        for p in (root / "pom.xml", *root.glob("build.gradle*")) if p.is_file()
+    ):
+        formatters.append("Spotless")
+    for tools, name, pattern in (
+        (formatters, "Prettier", ".prettierrc*"), (formatters, "rustfmt", "rustfmt.toml"),
+        (linters, "ESLint", ".eslintrc*"), (linters, "ESLint", "eslint.config.*"),
+        (linters, "golangci-lint", ".golangci.*"),
+    ):
+        if name not in tools and any(p.is_file() for p in root.glob(pattern)):
+            tools.append(name)
+    detail = t("formatter: {formatter}, linter: {linter}").format(
+        formatter=", ".join(formatters) or t("missing"), linter=", ".join(linters) or t("missing"))
+    if formatters and linters:
+        return "ok", detail, ""
+    return "fail", detail, t("Configure both tools and rerun uf doctor")
+
+
+def branch(project, t):
+    try:
+        current = approval_cli._git(project.root, "branch", "--show-current").strip()
+        default = approval_cli._default_base(project.root).removeprefix("origin/")
+    except (OSError, state.StateError):
+        return "warn", t("Cannot determine the default branch"), "git branch -a"
+    detail = t("default: {default}, HEAD: {head}, on default: {on_default}").format(
+        default=default, head=current or t("detached"), on_default=t("yes") if current == default else t("no"))
+    return "ok", detail, ""
+
+
+CHECKS = {"A1": commands, "A3": tooling, "A4": branch}
+
+
+def readiness(root: Path, as_json: bool) -> int:
+    project = find(root) or Project(root.resolve(), root.resolve() / STATE)
+    rows = []
+    weakened = None
+    t = str
+    try:
+        language = config.load(project.state).get("language.chat", ("en", None))[0]
+        if isinstance(language, str):
+            t = gettext.translation("ultra_flow", languages=[language], fallback=True).gettext
+        if is_v1_installed(project):
+            rows.append({"id": "v1", "status": "fail", "detail": t(V1_MESSAGE), "fix": ""})
+        weakened = config.weakened(project.state, config.load(project.state), t)
+        selected = selection.read(project.state).get("principles", {})
+        for principle in PRINCIPLES:
+            pid = principle.id
+            if pid not in CHECKS:
+                continue
+            if not isinstance(selected, dict) or not isinstance(selected.get(pid, {}), dict):
+                raise config.ConfigError(t("Expected a principles table for {id}").format(id=pid))
+            entry = selected.get(pid, {})
+            mode = entry.get("mode", principle.default_mode)
+            if not isinstance(mode, str) or mode not in selection.MODES or not isinstance(entry.get("enabled", True), bool):
+                raise config.ConfigError(t("Invalid mode or enabled flag for {id}").format(id=pid))
+            if not entry.get("enabled", True) or mode == "off":
+                status, detail, fix = "skip", t("disabled"), ""
+            else:
+                status, detail, fix = CHECKS[pid](project, t)
+                if status == "fail" and mode == "warn":
+                    status = "warn"
+            rows.append({"id": pid, "status": status, "detail": detail, "fix": fix})
+    except (OSError, ValueError) as exc:
+        rows.append({"id": "config", "status": "fail", "detail": str(exc), "fix": t("Check configuration and rerun uf doctor")})
+    if as_json:
+        print(json.dumps({"weakened": weakened, "checks": rows}))
+    else:
+        if weakened:
+            print(weakened)
+        print(t("id | status | detail | fix command"))
+        for row in rows:
+            print(" | ".join(row.values()))
+    return int(any(row["status"] == "fail" for row in rows))
