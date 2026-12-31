@@ -1281,6 +1281,21 @@ The following rules apply.
 - Live e2e will move to CI later because it requires runtime CLIs and keys.
 - A release tag triggers a wheel build, publication to PyPI via trusted publishing, and an update to the Claude Code marketplace.
 
+## Roles of the delivery process
+
+Owner request, 2026-12-31: how each role uses uf and what it gains. Groomed one role at a time; each entry covers the tasks the role brings, the profile and stacks, what it approves and receives, the gates that help and those switched off, and the measurable gain.
+
+### Data engineer
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: a new dbt model or mart, a schema or data contract change, an Airflow DAG, a PySpark job, data quality tests, a backfill.
+- **Coverage**: the `data` profile with the dbt and PySpark stacks, plus a new `uf-airflow` pack. sqlfluff needs the warehouse dialect, which setup detects or asks.
+- **Approves and receives**: the impact on consumers (downstream models and exposures from `dbt ls --select state:modified+`, collected at grooming); the contract diff (columns, types, keys); a before and after comparison on test data (row counts, mismatches by key) as evidence in the PR; a cost estimate where the warehouse offers one (a BigQuery dry run).
+- **Gates that help**: a dbt test for every modified model and a ratchet for untested models; a mart schema or contract change raises the class to L; **the agent never touches production data**, like `apply` in `infra`: commands with `--target prod` and production backfills are denied; the agent prepares the command and the human runs it.
+- **Switched off**: the `software` T rules; B1 does not count seeds or generated SQL; the linter runs on modified models only.
+- **Gain**: no consumer broken silently, every modified model tested, before and after evidence in the PR so the reviewer does not recheck by hand.
+
 ## Epics
 
 Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
