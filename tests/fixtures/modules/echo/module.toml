@@ -1,0 +1,4 @@
+id = "echo"
+description = "Echoes its request: a uv script module"
+events = ["pre_tool"]
+command = ["uv", "run", "--script", "{dir}/echo.py"]

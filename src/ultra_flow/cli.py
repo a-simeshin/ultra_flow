@@ -35,6 +35,18 @@ COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args
 COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
 COMMANDS["contract"] = ("show or check a change contract", contract_cli.add_contract, contract_cli.contract)
 COMMANDS["modules"] = ("list modules with mode, events and source", modules_cli.add, modules_cli.run)
+def _module_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("action", choices=["run"])
+    p.add_argument("id")
+
+
+def _module(args: argparse.Namespace) -> int:
+    from ultra_flow.modules import builtins
+
+    return builtins.main(args.id)
+
+
+COMMANDS["module"] = ("run a built-in module over the JSON protocol", _module_args, _module)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 
