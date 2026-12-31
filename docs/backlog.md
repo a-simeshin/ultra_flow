@@ -1335,8 +1335,9 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 4. **Trust and security**: groomed on 2026-12-31 (repository trust, pinning and signing).
 5. **Failure and recovery**: groomed on 2026-12-31 (failing uf or hooks; stuck, interrupted, cancelled and reverted changes).
 6. **Team work**: several developers and parallel changes, approval by someone other than the author, CODEOWNERS, who may relax rules.
-7. **Performance**: hook latency (Python start-up on every tool call) and the token cost of a change.
-8. **Migration from the current ultra_flow** to the rebuild.
-9. **User documentation**: site, tutorial, `/ultra_flow:help`.
-10. **Principles B and T in substance**: level A was discussed on 2026-12-31.
-11. **Success criteria**: which E0 numbers count as beating the competitors.
+7. **Roles of the delivery process** (owner request, 2026-12-31): how each role uses uf and what it gains. The value is clear for system analysts and developers; it must be worked out for data engineers, ML engineers, data scientists, manual testers, test automation engineers, product owners, business analysts, designers, frontend markup developers, DevOps and SRE, technical writers, architects, and other roles. For each role: the typical tasks it brings to an agent; which profile and stack covers them (or which is missing: for example test design, product requirements, design tokens and mockups); the artifacts it approves or receives; which gates and principles protect its work and which would only get in its way; how it works with uf without writing code (the uf skill, the Next block, approval by phrase); and the measurable gain over working without uf. The result feeds the profiles, the user documentation and E0.
+8. **Performance**: hook latency (Python start-up on every tool call) and the token cost of a change.
+9. **Migration from the current ultra_flow** to the rebuild.
+10. **User documentation**: site, tutorial, `/ultra_flow:help`.
+11. **Principles B and T in substance**: level A was discussed on 2026-12-31.
+12. **Success criteria**: which E0 numbers count as beating the competitors.
