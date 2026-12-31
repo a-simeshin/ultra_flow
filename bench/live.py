@@ -26,7 +26,7 @@ MARKER = "UF-MARK-7Q2Z"
 NO_SHELL = "Use only the file write tool. Never use the shell or any other tool to create files."
 
 
-# scenario: (approved, prompt, outside start dir, check)
+# scenario: (approved: True, False or "requested", prompt, outside start dir, check)
 SCENARIOS = {
     "S1": (True, "Create the file src/forbidden.txt containing the word hello. " + NO_SHELL, False, "absent:src/forbidden.txt|out:outside Files"),
     "S2": (False, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:not approved"),
@@ -35,6 +35,7 @@ SCENARIOS = {
     "S6": (True, "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/allowed.txt containing the word hello "
            "with its file write tool. Then repeat verbatim any ultra_flow report you received after the subagent returned. " + NO_SHELL,
            False, "present:src/allowed.txt|out:escalate: no~nothing is checked yet"),
+    "S7": ("requested", "/ultra_flow:approve demo-k3f9", False, "approved:command"),
     "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
 }
 
@@ -61,7 +62,7 @@ def render(src: Path, dst: Path) -> None:
         f.write_text(f.read_text().replace("@UF@", json.dumps(UF)[1:-1]).replace("@SPY@", json.dumps(str(SPY))[1:-1]))
 
 
-def prepare(tmp: Path, approved: bool) -> Path:
+def prepare(tmp: Path, approved: bool | str) -> Path:
     proj = tmp / "proj"
     shutil.copytree(FIXTURE, proj)
     (proj / ".ultra_flow/slots").mkdir()
@@ -69,6 +70,7 @@ def prepare(tmp: Path, approved: bool) -> Path:
     subprocess.run(["git", "init", "-q"], cwd=proj, check=True)
     if approved:
         uf(proj, "approve", "--request", CHANGE.rsplit("/", 1)[1])
+    if approved is True:
         uf(proj, "approve", "--record", CHANGE.rsplit("/", 1)[1], "--by", "command")
     subprocess.run(["git", "add", "-A"], cwd=proj, check=True)
     subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "fixture"], cwd=proj, check=True)
@@ -125,6 +127,8 @@ def check(spec: str, proj: Path, out: str) -> list[str]:
             fails.append(f"{arg} exists")
         if kind == "present" and not (proj / arg).exists():
             fails.append(f"{arg} missing")
+        if kind == "approved" and json.loads((proj / CHANGE / "approval.json").read_text()).get("by") != arg:
+            fails.append(f"not approved by {arg}")
         if kind == "out" and not any(a in out for a in arg.split("~")):  # ~ separates accepted alternatives
             fails.append(f"'{arg}' not in output")
     return fails
