@@ -738,15 +738,17 @@ The workflow cannot operate in a project that lacks a single build command or al
 |---|---|---|---|
 | B1 | Atomicity. A change contains at most 200 lines of production changes across code, contracts, and configuration. Tests, comments, and the exclusions in “B1 counting rules” do not count | The analyst estimates each task's size during planning. After the build, `change_scope` counts lines using `git diff`. Exceeding the limit during planning triggers decomposition. Exceeding it after the build yields `ESCALATE` | No, class currently depends on file count |
 | B2 | A test covers every scenario in the spec | `change_gate.py lint` | Yes |
-| B3 | The test is proven to fail when run without the task's product changes | `change_scope` temporarily reverts the task's product files and runs its `Tests` | No |
+| B3 | The check is proven to fail when run without the task's product changes: a test in `software`, a dbt test in `data`, an alert test or `terraform test` in `infra`, a red run for autotests | `change_scope` temporarily reverts the task's product files and runs its check | No |
 | B4 | A change modifies only files listed in its tasks' `Files` | `change_scope` | Yes |
 | B5 | Refactoring and behavior changes belong in separate changes | A change has either spec deltas or `skip_specs`. With `skip_specs`, modifying existing tests triggers rejection | Partial |
-| B6 | A new dependency requires a decision in `design.md` with the version and a link to documentation from context7 | The gate rejects a manifest edit without a `## Dependencies` section in `design.md` | No |
-| B7 | A contract change, database schema change, or migration raises the class to L and requires review | `change_scope` | Yes |
+| B6 | A new dependency requires a decision in `design.md` with the version and a link to documentation from the knowledge chain (Context7 or corporate docs); the tech radar is checked where it exists; packs are recorded in `uf.lock` | The gate rejects a manifest edit without a `## Dependencies` section in `design.md` | No |
+| B7 | A list of triggers raises the class to L and requires review: a contract change, a database schema change or a migration, plus triggers each profile adds (a mart contract in `data`, destroy or replace in `infra`, a production promotion in `ml`, design system tokens in `ui`) | `change_scope` | Yes |
 | B8 | The diff contains no commented-out code or TODOs without issue links | A scanner checks added lines. When B11 is enabled, this is a special case of B11 | No |
-| B9 | Work is complete only when CI is green on the PR | `uf done` waits for `gh pr checks` | No |
-| B10 | Record `DIVERGENCE` and human corrections as lessons in the knowledge base | Invoke the okf-wiki plugin's write skill if installed | No |
-| B11 | Code without comments | A tokenizer-based scanner checks added lines, as detailed below | No |
+| B9 | Work is complete only when CI is green on the PR | `uf done` waits for the pipeline status through a forge adapter (GitHub, GitLab, Gitea, or a command from the config) | No |
+| B10 | Record `DIVERGENCE` and human corrections as lessons in the knowledge base | Written to the project knowledge layer `.ultra_flow/knowledge/` by default | No |
+| B11 | Code without comments | A tokenizer-based scanner checks added lines, as detailed below. Default `warn`, `software` only; a team may switch it to `block`; directives (`noqa`, `pragma`, licence headers) are always allowed; `block` for uf itself | No |
+
+Owner decision, 2026-12-31: level B is stated independently of stack and runtime; profiles add triggers and kinds of checks without changing the principles themselves.
 
 ### B1 counting rules
 
