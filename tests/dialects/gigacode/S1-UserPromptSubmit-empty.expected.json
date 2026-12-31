@@ -8,5 +8,7 @@
  "cwd": "@TMP@/proj",
  "session_id": "5af7f8f1-afc1-4ae7-b1a2-ac5ebf6f57ca",
  "prompt_id": "5af7f8f1-afc1-4ae7-b1a2-ac5ebf6f57ca########0",
- "prompt": ""
+ "prompt": "",
+ "message": null,
+ "continued": false
 }

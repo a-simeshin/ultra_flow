@@ -1,0 +1,15 @@
+{
+ "session_id": "5f88dfd8-bef5-4c05-b442-6d7e4040ab5c",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "5549ad74-2ddf-4fd2-953e-430b1039bed6",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "UF-MARK-7Q2Z",
+ "background_tasks": [],
+ "session_crons": []
+}

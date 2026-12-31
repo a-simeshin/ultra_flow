@@ -15,7 +15,8 @@ def agent(payload: dict) -> str:
 
 
 def parse(name: str, payload: dict, runtime: str = RUNTIME, agent_of=agent) -> Event:
-    tool_map = runtimes.load(runtime)["tool_map"]
+    descriptor = runtimes.load(runtime)
+    tool_map, stop = descriptor["tool_map"], descriptor.get("stop", {})
     native = payload.get("tool_name")
     return Event(
         kind=KINDS[name],
@@ -28,6 +29,8 @@ def parse(name: str, payload: dict, runtime: str = RUNTIME, agent_of=agent) -> E
         session_id=payload.get("session_id"),
         prompt_id=payload.get("prompt_id"),
         prompt=payload.get("prompt"),
+        message=payload.get(stop["message"]) if "message" in stop else None,
+        continued=bool(payload.get(stop["continued"])) if "continued" in stop else False,
         raw=payload,
     )
 
@@ -36,6 +39,9 @@ def render(name: str, verdicts: list[Verdict]) -> dict | None:
     denies = [v.reason for v in verdicts if v.decision == "deny"]
     if denies and name == "PreToolUse":
         return {"hookSpecificOutput": {"hookEventName": name, "permissionDecision": "deny", "permissionDecisionReason": "\n".join(denies)}}
+    blocks = [v.reason for v in verdicts if v.decision == "block"]
+    if blocks and name == "Stop":
+        return {"decision": "block", "reason": "\n".join(blocks)}
     context = "\n".join(v.context for v in verdicts if v.decision == "context" and v.context)
     if context and name in ("SessionStart", "UserPromptSubmit", "PostToolUse"):
         return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": context}}

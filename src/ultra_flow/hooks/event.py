@@ -18,11 +18,13 @@ class Event:
     session_id: str | None = None
     prompt_id: str | None = None
     prompt: str | None = None
+    message: str | None = None  # stop: the last assistant message
+    continued: bool = False  # stop: the runtime already continues because of a stop hook
     raw: dict = field(default_factory=dict)
 
 
 @dataclass
 class Verdict:
-    decision: str  # "deny" or "context"; uf never allows, it stays silent
+    decision: str  # "deny", "block" (stop: keep going) or "context"; uf never allows, it stays silent
     reason: str = ""
     context: str = ""

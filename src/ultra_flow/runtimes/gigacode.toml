@@ -24,6 +24,11 @@ result; approval ignores empty prompts.
 Disable the shell for tests: settings tools.exclude = ["run_shell_command"].
 """
 
+[stop]
+# Stop event fields, verified from recorded events (tests/dialects/gigacode/S4-Stop-end.json).
+message = "last_assistant_message"
+continued = "stop_hook_active"
+
 [tool_map]
 write_file = "write"
 edit = "edit"

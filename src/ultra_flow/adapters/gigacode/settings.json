@@ -36,6 +36,18 @@
     "matcher": ""
    }
   ],
+  "Stop": [
+   {
+    "hooks": [
+     {
+      "command": "uf hook gigacode Stop",
+      "timeout": 10000,
+      "type": "command"
+     }
+    ],
+    "matcher": ""
+   }
+  ],
   "UserPromptSubmit": [
    {
     "hooks": [
