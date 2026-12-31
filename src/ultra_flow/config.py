@@ -38,7 +38,7 @@ def _read(path: Path) -> dict:
 def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict:
     flat = {}
     for key, value in data.items():
-        if key in SCALARS or (key == "language" and isinstance(value, str)) or (key == "paths" and isinstance(value, list)):
+        if key in SCALARS or (key == "paths" and isinstance(value, list)):
             flat[key] = value
         elif key in TABLES and isinstance(value, dict):
             flat |= {f"{key}.{k}": v for k, v in value.items()}

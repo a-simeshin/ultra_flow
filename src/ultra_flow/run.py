@@ -2,7 +2,6 @@
 
 import os
 import re
-import shlex
 import subprocess
 import time
 from pathlib import Path
@@ -17,14 +16,6 @@ class CommandResult(NamedTuple):
     log_path: Path
 
 
-def _shell(cmd: str) -> bool:
-    if os.name == "nt":
-        return bool(re.search(r"[&|<>\n]|%[^%]+%", re.sub(r'"[^"]*"', "", cmd)))
-    # Ignore literal operators inside quotes, but keep expansions in double quotes.
-    unquoted = re.sub(r'''\\.|'[^']*'|"[^"$`]*"''', "", cmd)
-    return bool(re.search(r"[|&;<>()$`*?\n]|(?:^|\s)~|^\s*\w+=", unquoted))
-
-
 def run_project_command(project: Project, name: str, cmd: list[str] | str, timeout: float) -> CommandResult:
     directory = project.state / "runs/commands"
     directory.mkdir(parents=True, exist_ok=True)
@@ -33,9 +24,7 @@ def run_project_command(project: Project, name: str, cmd: list[str] | str, timeo
     start = time.monotonic()
     with log.open("wb") as stream:
         try:
-            shell = isinstance(cmd, str) and _shell(cmd)
-            if isinstance(cmd, str) and not shell and os.name != "nt":
-                cmd = shlex.split(cmd)
+            shell = isinstance(cmd, str)  # ponytail: a string is a shell line; a list runs without a shell
             if not cmd:
                 raise ValueError("empty command")
             result = subprocess.run(cmd, check=False, shell=shell, cwd=project.root, env=dict(os.environ, PYTHONUTF8="1"),

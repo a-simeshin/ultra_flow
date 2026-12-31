@@ -79,7 +79,7 @@ def test_v1_once(tmp_path):
 def test_weakened_json_and_language_fallback(tmp_path):
     root = fixture(tmp_path, "red")
     config.user_file().parent.mkdir(parents=True)
-    config.user_file().write_text('language = "zz"\n[modules.approval]\nmode = "warn"\n')
+    config.user_file().write_text('[language]\nchat = "zz"\n[modules.approval]\nmode = "warn"\n')
     (root / ".ultra_flow/principles.toml").write_text('[principles.A1]\nmode = "warn"\n')
     assert doctor(root).splitlines()[0] == "Weakened guarantees: approval warn"
     data = json.loads(doctor(root, "--json"))

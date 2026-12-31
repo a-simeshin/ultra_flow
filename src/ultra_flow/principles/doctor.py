@@ -88,7 +88,7 @@ def readiness(root: Path, as_json: bool) -> int:
     weakened = None
     t = str
     try:
-        language = config._read(config.user_file()).get("language", "en")
+        language = config.load(project.state).get("language.chat", ("en", None))[0]
         if isinstance(language, str):
             t = gettext.translation("ultra_flow", languages=[language], fallback=True).gettext
         if is_v1_installed(project):
