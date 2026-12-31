@@ -31,7 +31,7 @@ CI (`.github/workflows/ci.yml`) runs both. A change is done when CI is green.
 - The README exists in three versions: `README.md` (English), `README.ru.md`
   (Russian), `README.zh-CN.md` (Simplified Chinese). A change to one is
   mirrored in the other two in the same PR, and each links to the other two.
-- Principle labels in documentation are A1-A5, B1-B11, T1-T14.
+- Principle labels in documentation are A1-A6, B1-B11, T1-T14.
 - Never use the em dash character; use a colon, commas, parentheses or a new
   sentence instead.
 - A gate test must fail when the gate is disabled; prove it once.

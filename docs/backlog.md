@@ -256,7 +256,7 @@ Owner decision dated 2026-12-31.
 | Commit messages, PR descriptions, branch names | English |
 | README | Three versions, `README.md` (English), `README.ru.md` (Russian), and `README.zh-CN.md` (Simplified Chinese). Each links to the other two |
 
-English documents use the principle labels A1-A5, B1-B11, T1-T14.
+English documents use the principle labels A1-A6, B1-B11, T1-T14.
 
 **Users choose their language during installation.** The agent's first setup question asks which language the user prefers to work in. The default is English. The choice is stored in the user's `~/.config/ultra_flow/config.toml` (`language = "en"`) and determines the following.
 
@@ -299,6 +299,8 @@ The ultra_flow prompts are written in English and receive the language through t
 | Setup | The agent installs `uf`, connects the runtime, inspects the project, and proposes settings. They take effect only after a human approves them with a phrase in chat |
 | Execution per runtime | `uf plan-exec` produces an engine-neutral plan, rendered as a native engine script (tier 1), managed subagents driven by `uf next-task` (tier 2), or the external orchestrator `uf run` over headless mode (tier 3). `uf` checks every task artifact in every tier. Parallel builders only with isolation |
 | Class and decomposition rules | Recommendations live in a preinstalled OKF bundle, teams override them with their own OKF pages and hard floors in `.ultra_flow/classes.toml`. B1 (200 production lines per change) stays a separate gate that class rules cannot raise. S runs without subagents, M may use them, L and above decompose into M |
+| Knowledge priority | Project, then user global, then Context7, then internal and corporate systems (Obsidian, Confluence, Notion, wikis), then the uf bundle. Applied per topic with provenance in every injection; API facts come from Context7 at the project's versions; corporate pages marked `enforce: true` cannot be overridden by user pages |
+| Stacks | The top 25 stacks plus dbt and PySpark as data add-ons, built as language packs with framework packs on top, in three waves. Packs hold conventions, APIs come from Context7. Anything uncovered is a project stack with the same `stack.toml` contract, `extends` and `uf pack export` |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -329,6 +331,7 @@ The **discipline profile** defines what counts as the product, how to verify it,
 | `analytics` | `*.ipynb`, report directories, queries | Notebooks (code cells), queries, written conclusions | Run the notebook from top to bottom on a fresh kernel | Trace every number in the conclusions to a cell or query. Notebook outputs must be deterministic or cleared |
 | `architecture` | `docs/adr/`, C4 or Structurizr, `mkdocs.yml` | ADRs, diagrams, decision documents | Check that the ADR template is complete, links resolve, and diagrams render | Decisions include alternatives and consequences. Changes to accepted ADRs require new ADRs |
 | `ui` | `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, stylesheets, iOS and Android UI directories | UI code, design tokens, `PRODUCT.md`, `DESIGN.md` | `impeccable detect --json` on changed UI files, e2e with real input on critical paths, screenshots of every touched state | `## Surface` in the proposal lists the touched states; a programmatic click does not prove clickability; a redesign is class L |
+| `infra` | `*.tf`, `.terraform.lock.hcl`, shell scripts, `Dockerfile`, Kubernetes manifests | infrastructure code, scripts | `terraform fmt`, `validate`, tflint, trivy or checkov, `terraform test`, shellcheck, bats | The agent never runs `apply` or any command that changes a real environment; plan-only tests are flagged |
 | `docs` | Markdown only | Documents | Markdown linter, link checker | None |
 
 This clarifies two aspects of the principles.
@@ -414,15 +417,16 @@ The workflow cannot operate in a project that lacks a single build command or al
 
 ### Level A: Project readiness
 
-`uf doctor` checks this level. The workflow cannot start until the project meets all enabled principles at this level.
+`uf doctor` checks this level. While an enabled principle at this level fails, only one kind of change may run: a readiness change that fixes exactly those principles. Setup proposes it, its gates are relaxed, and the relaxation shows in the `Weakened guarantees` line. This breaks the loop where fixing readiness would itself need a ready project.
 
 | # | Principle | Check |
 |---|---|---|
-| A1 | The build and tests each run with a single command, and the ultra_flow configuration declares both commands | `uf doctor` runs both commands |
-| A2 | The baseline is green before work starts. The build and tests pass on a clean working tree | `uf check` checks the baseline before the first builder so the task does not take the blame for preexisting failures |
-| A3 | The project has a configured formatter and linter | `uf doctor` looks for their configuration so tooling determines style independently of model preferences |
-| A4 | Work takes place on a separate branch, with one branch and one PR per change | The gate blocks builds on the default branch |
-| A5 | The test command produces a JUnit XML report | `uf doctor` runs the command and looks for the report, which T4 and T5 rely on |
+| A1 | The checks of each profile and path run by declared commands: `check.fast` after each task (affected tests where the stack supports it) and `check.full` before the PR and in CI | `uf doctor` runs both; stack packs propose them |
+| A2 | Baseline failures are known before work starts | the baseline snapshot reruns failures once; stable failures go to the known-failure list in `ratchet.json`, flaky ones to quarantine. A task answers only for new failures. The snapshot is cached by commit SHA |
+| A3 | The project has a configured formatter and linter | `uf doctor` finds them; when a formatter exists, uf runs it on changed files after each builder, so tooling decides style, not the model |
+| A4 | Work takes place on a separate branch, with one branch and one PR per change; each child change of a decomposition has its own PR, and the parent closes when all are merged | The gate blocks builder commits on the default branch |
+| A5 | Checks produce machine-readable results: JUnit XML for software, `run_results.json` for dbt, a pack converter elsewhere | `uf doctor` runs the command and reads the result into the common schema that T4 and T5 use |
+| A6 | A fresh checkout becomes runnable with one bootstrap command | `uf doctor` clones into a temporary directory, runs the bootstrap and then `check.fast`; worktrees, CI and `uf run` rely on it |
 
 ### Level B: Every change
 
@@ -492,8 +496,8 @@ Principles fall into three groups.
 | Group | Principles | During installation |
 |---|---|---|
 | Core, default `block` | Human approval, B2, B3, B4, A1 | Presented as prerequisites for the ultra_flow guarantees. Relaxing them produces the `Weakened guarantees` line |
-| Recommended, default yes | A2, A5, T1-T8, T10, B1 (including the line limit), B6, B7, B9, B10 (only with okf-wiki installed) | Yes-or-no question |
-| Strict, default no | A3, A4, B5, B8, B11, T11-T13 | Yes-or-no question |
+| Recommended, default yes | A2, A4, A5, A6, T1-T8, T10, B1 (including the line limit), B6, B7, B9, B10 (only with okf-wiki installed) | Yes-or-no question |
+| Strict, default no | A3, B5, B8, B11, T11-T13 | Yes-or-no question |
 
 B11 defaults to off because it runs counter to conventions in most ecosystems and enabling it by default would put users off on their first `uf init`.
 
@@ -630,6 +634,87 @@ For human PRs, the T14 checklist goes into the PR description template that setu
 - **Conflict between rules 2.2 and 2.23 in the book.** We resolve “one assertion per test” versus “assertions at every scenario step” the same way the skill does. “One” means one assertion, and multistep scenarios belong in the slow tier. This makes T13 a strict rule, disabled by default.
 - **Material omitted from the book.** Intentionally flaky tests (3.2), retries for unstable behavior (3.19), Hamcrest (2.31), PowerMock specifics, and all of chapter 6 except 6.28. Chapter 6 covers tool selection (fuzzing, mutation testing, load testing) rather than properties of a diff. It belongs in stack plugins.
 
+## Stacks
+
+A stack is a technology inside a discipline profile: `uf-java` belongs to `software`, `uf-dbt` to `data`, `uf-terraform` to `infra`. A repository path has one profile and one or more stacks. Facts below were collected from registries and official docs on 2026-12-31; each pack re-checks them live when it is built (E5).
+
+### Layers, not combinations
+
+A **language pack** (`uf-java`, `uf-python`, `uf-typescript`, `uf-go`, `uf-rust`, ...) carries detection, commands, the grammar and comment markers, B1 paths and validators. A **framework pack** (`uf-spring-boot`, `uf-fastapi`, `uf-react`, `uf-nestjs`, `uf-tokio`, ...) sits on top and adds knowledge pages, detection refinements and test anti-pattern token lists. "Java + Gradle + Spring Boot" is the Java pack with Gradle detected plus the Spring Boot pack, not a pack of its own.
+
+### The `stack.toml` contract
+
+| Field | Used by |
+|---|---|
+| detection: marker files and dependency names | setup |
+| commands: bootstrap, `check.fast` (affected tests where the tool supports it), `check.full`, format, lint, type check, audit, the JUnit flag or converter | A1, A3, A5, A6; setup proposes them, the human approves |
+| test, generated and lockfile paths | B1 exclusions |
+| grammar package and comment markers | B11 |
+| test anti-pattern tokens (`Thread.sleep`, `time.Sleep`, `unwrap` in tests, `waitForTimeout`, mocking the database) | T rules |
+| validators as modules | the checks at the end of each task |
+| OKF pages: conventions, the ecosystem kit, testing rules, tagged with the stack and its version (`java25`, `spring-boot4`) | the injector |
+| supported version range | `uf doctor` |
+
+Packs hold conventions only. Library APIs come from Context7 at the project's versions (see "Knowledge sources and priority"), so packs do not go stale with every library release.
+
+### Validators move to the end of the task
+
+Today eleven validators (ruff, ty, bandit, eslint, tsc, prettier, spotless, pmd, maven compile, jacoco, ossindex) run on every edit, which is slow and noisy. In the rebuild only the formatter runs on edit; lint, compile, type check and audit run inside `check.fast` after each task.
+
+### Uncovered stacks are covered by the project
+
+- **uf works without any pack.** For an unknown stack, setup derives commands from CI configuration, `Makefile` and the README, runs each once and proposes them for approval. B11 then counts lines without comment stripping and says so; there is no stack knowledge.
+- **A project stack has the same contract as a pack**: `.ultra_flow/stacks/<name>/stack.toml`. The agent writes it during setup and the human approves it with the rest of the settings; `uf new stack --project <name>` scaffolds one with failing and passing fixtures.
+- **Inheritance.** `extends = "uf-java"` takes everything from a pack and overrides only what differs (a custom build command, an internal framework).
+- **Project knowledge** for internal frameworks lives as OKF pages in `.ultra_flow/knowledge/` tagged with the stack.
+- **Promotion.** `uf doctor` checks a project stack like a pack (commands run, fixtures fail and pass as expected), and `uf pack export <name>` turns it into a pack without rewriting.
+- **Monorepos** map stacks and commands per path; changed files select the path, the path selects the commands.
+
+### The top 25
+
+Ranked by Stack Overflow 2025 and 2026, GitHub Octoverse 2025, TIOBE December 2026 and JetBrains 2025. Mobile figures are from 2024 and enterprise Java and C# are probably undercounted by these surveys. Elixir + Phoenix (2.5%) and Unity were dropped. dbt and PySpark are not in surveys and ship as add-ons of the `data` profile.
+
+| # | Stack | Profile | Packs | JUnit XML | Format and lint | Grammar on PyPI |
+|---|---|---|---|---|---|---|
+| 1 | TypeScript + React (Vite) | software, ui | typescript + react | `vitest --reporter=junit` | prettier or Biome, ESLint with typescript-eslint, `tsc` | `tree-sitter-typescript` (tsx) |
+| 2 | Python data and ML (pandas, Jupyter, PyTorch) | data, analytics | python + pydata | `pytest --junitxml` | ruff, nbstripout, mypy or pyright | `tree-sitter-python` |
+| 3 | Node + Express or NestJS | software | typescript + express, nestjs | `jest-junit` or vitest | ESLint or oxlint, prettier | `tree-sitter-typescript` |
+| 4 | TypeScript + Next.js | software, ui | typescript + react + nextjs | vitest, `jest-junit`, Playwright | ESLint CLI with `eslint-config-next` (`next lint` was removed in 16) | `tree-sitter-typescript` |
+| 5 | Java + Spring Boot | software | java + spring-boot | Surefire and Gradle native | Spotless, SpotBugs, PMD, Error Prone | `tree-sitter-java` |
+| 6 | C# + ASP.NET Core | software | csharp + aspnetcore | `JunitXml.TestLogger`, or MTP `--report-junit` | `dotnet format`, Roslyn analyzers | `tree-sitter-c-sharp` |
+| 7 | Python + FastAPI | software | python + fastapi | `pytest --junitxml` | ruff, mypy or pyright | `tree-sitter-python` |
+| 8 | Bash and shell (PowerShell) | infra | shell | `bats --report-formatter junit`, Pester `JUnitXml` | shfmt, shellcheck, PSScriptAnalyzer | `tree-sitter-bash` |
+| 9 | Terraform and OpenTofu | infra | terraform | `terraform test -junit-xml` (to verify) | `terraform fmt`, tflint, trivy, checkov | `tree-sitter-hcl` |
+| 10 | Python + Flask | software | python + flask | `pytest --junitxml` | ruff, mypy | `tree-sitter-python` |
+| 11 | Python + Django | software | python + django | `pytest --junitxml` (pytest-django) | ruff, mypy with django-stubs | `tree-sitter-python` |
+| 12 | TypeScript + Angular | software, ui | typescript + angular | Vitest junit reporter through `runnerConfig` | angular-eslint, prettier | `tree-sitter-typescript`, `tree-sitter-html` |
+| 13 | TypeScript + Vue or Nuxt | software, ui | typescript + vue | `vitest --reporter=junit` | ESLint with eslint-plugin-vue, `vue-tsc` | none for `.vue`; script blocks through typescript and html |
+| 14 | Go | software | go | `gotestsum --junitfile` | gofmt, `go vet`, golangci-lint, govulncheck | `tree-sitter-go` |
+| 15 | Rust + tokio and axum | software | rust + tokio | `cargo nextest` junit profile | `cargo fmt`, clippy, `cargo audit`, `cargo deny` | `tree-sitter-rust` |
+| 16 | PHP + Laravel | software | php + laravel | `--log-junit` | pint, larastan, `composer audit` | `tree-sitter-php` |
+| 17 | C++ + CMake | software | cpp | `ctest --output-junit` | clang-format, clang-tidy, cppcheck, sanitizers | `tree-sitter-cpp` |
+| 18 | C (Make, CMake, Meson) | software | c | `ctest --output-junit`, Meson testlog | clang-format, clang-tidy, cppcheck, sanitizers | `tree-sitter-c` |
+| 19 | Kotlin (Android and Compose, Spring, Ktor) | software, ui | kotlin + android, ktor | Gradle native | ktlint or Spotless, detekt, Android lint | `tree-sitter-kotlin` |
+| 20 | Dart + Flutter | software, ui | dart + flutter | JSON reporter plus a converter (no native junit) | `dart format`, `flutter analyze` | `tree-sitter-dart` (young) |
+| 21 | React Native (Expo) | software, ui | typescript + react-native | `jest-junit` | `expo lint`, prettier, `expo-doctor` | `tree-sitter-typescript` |
+| 22 | Swift + SwiftUI | software, ui | swift + swiftui | `swift test --xunit-output`; `.xcresult` converter for Xcode | swift-format, SwiftLint | `tree-sitter-swift` |
+| 23 | Ruby + Rails | software | ruby + rails | `rspec_junit_formatter`, `minitest-ci` | rubocop, brakeman, bundler-audit | `tree-sitter-ruby` (last release 2024) |
+| 24 | Svelte and SvelteKit | software, ui | typescript + svelte | `vitest --reporter=junit` | ESLint with eslint-plugin-svelte, `svelte-check` | `tree-sitter-svelte` |
+| 25 | PHP + Symfony | software | php + symfony | `--log-junit` | php-cs-fixer, phpstan, psalm | `tree-sitter-php` |
+| add-on | dbt + SQL | data | dbt | `run_results.json` converter (no native junit) | sqlfluff (`dbt2` templater for Fusion) | `tree-sitter-sql` |
+| add-on | PySpark | data | python + pyspark | `pytest --junitxml` | ruff, mypy | `tree-sitter-python` |
+
+Each framework pack's OKF pages carry the ecosystem kit an agent must know, for example Spring Boot: Spring Data JPA, Security, Web MVC or WebFlux, Flyway or Liquibase, Testcontainers with `@ServiceConnection`, Lombok, MapStruct; Rust + tokio: tokio, axum, tower, serde, sqlx, tracing, anyhow and thiserror, reqwest, clap; React: React Router, TanStack Query, Zustand, Tailwind, shadcn/ui, react-hook-form with zod.
+
+Gaps the packs must close: Vue single-file components have no grammar on PyPI; dbt and Flutter have no native JUnit output and need converters; Xcode projects need an `.xcresult` converter; TypeScript 7 ships a native compiler while typescript-eslint still needs the TypeScript 6 API.
+
+### Release waves
+
+1. **Wave 1, the most used and already backed by references:** typescript, react, nextjs, express, nestjs, python, fastapi, django, flask, java, spring-boot.
+2. **Wave 2:** csharp and aspnetcore, go, rust and tokio, shell, terraform, angular, vue.
+3. **Wave 3:** php with laravel and symfony, c, cpp, kotlin with android and ktor, dart and flutter, react-native, swift and swiftui, ruby and rails, svelte.
+4. **Data add-ons with E12:** pydata, dbt, pyspark.
+
 ## Execution on the native engine
 
 ultra_flow defines the contract, including the change, tasks with `Files` and `Tests`, gates, and approval. The engine adapter decides how to execute tasks using the engine's own capabilities. This follows the rule “look for native features first when building on another system.”
@@ -720,9 +805,38 @@ Stack standards currently live in `.claude/refs/` in a custom format with sectio
 - **The unit of knowledge is an OKF page** with tags in its front matter. OKF tags apply to files, so a note that needs independent selection lives in a separate file. The wiki currently groups project notes as sections of one file, `knowledge/<project>-notes.md`. Tag-based selection requires splitting them into files. This is a bulk edit to the owner's active memory and requires a separate task with a migration script and checks before and after migration. First verify whether the OKF specification supports section-level tags. If it does, there is no need to split the files.
 - **The tag dictionary** lives in the OKF knowledge base itself. `okf_reindex.py` reports unknown tags as problems, and publication fails. Without a dictionary, tagging one note `testing` and another `tests` would route the knowledge to different tasks.
 - **The write skill assigns tags.** wiki-write selects tags from the dictionary and explicitly adds any new tag to it.
-- **The injector** (`uf context`, formerly `context_router.py`) reads layers from the bottom up, starting with stack plugins (OKF pages inside the plugin), then the local OKF knowledge base (configured path, defaulting to the base with the installed skills), and finally the repository layer (`.ultra_flow/knowledge/`, also OKF). As today, a page is selected when the task tags include all of its tags. Selection is deterministic and requires no model.
+- **The injector** (`uf context`, formerly `context_router.py`) merges the five sources described in "Knowledge sources and priority" below. As today, a page is selected when the task tags include all of its tags. Selection is deterministic and requires no model.
 - **The analyst uses the OKF knowledge base skills.** During research, the analyst searches the knowledge base with the read skill (project page, notes, topic search) and uses the write skill to record tagged lessons after `DIVERGENCE` and human corrections. The injector selects knowledge for the builder, while the skills let the analyst search freely.
 - Convert the `.claude/refs/` references to OKF pages in stack plugins and remove `section_loader.py` and the section markup.
+
+### Knowledge sources and priority
+
+Five sources, highest priority first (owner decision, 2026-12-31):
+
+| # | Source | Where it lives | Typical content | Access |
+|---|---|---|---|---|
+| 1 | Project | `.ultra_flow/knowledge/` in the repository (OKF), plus repository docs that setup registers (`docs/adr/`, `GLOSSARY.md`, `PRODUCT.md`, `DESIGN.md`) | project conventions, internal frameworks, decisions, lessons from this repository | read and write |
+| 2 | User global | the user's OKF base, path in `~/.config/ultra_flow/config.toml` | personal conventions and lessons that apply across projects | read; writes need human approval |
+| 3 | Context7 | MCP server or CLI | current library and tool documentation at the versions the project uses | read |
+| 4 | Internal and other knowledge systems | Obsidian vaults, Confluence, Notion, GitLab or GitHub wikis, any corporate system reachable through MCP or a CLI | team and company standards, architecture guides, runbooks | read |
+| 5 | uf bundle | OKF pages in the core and in stack and profile packs | built-in recommendations: class and decomposition rules, stack conventions, testing rules | read |
+
+**Each source is a provider module** with the same operations: search by tags or text, fetch a page, report its version or timestamp. OKF directories (project, user, bundle) and Obsidian vaults are read as files; Obsidian front matter `tags` and inline `#tags` map to OKF tags. Context7 and corporate systems are reached through their MCP server or CLI. Setup detects what is installed, asks the human which spaces or vaults to use, and records them in the project or user config. Like any module, a provider can be switched off, and a team can add its own through the module protocol.
+
+**How priority is applied.**
+
+- **Per topic, not per page.** Pages carry a topic key (OKF `topic:` front matter, falling back to the tag set). When several sources answer the same topic, the highest one wins and the lower ones are dropped. The change report lists every override ("project overrides bundle on `testing/mocks`"), so a human sees where a rule came from.
+- **Two kinds of knowledge.** Conventions ("how we do it here") follow the order above. API facts ("what this call does in version X") come from Context7 at the project's versions, read from the lockfile, and beat the bundle and the model's memory. A project or user page may still restrict them ("we pin X 2.3, do not use Y"), because a restriction is a convention.
+- **Mandatory rules.** A page in an internal or corporate source may be marked `enforce: true` (security standards, compliance). User global pages cannot override it; a project page can only through a human-approved exception recorded in the change.
+- **Provenance in every injection.** Each item `uf context` gives a builder carries its source and version, so reviewers and gates can trace any rule back.
+- **Budget.** The builder's context budget is filled by priority first and relevance second. What does not fit is listed in the report, never dropped silently.
+
+**Failure and freshness.** An unreachable provider (no network, expired corporate token, Context7 quota) fails open with a visible line in the change report and the Next block; it never blocks the change. Pages older than the provider's freshness limit are marked stale in the report. Bundle pages are versioned with uf and its packs.
+
+**Where lessons are written.** Lessons from `DIVERGENCE` and human corrections go to the project layer by default. A lesson that applies across projects is proposed for the user global base and written only after the human approves it. uf never writes to Context7, corporate systems or the bundle; for those it drafts a proposal the human can submit.
+
+**Privacy.** Queries to Context7 and other external services contain library names and questions only, never project code, secrets or content from internal systems. Content from internal systems stays in the local context.
+
 
 ## Architectural implications of multiple runtimes
 
@@ -924,9 +1038,9 @@ Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 preced
 | E10 | Testing principles | High | M | Implement project-wide enforcement with `uf audit` taking a snapshot during setup, `ratchet.json` checked against the default branch, a `uf ci` job and PR template with the T14 checklist added to the project during setup, and `uf hook git pre-commit`. Implement A5 and rules T1-T14 from “Testing principles”, including a layer map in `uf init`, JUnit XML parsing, automatic execution of the contract suite against the real store, a ratchet for bad practices, token lists in stack plugins, and the reviewer checklist |
 | E1 | Adversarial review before approval | High | S | Run `plan-reviewer` inside `/ultra_flow` for class S and above. Record the verdict in `review.md` and include it in the hash. Allow up to two review and revision cycles, then send unresolved comments to the human. Remove the hardcoded model from agents (`model: opus`). Configure reviewers in `uf init` as a list of models from the current runtime, defaulting to the session model alone. Each model reviews the plan independently. A FAIL from any model sends the plan back for revision |
 | E2 | Decomposition | High | M | When the B1 limit or class threshold is exceeded, the analyst writes a parent change with a `## Sub-changes` list. Each child change goes through its own planning, review, and approval. `smart_build` refuses to execute the parent change. Ship the `classes` and `decomposition` OKF pages with the core, read team overrides through the injector layers, and enforce floors from `.ultra_flow/classes.toml` in lint |
-| E5 | Plugin packaging and marketplace | High | S | Turn the repository into a marketplace with plugins `ultra_flow` (core), `okf-wiki`, `uf-java`, `uf-python`, `uf-react`. Move references and linter packages into stack plugins. Require `delta.html` only for classes M and L. Make diagram-design optional for XS and S. Remove claude-hud from the README. Prefix plugin commands, for example `/ultra_flow:approve` |
-| E3 | okf-wiki plugin, tags, and injector | High | L | Implement “Knowledge: OKF tags and the context injector” with a tag dictionary and validation in `okf_reindex.py`, tagging in the write skill, `uf context` over the local OKF knowledge base, conversion of references to OKF, and wiki note migration if needed. Replace the hardcoded path `~/IdeaProjects/wiki` in the read and write skills with a configured path. The analyst reads knowledge during research, and the orchestrator records lessons after the build and after `DIVERGENCE`. Skip these steps if the plugin is absent |
-| E12 | Discipline profiles | High | M | Implement “All task types and agent-led setup” with profile packages for `data` (dbt, SQL, Airflow), `analytics` (notebooks and reports), `ui` (impeccable detector, state screenshots, e2e with real input), `architecture` (ADR, C4), and `docs`. Include discovery indicators, default check commands, profile-specific rules, and a B1 counting rule based on each profile's product. Assemble `software` from the principles already described |
+| E5 | Plugin packaging and marketplace | High | S | Turn the repository into a marketplace with plugins `ultra_flow` (core), `okf-wiki`, `uf-java`, `uf-python`, `uf-react`. Move references and linter packages into stack plugins. Require `delta.html` only for classes M and L. Make diagram-design optional for XS and S. Remove claude-hud from the README. Prefix plugin commands, for example `/ultra_flow:approve`. Build the stack packs of "Stacks" in waves with the `stack.toml` contract, layered language and framework packs, the project stack with `extends`, `uf new stack`, and `uf pack export` |
+| E3 | okf-wiki plugin, tags, and injector | High | L | Implement “Knowledge: OKF tags and the context injector” with a tag dictionary and validation in `okf_reindex.py`, tagging in the write skill, `uf context` over the local OKF knowledge base, conversion of references to OKF, and wiki note migration if needed. Replace the hardcoded path `~/IdeaProjects/wiki` in the read and write skills with a configured path. The analyst reads knowledge during research, and the orchestrator records lessons after the build and after `DIVERGENCE`. Skip these steps if the plugin is absent. Implement provider modules for project, user, Context7, Obsidian and MCP-reachable corporate systems, per-topic priority with overrides in the report, `enforce: true`, provenance, budget reporting, and fail-open with a visible line |
+| E12 | Discipline profiles | High | M | Implement “All task types and agent-led setup” with profile packages for `data` (dbt, SQL, Airflow), `analytics` (notebooks and reports), `ui` (impeccable detector, state screenshots, e2e with real input), `architecture` (ADR, C4), and `docs`. Include discovery indicators, default check commands, profile-specific rules, and a B1 counting rule based on each profile's product. Assemble `software` from the principles already described. Add the `infra` profile (Terraform, OpenTofu, shell) |
 | E11 | Execution on the native engine | High | L | Implement “Execution on the native engine” with a `Depends:` field in `tasks.md`, workflow script generation for Claude Code, and a Hermes kanban adapter. Start with a spike on hooks inside workflows and the Hermes kanban API. Implement `uf plan-exec`, renderers for Claude Code Workflow, Copilot workflows, dsh workflow, OpenHands WorkflowToolSet, Qwen workflow scripts and Hermes kanban, tier 2 commands `uf next-task` and `uf task-done`, and the tier 3 orchestrator `uf run` |
 | E13 | Coexistence and technique integrations | High | L | Implement "Coexistence in a crowded ecosystem": descriptors in `coexist/` for Superpowers, Matt Pocock skills, GSD Core, OpenSpec, ponytail and impeccable; routing at entry through `Skill` and `UserPromptExpansion` hooks; approval with nonce when question-asking frameworks are present; write gating for `NotebookEdit` and MCP edit tools; per-builder scope by commit range; modes `owner` and `gates` per change; the tracker module (`gh`, `glab`, local markdown); the `ponytail`, `ui` and `visual` modules; the coexistence matrix as a release gate |
 | E0 | Benchmark | High | M | Run 8-10 tasks with hidden tests across 2-3 repositories, including tasks for the `data`, `analytics`, and `architecture` profiles. Run `claude -p` with plain Claude Code, Superpowers, Matt Pocock skills, GSD Core, and ultra_flow, and ultra_flow with and without ponytail (lines added, B1 decompositions, hidden-test pass rate), plus UI tasks with and without impeccable (automatic approval for the run). Separately run with each principle enabled and disabled. Measure the hidden test pass rate, tokens and cost, time, scope violations, and number of questions asked of the human. Keep the task set identical. Move any principle that fails to improve metrics to the strict group or remove it |
