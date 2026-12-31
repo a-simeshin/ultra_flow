@@ -196,7 +196,15 @@ def b5(req: dict) -> dict:
     return check(Path(req["project"]), req.get("change") or contract["name"], contract, req.get("phase", "build"))
 
 
-BUILTINS = {"b1": b1, "b5": b5, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
+def t13(req: dict) -> dict:
+    from pathlib import Path
+
+    from ultra_flow.gates.t13 import check
+
+    return check(Path(req["project"]), req.get("contract") or {})
+
+
+BUILTINS = {"t13": t13, "b1": b1, "b5": b5, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
 
 
 def main(module_id: str) -> int:

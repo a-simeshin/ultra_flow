@@ -28,3 +28,13 @@ def added_lines(repo, base, head="HEAD", paths=None) -> dict[str, list[int]]:
             if size:
                 result.setdefault(path, []).extend(range(first, first + size))
     return result
+
+
+def working_lines(repo, base):
+    """Include untracked files, using None to select their entire contents."""
+    added = added_lines(repo, base, None)
+    out = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=repo)
+    for path in out.split(b"\0"):
+        if path:
+            added.setdefault(os.fsdecode(path), None)
+    return added
