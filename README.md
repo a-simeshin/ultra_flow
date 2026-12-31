@@ -61,7 +61,6 @@ This fork extends [@disler](https://github.com/disler)'s original repository.
 | **Context7** | Optional live documentation lookup for any library via MCP | Not in original | [docs/context7.md](docs/context7.md) |
 | **Serena** | Optional semantic code navigation via LSP — symbol search, references, type hierarchy | Not in original | [docs/serena.md](docs/serena.md) |
 | **Validators** | Smart dispatcher runs matching validators per file extension (Java/React/Python) | Separate hooks per tool in original | [docs/validators.md](docs/validators.md) |
-| **Status Line** | Recommends [claude-hud](https://github.com/jarrodwatts/claude-hud) — context bar, usage limits, tool/agent tracking, todos | Basic in original | [docs/status-line.md](docs/status-line.md) |
 | **OpenSpec** | The change folder is the single plan artifact: scenarios are acceptance criteria, `validate --strict` gates approval, `archive` grows the living specs | Not in original | [docs/openspec.md](docs/openspec.md) |
 | **Install / Uninstall** | One-line `curl` install + non-interactive mode for CI/Claude Code | Manual setup in original | [docs/install.md](docs/install.md) |
 
@@ -101,18 +100,6 @@ The analyst draws every non-UI diagram of the visual delta with this skill (clas
 /plugin marketplace add cathrynlavery/diagram-design
 /plugin install diagram-design@diagram-design
 ```
-
-### [claude-hud](https://github.com/jarrodwatts/claude-hud) (recommended)
-
-Rich status line for Claude Code — context window, usage rate limits, tool/agent tracking, todos, git status, and more. Install via Claude Code plugin marketplace:
-
-```
-/plugin marketplace add jarrodwatts/claude-hud
-/plugin install claude-hud
-/claude-hud:setup
-```
-
-Configure display with `/claude-hud:configure` — choose layout (compact/expanded), toggle elements, customize colors.
 
 ## Commands
 
