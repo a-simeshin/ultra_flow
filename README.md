@@ -21,7 +21,7 @@ Make Claude Code agent work **independently and consistently** — you describe 
 ## Quick Start
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/install.sh | bash
 ```
 
 Installs `.claude/` directory with refs, agents, hooks, and validators into the current project.
@@ -34,7 +34,7 @@ bash install.sh --force
 
 
 # Uninstall
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/uninstall.sh | bash
 ```
 
 ## Architecture

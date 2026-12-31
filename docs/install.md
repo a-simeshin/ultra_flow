@@ -5,7 +5,7 @@ One-line installer that copies the `.claude/` directory into your project.
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/install.sh | bash
 ```
 
 Interactive prompt: start Claude Code with `--dangerously-skip-permissions` (agentic mode).
@@ -37,7 +37,7 @@ bash install.sh --force
 ## Uninstall
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/uninstall.sh | bash
 ```
 
 Removes the `.claude/` directory and all installed files.

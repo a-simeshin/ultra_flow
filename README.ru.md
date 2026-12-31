@@ -21,7 +21,7 @@
 ## Быстрый старт
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/install.sh | bash
 ```
 
 Устанавливает директорию `.claude/` с refs, агентами, хуками и валидаторами в текущий проект.
@@ -34,7 +34,7 @@ bash install.sh --force
 
 
 # Удаление
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/uninstall.sh | bash
 ```
 
 ## Архитектура

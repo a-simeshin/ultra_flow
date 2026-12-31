@@ -1,11 +1,11 @@
 #!/bin/bash
 # Install Claude Code hooks for Java/React projects
-# Usage: curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/install.sh | bash
 
 set -e
 
 REPO="a-simeshin/ultra_flow"
-BRANCH="main"
+BRANCH="v1"
 
 # Colors
 GREEN='\033[0;32m'
