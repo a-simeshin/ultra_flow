@@ -174,7 +174,20 @@ def approval_phrase(req: dict) -> dict:
     return {"verdict": "fail", "reason": f"uf: not an approval yet: name the change, type {codes}, or run the approve command"}
 
 
-BUILTINS = {"approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
+def b1(req: dict) -> dict:
+    from pathlib import Path
+
+    from ultra_flow import project
+    from ultra_flow.gates.b1 import check
+    from ultra_flow.principles import config
+
+    root = Path(req["project"])
+    p = project.find(root)
+    settings = config.read(p.state if p else root / project.STATE)
+    return check(root, req["contract"], settings, req.get("phase", "build"))
+
+
+BUILTINS = {"b1": b1, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
 
 
 def main(module_id: str) -> int:
