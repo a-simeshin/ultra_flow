@@ -61,7 +61,6 @@ curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/uninstall.
 | **Context7** | 可选，通过 MCP 实时查询任意库的文档 | 原版无此功能 | [docs/context7.md](docs/context7.md) |
 | **Serena** | 可选，通过 LSP 提供语义级代码导航，包括符号搜索、引用查找和类型层次结构 | 原版无此功能 | [docs/serena.md](docs/serena.md) |
 | **验证器** | 智能分发器根据文件扩展名运行相应的验证器（Java/React/Python） | 原版为每个工具单独设置钩子 | [docs/validators.md](docs/validators.md) |
-| **状态栏** | 推荐使用 [claude-hud](https://github.com/jarrodwatts/claude-hud)，可显示上下文进度条、用量限制、工具和智能体活动以及待办事项 | 原版仅提供基本功能 | [docs/status-line.md](docs/status-line.md) |
 | **OpenSpec** | 变更目录是唯一的计划产物：场景即验收标准，审批前必须通过 `validate --strict`，`archive` 会持续更新规范 | 原版无此功能 | [docs/openspec.md](docs/openspec.md) |
 | **安装与卸载** | 使用一行 `curl` 命令即可安装，并为 CI/Claude Code 提供非交互模式 | 原版需要手动设置 | [docs/install.md](docs/install.md) |
 
@@ -101,18 +100,6 @@ curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/uninstall.
 /plugin marketplace add cathrynlavery/diagram-design
 /plugin install diagram-design@diagram-design
 ```
-
-### [claude-hud](https://github.com/jarrodwatts/claude-hud)（推荐）
-
-功能丰富的 Claude Code 状态栏，可显示上下文窗口、用量与速率限制、工具和智能体活动、待办事项、Git 状态等。通过 Claude Code 插件市场安装：
-
-```
-/plugin marketplace add jarrodwatts/claude-hud
-/plugin install claude-hud
-/claude-hud:setup
-```
-
-使用 `/claude-hud:configure` 配置显示方式：选择布局（紧凑或展开）、切换各元素的显示状态、自定义颜色。
 
 ## 命令
 
