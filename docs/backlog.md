@@ -363,6 +363,15 @@ Every subsequent settings change follows the same sequence of proposal, approval
 
 **The adapter installs globally and activates per project.** Hooks pass through all events if the project lacks `.ultra_flow/`. A single installation per machine therefore leaves other projects unaffected. For the same reason, the hooks do not affect development of ultra_flow itself as long as its repository lacks `.ultra_flow/`.
 
+### A teammate clones the repository
+
+Owner decision, 2026-12-31: in an ultra_flow project, a missing or wrong `uf` blocks product writes instead of silently switching the guarantees off.
+
+1. **Committed with the repository:** `.ultra_flow/` (settings, the pinned range `uf_version = ">=1.4,<2"`, change contracts) and the plugin enablement in the runtime's project settings, so the runtime offers the plugin to a teammate on first start (the exact mechanism per runtime is verified in E7).
+2. **Hooks call a small shim, not `uf` directly.** When `uf` is missing or outside the pinned range, the shim denies writes to product files and gives the reason and the exact command, for example `uv tool install "ultra-flow>=1.4,<2"`, as the Next block.
+3. **Fail-closed only in ultra_flow projects.** In a project without `.ultra_flow/` the shim always passes, so a person without uf is never affected.
+4. **The engineer's override.** `ULTRA_FLOW=off` in the session environment passes everything. The change report and the PR show it as weakened guarantees; using it is the engineer's responsibility.
+
 ## Enabling and customizing features
 
 Any ultra_flow capability can be disabled, relaxed, or replaced with a custom implementation without forking the project. Six rules make this possible.
