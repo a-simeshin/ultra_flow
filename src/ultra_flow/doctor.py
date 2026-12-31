@@ -1,0 +1,101 @@
+"""Measure installed hook latency and diagnose over-budget projects."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from statistics import median
+from time import perf_counter
+
+BUDGET_MS = 100
+TOOLS = {"claude-code": ("Write", "Read"), "gigacode": ("write_file", "read_file")}
+
+
+def measure(runtime: str, write: dict, read: dict, cache: Path, *, fixture=False) -> float:
+    env = dict(os.environ, XDG_CACHE_HOME=str(cache))
+    events = [json.dumps(event).encode() for event in (write, read)]
+    samples = []
+    for i in range(-5, 50):  # five warm-ups, then 25 write/read pairs
+        start = perf_counter()
+        result = subprocess.run(["uf", "hook", runtime, "PreToolUse"], input=events[i % 2], stdout=subprocess.PIPE, env=env, check=True)
+        elapsed = (perf_counter() - start) * 1000
+        if fixture and i % 2 == 0 and b"outside Files" not in result.stdout:
+            raise RuntimeError(f"{runtime}: expected a scope denial, got {result.stdout!r}")
+        if fixture and i % 2 and result.stdout.strip():
+            raise RuntimeError(f"{runtime}: unexpected fixture verdict {result.stdout!r}")
+        if i >= 0:
+            samples.append(elapsed)
+    samples.sort()
+    p95 = samples[47]  # nearest rank, ceil(0.95 * 50)
+    print(f"{runtime} PreToolUse: p50={median(samples):.2f} ms p95={p95:.2f} ms (budget {BUDGET_MS} ms)", flush=True)
+    return p95
+
+
+def network_mount(root: Path) -> bool:
+    if sys.platform == "win32":
+        return str(root).startswith("\\\\")
+    try:
+        if sys.platform == "darwin":
+            mounts = subprocess.check_output(["/sbin/mount"], text=True).splitlines()
+            for line in mounts:
+                path, _, options = line.partition(" on ")[2].rpartition(" (")
+                if path and root.is_relative_to(path) and options.split(",")[0] in {"nfs", "smbfs", "afpfs", "webdav"}:
+                    return True
+            return False
+        mounts = Path("/proc/mounts").read_text().splitlines()
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    matches = {}
+    for line in mounts:
+        _, path, kind, *_ = line.split()
+        mount = Path(path.replace(r"\040", " "))
+        if root.is_relative_to(mount):
+            matches[len(mount.parts)] = kind
+    return bool(matches) and matches[max(matches)] in {"nfs", "nfs4", "cifs", "smb3", "fuse.sshfs"}
+
+
+def diagnose(runtime: str, write: dict) -> None:
+    import cProfile
+
+    from ultra_flow import project
+    from ultra_flow.hooks import fast, runner, snapshot
+    from ultra_flow.modules import protocol
+
+    start = perf_counter()
+    subprocess.run([sys.executable, "-c", "pass"], check=True)
+    startup = (perf_counter() - start) * 1000
+    # Profile a separate probe so instrumentation never affects the gate.
+    payload = json.dumps({**write, "session_id": ""})
+    with cProfile.Profile() as profile:
+        if fast.decide(runtime, "PreToolUse", payload) is fast.SLOW:
+            runner.run(runtime, "PreToolUse", payload)
+    times = {entry.code: entry.totaltime * 1000 for entry in profile.getstats()}
+    parts = {"interpreter start": startup, "project resolution": times.get(project.find.__code__, 0),
+             "snapshot read": times.get(snapshot.load.__code__, 0), "process modules": times.get(protocol.run.__code__, 0)}
+    print("Write probe: " + ", ".join(f"{name} {ms:.2f} ms" for name, ms in parts.items()))
+    print(f"Slowest measured component: {max(parts, key=parts.get)}. Check disk speed and hook imports.")
+    if network_mount(Path(write["cwd"])):
+        print("Network file system detected. Compare with a local checkout.")
+    if sys.platform == "win32":
+        print("Check whether Windows Defender is scanning Python or project files.")
+
+
+def add(parser):
+    parser.add_argument("--perf", action="store_true", required=True, help="measure PreToolUse latency")
+
+
+def run(args) -> int:
+    from ultra_flow.modules.builtins import PLAN
+
+    root = Path(args.project).resolve()
+    # A planning path reaches custom modules even without an approved change.
+    target = {"file_path": str(root / PLAN / "uf-perf.md")}
+    with tempfile.TemporaryDirectory() as cache:
+        for runtime, (write, read) in TOOLS.items():
+            event = {"cwd": str(root), "session_id": "doctor", "hook_event_name": "PreToolUse"}
+            probe = dict(event, tool_name=write, tool_input=dict(target, content="hello"))
+            if measure(runtime, probe, dict(event, tool_name=read, tool_input=target), Path(cache)) > BUDGET_MS:
+                diagnose(runtime, probe)
+    return 0

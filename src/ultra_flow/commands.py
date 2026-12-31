@@ -11,6 +11,7 @@ from ultra_flow import (
     __version__,
     approval_cli,
     config_cli,
+    doctor,
     failures,
     lifecycle,
     locate,
@@ -110,6 +111,7 @@ COMMANDS["approve"] = ("request or record approval of a change", approval_cli.ad
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
+COMMANDS["doctor"] = ("diagnose hook performance", doctor.add, doctor.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 
