@@ -305,6 +305,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Network features | Context7, the update check and telemetry are switched separately, each asked about at setup; `UF_OFFLINE=1` turns all off; the offline kit and adapters inside the wheel make uf work without internet |
 | Telemetry | Off by default, always: a fixed repository rule. Only the user turns it on, for example in a corporate installation. Deferred: kept in the backlog, not built now |
 | Platforms and check providers | macOS, Linux glibc and Windows x86_64 in full; musl and Nix checked at install; ARM gaps covered by the provider chain: prebuilt wheel, build from source, the stack's own tools (detected, proposed through a change, called through the project wrapper), the team's own providers. Only a check with no provider at all is switched off, and uf names the fix |
+| Containers and cloud agents | `uf setup` generates the install for devcontainers, Docker, cloud agents and IDE agents as a change; everything is installed while there is network, the agent phase works offline; sandboxes do not replace the gates |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -472,6 +473,16 @@ Owner decision, 2026-12-31.
 | Full, checked in CI on every release | macOS arm64 and x86_64; Linux glibc x86_64 and arm64 (Ubuntu, Debian, Fedora, containers, cloud agents); Windows x86_64 | everything works; on Windows hooks run under Git Bash or PowerShell, and hashes use content with normalised line endings so `autocrlf` never breaks an approval |
 | Checked at install | Linux musl (Alpine) x86_64; Nix and NixOS (a flake installs uf with its own versions; uv's Python needs nix-ld, nixpkgs ships tree-sitter 0.25) | `uf doctor` verifies the install |
 | With limits | Linux musl arm64, Windows arm64 (no prebuilt wheels for some grammars) | the provider chain in "Every check has a chain of providers" builds or replaces what is missing; anything still uncovered is named |
+
+### Containers, sandboxes and cloud agents
+
+Owner decision, 2026-12-31. Facts checked on 2026-12-31: Claude Code runs hooks outside its sandbox; Claude Code on the web runs Ubuntu 24.04 with a setup script and sets `CLAUDE_CODE_REMOTE=true`; Codex cloud has no internet during the agent phase; Copilot uses `copilot-setup-steps.yml`, Cursor `.cursor/environment.json`; OpenHands runs in Docker; there is no official devcontainer Feature for uv. Whether Codex hooks run inside its sandbox is not verified yet.
+
+1. **`uf setup` generates the environment install** for each target as ordinary files in a change: a devcontainer Feature `ultra-flow` (which also installs uv), a Dockerfile fragment, setup scripts for Claude Code on the web and Codex cloud, `copilot-setup-steps.yml`, `.cursor/environment.json`.
+2. **Everything is installed during setup, while there is network**: uf, grammars, packs. The agent phase then needs no network; network features switch themselves off and fail open with a visible line.
+3. **uf knows where it runs** from `CLAUDE_CODE_REMOTE`, `/.dockerenv`, `CODESPACES`, `REMOTE_CONTAINERS`. In an ephemeral container the update check is off, the cache lives in `.ultra_flow/runs/`, and change state lives in the repository, so a fresh container resumes from the same point.
+4. **Hooks inside a runtime sandbox.** The runtime descriptor records `hooks_in_sandbox` and what hooks need (write `.ultra_flow/`, read git). For Codex this is the first fact the E8 prototype verifies. If a sandbox stops a hook from writing state, uf proposes the access rule for that sandbox instead of running half-blind.
+5. **A sandbox does not replace the gates.** It limits the agent; the gates work the same inside it, and `uf ci` in the PR stays the backstop.
 
 ### One entry point: the uf skill
 
