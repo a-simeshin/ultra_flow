@@ -12,6 +12,7 @@ from ultra_flow import (
     approval_cli,
     config_cli,
     doctor,
+    done,
     failures,
     lifecycle,
     locate,
@@ -107,6 +108,7 @@ def _module(args: argparse.Namespace) -> int:
 COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures", _module_args, _module)
 COMMANDS["new"] = ("scaffold a module or profile with a failing and a passing example", scaffold.add, scaffold.run)
 COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
+COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch is green", done.add, done.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("diagnose hook performance", doctor.add, doctor.run)
