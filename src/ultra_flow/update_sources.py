@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 import zipfile
 from email.parser import BytesParser
@@ -142,3 +143,16 @@ def validate(wheel: Path, target: str) -> str:
             if Path(path).name.lower() == "changelog.md":
                 return archive.read(path).decode()
         return "No release notes supplied."
+
+
+def release_notes(location: str, target: str) -> str:
+    """Read notes in the worker without running a source build before consent."""
+    with tempfile.TemporaryDirectory() as tmp:
+        if location.startswith("git+"):
+            url, tag = location[4:].rsplit("@", 1)
+            subprocess.run(["git", "clone", "--depth", "1", "--no-checkout", "--branch", tag, url, tmp],
+                           check=True, timeout=15)
+            return subprocess.check_output(["git", "-C", tmp, "show", "HEAD:CHANGELOG.md"], text=True, timeout=TIMEOUT)
+        if not location.startswith(("http://", "https://")) and Path(location).is_dir():
+            return (Path(location) / "CHANGELOG.md").read_text(encoding="utf-8")
+        return validate(stage(location, Path(tmp)), target)

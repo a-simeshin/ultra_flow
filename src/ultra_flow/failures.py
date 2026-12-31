@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ultra_flow import __version__, journal, state
 from ultra_flow import project as project_
+from ultra_flow.hooks import session
 from ultra_flow.hooks.event import WRITES, Event, Verdict
 
 REPO = "a-simeshin/ultra_flow"
@@ -37,6 +38,14 @@ def _inside(payload: dict) -> bool:
 
 def format_changed(runtime: str, name: str, payload: dict, problems: list[str]) -> list[Verdict]:
     """The hook input lacks a field uf reads: deny product writes inside a uf project, stay silent on other events."""
+    cwd = payload.get("cwd") or payload.get("new_cwd")
+    try:
+        project = project_.find(Path(cwd if isinstance(cwd, str) and cwd else os.getcwd()))
+        if project:
+            state.ensure_runs_dir(state.runs_dir(project.state))
+            session.mismatch(project.state, runtime).touch()
+    except OSError:
+        pass  # a failed marker write must not mask a denial
     if name != "PreToolUse" or not _inside(payload):
         return []
     return [Verdict("deny", f"uf: {runtime} changed the hook format (missing or mistyped: {', '.join(problems)}), "
