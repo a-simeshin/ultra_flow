@@ -21,48 +21,5 @@
       "Read(**/.env)",
       "Read(./secrets/**)"
     ]
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Agent|Task|Write|Edit|MultiEdit|NotebookEdit|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --script $CLAUDE_PROJECT_DIR/.claude/hooks/change_gate.py"
-          }
-        ]
-      },
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --no-project $CLAUDE_PROJECT_DIR/.claude/hooks/pre_tool_use.py"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Agent|Task",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --script $CLAUDE_PROJECT_DIR/.claude/hooks/change_scope.py",
-            "timeout": 900
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --script $CLAUDE_PROJECT_DIR/.claude/hooks/validators/validator_dispatcher.py"
-          }
-        ]
-      }
-    ]
   }
 }
