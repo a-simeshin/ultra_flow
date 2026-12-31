@@ -196,7 +196,13 @@ def b5(req: dict) -> dict:
     return check(Path(req["project"]), req.get("change") or contract["name"], contract, req.get("phase", "build"))
 
 
-BUILTINS = {"b1": b1, "b5": b5, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
+def tracker(req: dict) -> dict:
+    from ultra_flow.tracker import run
+
+    return run(req)
+
+
+BUILTINS = {"tracker": tracker, "b1": b1, "b5": b5, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
 
 
 def main(module_id: str) -> int:
