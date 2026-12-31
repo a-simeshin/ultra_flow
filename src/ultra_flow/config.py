@@ -70,7 +70,7 @@ def _profile_file(state: Path | None, name: str) -> Path | None:
 
 def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[object, str]]:
     known = modules.discover(state)
-    merged: dict[str, tuple[object, str]] = {}
+    merged: dict[str, tuple[object, str]] = {"stuck.max_failures": (3, "default")}
     for m in known.values():
         merged[f"modules.{m.id}.mode"] = (m.default_mode, "default")
         merged |= {f"modules.{m.id}.params.{k}": (v, "default") for k, v in m.params.items()}
