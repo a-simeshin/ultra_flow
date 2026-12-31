@@ -3,6 +3,7 @@
 from ultra_flow.hooks.dialects import claude_code
 
 KINDS = claude_code.KINDS
+REQUIRED = claude_code.REQUIRED
 render = claude_code.render
 
 

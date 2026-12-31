@@ -5,13 +5,14 @@ import os
 import sys
 from collections.abc import Callable
 
+from ultra_flow import health
 from ultra_flow.hooks import dialects, gates
 from ultra_flow.hooks.event import Event, Verdict
 
 GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
     "pre_tool": [gates.write_gate],
     "post_tool": [gates.post_tool],
-    "session_start": [gates.bootstrap],
+    "session_start": [health.session_start, gates.bootstrap],  # health first: the bootstrap reports what it found
     "prompt": [gates.turn_start, gates.bootstrap, gates.approve_by_phrase],  # turn start first: an approval by phrase moves the state
     "prompt_expansion": [gates.approve_by_phrase],
     "stop": [gates.stop_gate],
@@ -25,7 +26,10 @@ def run(runtime: str, name: str, stdin: str) -> dict | None:
     event, payload = None, {}
     try:
         payload = json.loads(stdin or "{}")
+        if problems := health.format_problems(dialect.REQUIRED.get(name, {}), payload):
+            return dialect.render(name, failures.format_changed(runtime, name, payload, problems))
         event = dialect.parse(name, payload)
+        health.count(event)
         if os.environ.get("ULTRA_FLOW") == "off":
             failures.ungated(event)
             return None

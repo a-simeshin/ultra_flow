@@ -37,6 +37,10 @@ MESSAGES = {
         "parked": "Type `Resume {change}` in chat to continue the parked change.",
         "done": "Nothing needed. {change} is complete.",
         "cancelled": "Nothing needed. {change} was cancelled.",
+        "pending_command": (
+            "Run `/ultra_flow:approve {change}` to approve {change} and let me start building.\n"
+            "Reply with remarks instead and I will revise the plan before requesting approval again."
+        ),
         "bug": "The same uf error happened {times} times in a row: run `uf bug --error {error}` to draft an issue.",
     }
 }
@@ -77,6 +81,10 @@ def describe(project: Project, change: str | None = None, files: Iterable[str | 
     language = config.load(project.state).get("language.chat", ("en", None))[0]
     messages = MESSAGES.get(str(language), MESSAGES["en"])
     heading = messages["heading"].format(root=project.root)
+    from ultra_flow import health  # health reads the hook session files through gates, which import this module
+
+    hook_health = health.read(project.state)
+    heading = "\n".join([heading, *hook_health.get("lines", [])])
     if error := failures.repeated(project.state):
         heading += "\n" + messages["bug"].format(times=failures.REPEATS, error=error)
     if change is None:
@@ -95,7 +103,8 @@ def describe(project: Project, change: str | None = None, files: Iterable[str | 
     if request.get("status") == "pending" and request.get("hash") and request["hash"] != approval.approval_hash(project.state, change)[0]:
         action = messages["grooming"].format(change=change)
     elif request.get("status") == "pending":
-        action = messages["pending"].format(change=change, nonce=request["nonce"])
+        key = "pending" if hook_health.get("phrase_approval", True) else "pending_command"
+        action = messages[key].format(change=change, nonce=request["nonce"])
     elif last.get("event") == "verify":
         contract = state.read_json(project.state / "changes" / change / "contract.json")
         seconds, measured = wait.estimate("ci", contract.get("class", "XS"), state_dir=project.state, runtime=runtime)

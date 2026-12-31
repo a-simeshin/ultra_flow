@@ -7,6 +7,7 @@ local_dir = ".claude"
 command_style = "/x"
 hooks = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "SubagentStop", "PreCompact", "CwdChanged", "UserPromptExpansion"]
 dialect = "claude-code"
+version_command = ["claude", "--version"]
 hook_form = "exec"
 path_keys = ["file_path", "notebook_path"]
 hook_timeout_seconds = 10

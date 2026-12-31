@@ -98,7 +98,7 @@ def bootstrap(req: dict) -> dict:
     """The session bootstrap: project, open changes and states, how approval works, the session.bootstrap slot."""
     from pathlib import Path
 
-    from ultra_flow import journal, project, slot_cli
+    from ultra_flow import health, journal, project, slot_cli
     from ultra_flow.next import render
 
     p = project.find(Path(req["project"]))
@@ -108,6 +108,7 @@ def bootstrap(req: dict) -> dict:
     lines = [f"ultra_flow is active in {p.root} (session {(req.get('event') or {}).get('session_id') or 'unknown'}).",
              "Open changes: " + (", ".join(f"{s['change']} ({s['state']})" for s in states) or "none") + ".",
              APPROVAL, "Run `uf next` for the next step at any time."]
+    lines += health.read(p.state).get("lines", [])
     lines += [render(p, s["change"]) for s in states if s["state"] == "building"]
     lines += [t for t in [slot_cli.text("session.bootstrap", p)] if t]
     text = "\n".join(lines)
