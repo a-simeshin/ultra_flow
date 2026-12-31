@@ -61,7 +61,6 @@ curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/v1/uninstall.
 | **Context7** | Опциональный поиск актуальной документации для любой библиотеки через MCP | Нет в оригинале | [docs/context7.md](docs/context7.md) |
 | **Serena** | Опциональная семантическая навигация по коду через LSP — поиск символов, ссылок, иерархии типов | Нет в оригинале | [docs/serena.md](docs/serena.md) |
 | **Validators** | Умный диспетчер запускает подходящие валидаторы по расширению файла (Java/React/Python) | Отдельные хуки на каждый инструмент в оригинале | [docs/validators.md](docs/validators.md) |
-| **Status Line** | Рекомендуем [claude-hud](https://github.com/jarrodwatts/claude-hud) — контекст, лимиты, инструменты, агенты, todos | Базовый в оригинале | [docs/status-line.md](docs/status-line.md) |
 | **OpenSpec** | Папка изменения как единственный артефакт плана: сценарии служат критериями приёмки, `validate --strict` стоит перед апрувом, `archive` пополняет живые спецификации | Нет в оригинале | [docs/openspec.md](docs/openspec.md) |
 | **Install / Uninstall** | Установка одной командой `curl` + неинтерактивный режим для CI/Claude Code | Ручная настройка в оригинале | [docs/install.md](docs/install.md) |
 
@@ -101,18 +100,6 @@ Flow этого форка **полностью покрывает** четыр�
 /plugin marketplace add cathrynlavery/diagram-design
 /plugin install diagram-design@diagram-design
 ```
-
-### [claude-hud](https://github.com/jarrodwatts/claude-hud) (рекомендуется)
-
-Информативная статусная строка для Claude Code — контекстное окно, лимиты использования, отслеживание инструментов/агентов, todos, git-статус и многое другое. Установка через маркетплейс плагинов Claude Code:
-
-```
-/plugin marketplace add jarrodwatts/claude-hud
-/plugin install claude-hud
-/claude-hud:setup
-```
-
-Настройка отображения через `/claude-hud:configure` — выбор layout (compact/expanded), переключение элементов, кастомизация цветов.
 
 ## Команды
 
