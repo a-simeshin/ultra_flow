@@ -1,0 +1,27 @@
+# Verified PreToolUse state writes and Git access on macOS, 2026-12-31,
+# with uv run python bench/codex_sandbox.py and codex-cli 0.174.0.
+id = "codex"
+tested = ">=0.174.0,<0.175"
+config_dir = "unverified"
+config_env = "CODEX_HOME"
+local_dir = "unverified"
+command_style = "unverified"
+hooks = ["PreToolUse"]
+dialect = "unverified"
+hook_form = "shell"
+path_keys = [] # unverified
+hook_timeout_seconds = 10 # Configured in the probe.
+on_failure = "unverified"
+usage = "unverified"
+hooks_in_sandbox = false
+notes = """
+With default (read-only) and workspace-write, the hook wrote .ultra_flow/runs/
+and read HEAD with git rev-parse. Only the hook could write under .git.
+No extra sandbox rule is needed for state writes or Git reads.
+"""
+
+[tool_map]
+Bash = "shell"
+
+[wait_defaults]
+# unverified
