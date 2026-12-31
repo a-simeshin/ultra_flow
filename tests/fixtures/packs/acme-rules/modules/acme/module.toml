@@ -1,0 +1,4 @@
+id = "acme"
+description = "Check Acme rules"
+events = ["pre_tool"]
+command = ["python", "-c", "open('executed', 'w').close()"]

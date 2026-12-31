@@ -3,12 +3,13 @@
 import json
 import tomllib
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from pathlib import Path
 
 from ultra_flow import state
 from ultra_flow.hooks.event import KINDS
+from ultra_flow.packs import Pack, installed
 
 EVENTS = KINDS | {"task_end", "change_end"}
 MODES = {"block", "warn", "off"}
@@ -31,6 +32,7 @@ class Manifest:
     default_mode: str = "block"
     core: bool = False
     fixtures: tuple[str, ...] = ()
+    pack: Pack | None = None
 
 
 def load(path: Path) -> Manifest:
@@ -66,6 +68,9 @@ def builtin_dir() -> Path:
 
 
 def discover(project_state: Path | None = None, packs: list[Path] | None = None) -> dict[str, Manifest]:
+    locked = installed(project_state) if project_state and packs is None else {}
+    if packs is None:
+        packs = list(locked)
     roots = [builtin_dir(), *(packs or []), *([project_state / "modules"] if project_state else [])]
     found: dict[str, Manifest] = {}
     for root in roots:
@@ -73,6 +78,8 @@ def discover(project_state: Path | None = None, packs: list[Path] | None = None)
             m = load(path)
             if m.id in found:
                 raise ModuleError(f"module id {m.id!r} is defined twice: {found[m.id].path} and {path}")
+            if root in locked:
+                m = replace(m, pack=locked[root], default_mode="off")
             found[m.id] = m
     return found
 
