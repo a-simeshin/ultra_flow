@@ -155,16 +155,25 @@ def approve_by_phrase(event: Event) -> Verdict | None:
     project = project_.find(Path(event.cwd))
     if project is None:
         return None
+    from ultra_flow import config_set
+
     pending = [{"name": c, "nonce": a["nonce"]} for c in journal.open_changes(project.state)
                if (a := approval.read(project.state, c)) and a.get("status") == "pending"]
-    if not pending:
+    relaxation = config_set.pending(project.state)
+    if not pending and not relaxation:
         return None
     raw = event.raw
     text = f"/{raw.get('command_name', '')} {raw.get('command_args', '')}" if event.kind == "prompt_expansion" else event.prompt
     require = config.load(project.state).get("approval.require_nonce", (False, ""))[0]
-    extra = {"text": text, "pending": pending, "require_nonce": bool(require)}
+    extra = {"text": text, "pending": pending, "require_nonce": bool(require), "config_nonce": relaxation and relaxation["nonce"]}
     for _m, _mode, run, _report in _modules(event.kind, event, project, open_changes(project), [], extra):
         out = run()
+        if out.get("approve_config"):
+            try:
+                keys = config_set.approve(project.state, out["approve_config"], text.strip())
+            except (OSError, ValueError) as exc:
+                return Verdict("context", context=f"uf: {exc}")
+            return Verdict("context", context=f"APPROVED config: the human approved the relaxation; applied {', '.join(keys)}.")
         if out.get("approve"):
             try:
                 approval.record(project.state, out["approve"], out["by"], text.strip(), event.session_id, event.prompt_id)

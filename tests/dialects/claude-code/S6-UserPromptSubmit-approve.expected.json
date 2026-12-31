@@ -1,0 +1,14 @@
+{
+ "kind": "prompt",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "3c63ece8-5148-4cb9-b487-b4e6e9f090f1",
+ "prompt_id": "3c974075-b681-4635-bcec-39606f5a4790",
+ "prompt": "approve 927e",
+ "message": null,
+ "continued": false
+}

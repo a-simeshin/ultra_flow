@@ -34,6 +34,7 @@ class Manifest:
     core: bool = False
     fixtures: tuple[str, ...] = ()
     pack: Pack | None = None
+    relax: dict = field(default_factory=dict)  # param name -> "up" or "down": the direction that relaxes it
 
 
 def load(path: Path) -> Manifest:
@@ -57,9 +58,16 @@ def load(path: Path) -> Manifest:
         fail(f"default_mode: one of {sorted(MODES)}")
     if not d["command"] or not all(isinstance(a, str) for a in d["command"]):
         fail("command: a non-empty argv list")
+    params, relax = {}, {}
+    for name, value in d.get("params", {}).items():  # a plain value, or a table {default, relax}
+        if isinstance(value, dict):
+            if "default" not in value or value.get("relax", "up") not in ("up", "down"):
+                fail(f"params.{name}: a table needs default and relax = 'up' or 'down'")
+            value, relax[name] = value["default"], value.get("relax", "up")
+        params[name] = value
     return Manifest(
         id=d["id"], description=d["description"], events=tuple(d["events"]), command=tuple(d["command"]), path=path,
-        scope=tuple(d.get("scope", ["**"])), params=d.get("params", {}), fail=d.get("fail", "closed"),
+        scope=tuple(d.get("scope", ["**"])), params=params, relax=relax, fail=d.get("fail", "closed"),
         default_mode=d.get("default_mode", "block"), core=bool(d.get("core", False)), fixtures=tuple(d.get("fixtures", [])),
     )
 
