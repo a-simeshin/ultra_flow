@@ -7,6 +7,7 @@ local_dir = ".gigacode"
 command_style = "/x"
 hooks = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"]
 dialect = "gigacode"
+version_command = ["gigacode", "--version"]
 hook_form = "shell"
 path_keys = ["file_path", "absolute_path"]
 hook_timeout_seconds = 10

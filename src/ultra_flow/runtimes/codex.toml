@@ -8,6 +8,7 @@ local_dir = "unverified"
 command_style = "unverified"
 hooks = ["PreToolUse"]
 dialect = "unverified"
+version_command = ["codex", "--version"]
 hook_form = "shell"
 path_keys = [] # unverified
 hook_timeout_seconds = 10 # Configured in the probe.

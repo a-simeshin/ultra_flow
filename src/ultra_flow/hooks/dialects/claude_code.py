@@ -8,6 +8,15 @@ KINDS = {
     "Stop": "stop", "SubagentStop": "stop", "CwdChanged": "cwd_changed", "UserPromptExpansion": "prompt_expansion",
 }
 RUNTIME = "claude-code"
+# Fields uf reads from each hook input; a runtime update that drops or retypes one blinds the gate.
+REQUIRED: dict[str, dict[str, type]] = {
+    "PreToolUse": {"tool_name": str, "tool_input": dict, "cwd": str},
+    "PostToolUse": {"tool_name": str, "cwd": str},
+    "UserPromptSubmit": {"prompt": str, "cwd": str},
+    "UserPromptExpansion": {"command_name": str, "cwd": str},
+    "SessionStart": {"session_id": str, "cwd": str},
+    "Stop": {"session_id": str, "cwd": str},
+}
 
 
 def agent(payload: dict) -> str:

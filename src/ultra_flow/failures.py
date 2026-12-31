@@ -28,6 +28,21 @@ def _project(event: Event | None, payload: dict) -> project_.Project | None:
     return project_.find(Path(payload.get("cwd") or os.getcwd()))
 
 
+def _inside(payload: dict) -> bool:
+    """A uf project on the path from the hook's cwd, found by its marker directory alone."""
+    cwd = payload.get("cwd")
+    start = Path(cwd if isinstance(cwd, str) and cwd else os.getcwd()).resolve()
+    return any((d / project_.STATE).is_dir() for d in (start, *start.parents))
+
+
+def format_changed(runtime: str, name: str, payload: dict, problems: list[str]) -> list[Verdict]:
+    """The hook input lacks a field uf reads: deny product writes inside a uf project, stay silent on other events."""
+    if name != "PreToolUse" or not _inside(payload):
+        return []
+    return [Verdict("deny", f"uf: {runtime} changed the hook format (missing or mistyped: {', '.join(problems)}), "
+                            "uf cannot check this action: run `uf update` or set ULTRA_FLOW=off for now")]
+
+
 def handle(exc: BaseException, runtime: str, name: str, event: Event | None, payload: dict) -> list[Verdict]:
     """A hook crashed: block product writes inside a uf project, stay silent otherwise."""
     write = event.kind == "pre_tool" and event.tool in WRITES if event else name in ("PreToolUse", "pre_tool")
@@ -38,8 +53,7 @@ def handle(exc: BaseException, runtime: str, name: str, event: Event | None, pay
     if not write:
         return []
     if p is None:
-        start = Path(payload.get("cwd") or os.getcwd()).resolve()
-        if not any((d / project_.STATE).is_dir() for d in (start, *start.parents)):
+        if not _inside(payload):
             return []
         return [Verdict("deny", f"uf: internal error ({exc.__class__.__name__}); the project state cannot be read. "
                                 "Run `uf doctor`, or set ULTRA_FLOW=off to work without gates")]
