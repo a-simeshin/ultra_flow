@@ -634,6 +634,14 @@ Owner decision, 2026-12-31. uf supports many runtimes, so every item below works
 5. **Cost in the final Next block**: tokens per stage and an approximate price from a price table in the config, without network; without the table, tokens only; with estimates, marked as such.
 6. **Compared with competitors in E0 together with the invariant**: tokens per change at the same result (the same tasks, the same share of tasks accepted by the checks), per runtime. Savings that come from work no longer being done count as a regression.
 
+### Old installations of ultra_flow
+
+Owner decision, 2026-12-31: the rebuild starts from scratch, so there is no migration tool for the current ultra_flow (v1, the `.claude/` copied by `install.sh`).
+
+- **Detection only.** `uf doctor` and setup recognise v1 hooks (`change_gate.py`, `change_scope.py`, `context_router.py`, the validators) and say once: remove v1 with its own `uninstall.sh`, then run setup. Until then product writes are blocked, because two gate systems in one repository give unpredictable results.
+- **Nothing is converted automatically.** If a team wants its old `refs/` or `refs/project/` as knowledge, it asks the agent through the uf skill, which writes them as OKF pages in an ordinary change.
+- `openspec/specs/` and `openspec/changes/` stay untouched; they belong to the team.
+
 ### One entry point: the uf skill
 
 Owner decision, 2026-12-31: the agent manages everything about uf through one skill, so the user only says what they want in chat.
@@ -1548,7 +1556,7 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 6. **Team work**: groomed on 2026-12-31 (approval levels, relaxing rules, parallel changes).
 7. **Roles of the delivery process**: groomed on 2026-12-31 (see "Roles of the delivery process"): data engineer, ML engineer, data scientist, manual tester, test automation engineer, product owner, business analyst, designer, markup developer, DevOps and SRE, technical writer, architect; new profiles `ml`, `qa`, `product`; every default customisable.
 8. **Performance**: groomed on 2026-12-31 (hook latency, token cost per runtime).
-9. **Migration from the current ultra_flow** to the rebuild.
+9. **Migration from the current ultra_flow**: decided on 2026-12-31: no migration tool, the rebuild starts from scratch; v1 is only detected and its own `uninstall.sh` named.
 10. **User documentation**: site, tutorial, `/ultra_flow:help`.
 11. **Principles B and T in substance**: level A was discussed on 2026-12-31.
 12. **Success criteria**: which E0 numbers count as beating the competitors.
