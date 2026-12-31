@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from ultra_flow import project as project_
+from ultra_flow.contract import model
 from ultra_flow.hooks.event import WRITES, Event, Verdict
 from ultra_flow.project import Project
 
@@ -37,7 +38,7 @@ def write_gate(event: Event) -> Verdict | None:
     if not approval.exists() or json.loads(approval.read_text(encoding="utf-8")).get("hash") != contract_hash(contract):
         return Verdict("deny", f"uf: change {change.name} is not approved; approve the plan before editing")
     rel = project.rel(target)
-    files = json.loads(contract.read_text(encoding="utf-8"))["files"]
+    files = model.files(json.loads(contract.read_text(encoding="utf-8")))
     if not any(project_.same_path(rel, f) for f in files):
         return Verdict("deny", f"uf: {rel} is outside Files of change {change.name} ({', '.join(files)})")
     return None
