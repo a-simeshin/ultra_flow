@@ -4,7 +4,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from ultra_flow import project, state
+from ultra_flow import journal, project, state
 from ultra_flow.contract import model
 
 TASK = re.compile(r"^- \[[ xX]\] (\d+(?:\.\d+)*)\b(.*)$")
@@ -87,3 +87,4 @@ def convert(p: project.Project, name: str) -> None:
     if problems := model.validate(contract):
         raise state.StateError("\n".join(problems))
     state.write_json(p.state / "changes" / name / "contract.json", contract)
+    journal.append(p.state, name, "contract", source="openspec", base_sha=contract["base_sha"], plan_hash=contract["plan_hash"])
