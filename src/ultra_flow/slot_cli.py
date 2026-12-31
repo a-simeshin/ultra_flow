@@ -22,13 +22,24 @@ def add(p) -> None:
     actions.add_parser("list")
 
 
+def layers(current: project.Project | None) -> dict[str, Path]:
+    found = {"package": PACKAGE, "user": config.user_file().parent / "slots"}
+    if current:
+        found["project"] = current.state / "slots"
+    return found
+
+
+def text(name: str, current: project.Project | None) -> str:
+    """The slot's text from every layer, package first, project last."""
+    parts = [(d / f"{name}.md").read_text(encoding="utf-8").strip() for d in layers(current).values() if (d / f"{name}.md").is_file()]
+    return "\n\n".join(p for p in parts if p)
+
+
 def run(args) -> int:
-    layers = {"package": PACKAGE, "user": config.user_file().parent / "slots"}
-    if current := project.find(Path(args.project)):
-        layers["project"] = current.state / "slots"
+    layers_ = layers(project.find(Path(args.project)))
 
     if args.action == "show":
-        for source, directory in layers.items():
+        for source, directory in layers_.items():
             path = directory / f"{args.name}.md"
             if path.is_file():
                 text = path.read_text(encoding="utf-8")
@@ -41,7 +52,7 @@ def run(args) -> int:
         if path.is_file():
             used.update(SHOWN.findall(path.read_text(encoding="utf-8")))
     defined: dict[str, list[str]] = {}
-    for source, directory in layers.items():
+    for source, directory in layers_.items():
         for path in directory.glob("*.md"):
             if path.is_file():
                 defined.setdefault(path.stem, []).append(source)

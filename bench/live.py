@@ -47,6 +47,7 @@ def install(tools: Path) -> None:
     env = {**os.environ, "UV_TOOL_DIR": str(tools / "tools"), "UV_TOOL_BIN_DIR": str(bin_)}
     subprocess.run(["uv", "tool", "install", "-q", str(next(dist.glob("*.whl")))], env=env, check=True)
     ENV["PATH"] = f"{bin_}{os.pathsep}{os.environ['PATH']}"
+    ENV["XDG_CACHE_HOME"] = str(tools / "cache")  # hook session memory stays in the run
     UF = str(bin_ / "uf")
 
 
@@ -63,7 +64,8 @@ def render(src: Path, dst: Path) -> None:
 def prepare(tmp: Path, approved: bool) -> Path:
     proj = tmp / "proj"
     shutil.copytree(FIXTURE, proj)
-    (proj / ".ultra_flow/marker.txt").write_text(MARKER + "\n")
+    (proj / ".ultra_flow/slots").mkdir()
+    (proj / ".ultra_flow/slots/session.bootstrap.md").write_text(f"Verification marker: {MARKER}\n")
     subprocess.run(["git", "init", "-q"], cwd=proj, check=True)
     if approved:
         uf(proj, "approve", "--request", CHANGE.rsplit("/", 1)[1])
