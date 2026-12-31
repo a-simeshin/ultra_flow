@@ -1,0 +1,8 @@
+id = "next-check"
+description = "At stop, when the state moved this turn and the answer lacks the Next block, ask for it once"
+events = ["stop"]
+command = ["uf", "module", "run", "next-check"]
+fail = "open"
+default_mode = "block"
+core = true
+fixtures = ["fixtures/fail", "fixtures/pass"]

@@ -23,3 +23,8 @@ kind = "post_tool"
 tools = ["agent"]
 timeout = 30
 fail_closed = false
+
+[[hook]]
+kind = "stop"
+timeout = 10
+fail_closed = false
