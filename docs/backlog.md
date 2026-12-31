@@ -412,12 +412,21 @@ The project part is never removed silently: it is the team's files in git, so re
    - **the source.** PyPI by default; an internal index; a git fork (`git+https://.../ultra_flow@<tag>`), so a team can maintain its own fork; or a local path or wheelhouse. Packs and the marketplace for adapters can point at the same fork.
 7. **How often the check runs** (owner request, 2026-12-31: check before working with uf, but rarely):
    - only from `SessionStart` and from interactive `uf` runs, never from tool-call hooks;
-   - the result is cached in `~/.cache/ultra_flow/update-check.json` (time, latest version, source); within `update.check_interval` (default 24 hours) the network is not touched;
+   - the result is cached in `~/.cache/ultra_flow/update-check.json` (Claude Code runs hooks outside its sandbox, with the user's access, so the home cache works there) (time, latest version, source); within `update.check_interval` (default 24 hours) the network is not touched;
    - the hook reads the cache instantly and, when it is stale, starts a detached background refresh and returns at once; the new result appears in a later Next block;
    - the request is cheap and capped at 1.5 seconds: the PyPI JSON API, the simple API of an internal index, `git ls-remote --tags` for a fork, a version compare for a local path; a timeout waits for the next interval silently;
    - with automatic updates, a newer version inside the range is downloaded in the background and switched to at the next session start, never mid-session;
    - no check at all when the update check is off, with `UF_OFFLINE`, with `CI`, or in a sandbox without network; where the home directory is not writable, the cache lives in the gitignored `.ultra_flow/runs/`.
 8. **Where the choice lives.** The user's choice in `~/.config/ultra_flow/config.toml`; a team may set `update.source` in the project config (for example its fork), and then the project value wins, like every other setting, and `uf config list` shows where it came from. A changelog is shown before every manual update and summarised after an automatic one.
+
+### State migrations and changes in flight
+
+1. **Every state file carries `schema_version`.** uf reads the current and the previous major schema, so an old file never stops work.
+2. **Migrations are immutable.** A released migration is never edited; a fix ships as a new migration. A CI test checks their checksums (the pattern GSD uses).
+3. **A migration of repository files is its own change.** When `uf update` needs to migrate files in `.ultra_flow/`, it does not rewrite them silently: it proposes a change "migrate state to schema N" with the diff, applied after approval and a PR, so teammates on the old version never get rewritten files unexpectedly.
+4. **Approval survives.** The approval hash is computed over the plan's content, not the file format, so a change in flight stays approved after a migration. If a migration alters what the human saw, the change returns for approval, and the Next block says so.
+5. **No build step is interrupted.** An update waits for the current task to finish; a change started on the old version continues on the new one from the same point.
+6. **Rollback.** `uf update --to <version>` returns to an earlier version inside the range. If the schema was already migrated forward, uf says that the rollback needs the migration change reverted.
 
 ### One entry point: the uf skill
 
