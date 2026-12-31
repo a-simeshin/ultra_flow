@@ -409,7 +409,7 @@ The project part is never removed silently: it is the team's files in git, so re
 4. **Adapter and CLI always match.** The adapter ships inside the wheel; when a plugin came from a marketplace, the shim compares its version with `uf` and names the fix on a mismatch.
 5. **Packs are versioned separately** with `requires_uf = ">=1.4"`, and `uf update` updates them within compatibility.
 6. **Asked at setup** (owner decision, 2026-12-31):
-   - **automatic or manual.** Automatic updates run in the background at most once a day, inside the team's range, never during a running change step, and report what changed in the next Next block. Manual means the update check (if enabled) only adds a line "1.6 is out, the project allows up to 2: `uf update`".
+   - **automatic or manual.** Automatic updates run in the background at most once a day, inside the team's range, never during a running change step, and report what changed in the next Next block. Manual means the update check (if enabled) shows the update prompt described below.
    - **the source.** PyPI by default; an internal index; a git fork (`git+https://.../ultra_flow@<tag>`), so a team can maintain its own fork; or a local path or wheelhouse. Packs and the marketplace for adapters can point at the same fork.
 7. **How often the check runs** (owner request, 2026-12-31: check before working with uf, but rarely):
    - only from `SessionStart` and from interactive `uf` runs, never from tool-call hooks;
@@ -438,6 +438,20 @@ Runtimes release often, and a new version can change the hook input format or st
 3. **A liveness check at session start.** `SessionStart` records which events actually arrived in the previous session. If there were edits but `PreToolUse` never fired, the Next block says the gates did not see the edits and names the runtime and its version. `uf ci` in the PR stays the backstop.
 4. **Approval without its event.** If `UserPromptSubmit` stops arriving, approval by phrase is switched off and only `/ultra_flow:approve` works; the Next block says so.
 5. **On the release side.** The E7 live matrix runs against fresh runtime versions, locally first and nightly in CI later, so a broken format is caught by uf and an updated descriptor ships before users hit it.
+
+### The update prompt before work on a task
+
+Owner decision, 2026-12-31: when a new uf version is out, a hook asks the user before further work on the task whether to update, explains what changed, and says how to update.
+
+1. **When it asks.** At `SessionStart` and before the first prompt of a new task (`UserPromptSubmit`), from the cached update check, so no network call blocks the prompt. Never in the middle of a build step: the prompt waits for the current task to finish. In automatic mode there is no prompt; the next Next block reports what was installed.
+2. **What it shows.** The installed and the new version, and the changelog of the versions in between in two short lists, "added" and "fixed", taken from the release notes. Fixes that matter for this machine come first: a fix for the user's runtime and its version, or for a stack the project uses. The source (PyPI, internal index, fork) is named.
+3. **The choice, answered in chat:**
+   - **yes**: the agent runs `uf update` through the uf skill, shows the result and continues the task;
+   - **yes, but not now**: the user names when to remind ("in an hour", "tomorrow", "in a week", or any period); `uf update --snooze <period>` stores it in the update cache, and until then the prompt stays silent;
+   - **no**: `uf update --skip <version>` skips this version; the next release asks again.
+4. **How to update, always written out.** The prompt ends with the exact command (`uf update`, or `uv tool upgrade ultra-flow` for the source configured), what it will do (redeploy adapters, propose a state migration change if one is needed) and that `uf update --to <version>` rolls it back.
+5. **Outside the team's range.** If the new version is a major one outside `uf_version`, the prompt does not offer to install it: it says that moving to it is a change in the repository and offers to start grooming that change.
+6. **When the current version is broken.** If a hook input failed the dialect schema (see above) and a newer version fixes it, the prompt says so first: "your Claude Code 2.4 changed the hook format, uf 1.6 fixes this". Snoozing is still allowed, but product writes stay blocked until the update or `ULTRA_FLOW=off`.
 
 ### Telemetry: off by default, deferred
 
