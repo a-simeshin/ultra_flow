@@ -55,10 +55,16 @@ def test_subagent_return_reports_the_artifact_as_context(repo, runtime, name):
     assert "changed src/allowed.txt" in out["hookSpecificOutput"]["additionalContext"], "the artifact module must report"
 
 
-def test_background_agent_is_not_checked_yet(repo):
+def _background_claude(repo):
     e = event("claude-code-S6-PostToolUse-Agent.json", repo)
     e["tool_input"]["run_in_background"] = True
-    context = run("claude-code", "PostToolUse", e)["hookSpecificOutput"]["additionalContext"]
+    return e
+
+
+@pytest.mark.parametrize(("runtime", "make"), [("claude-code", _background_claude),
+                                               ("gigacode", lambda repo: event("gigacode-S6-PostToolUse-background.json", repo))])
+def test_background_agent_is_not_checked_yet(repo, runtime, make):
+    context = run(runtime, "PostToolUse", make(repo))["hookSpecificOutput"]["additionalContext"]
     assert "nothing is checked yet" in context and "uf scope demo-k3f9" in context
 
 
