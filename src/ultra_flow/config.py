@@ -1,0 +1,98 @@
+"""Layered settings: package defaults, profile, user, project. Every value knows its source."""
+
+import hashlib
+import json
+import os
+import sys
+import tomllib
+from pathlib import Path
+
+from ultra_flow import modules
+
+TABLES = {"approval", "stuck", "locate", "language", "wait", "update"}
+SCALARS = {"profile", "uf_version"}
+
+
+class ConfigError(ValueError):
+    pass
+
+
+def user_file() -> Path:
+    if sys.platform == "win32":
+        return Path(os.environ.get("APPDATA", Path.home() / "AppData/Roaming")) / "ultra_flow/config.toml"
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "ultra_flow/config.toml"
+
+
+def _read(path: Path) -> dict:
+    if not path.is_file():
+        return {}
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(f"{path}: {exc}") from exc
+
+
+def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict:
+    flat = {}
+    for key, value in data.items():
+        if key in SCALARS:
+            flat[key] = value
+        elif key in TABLES and isinstance(value, dict):
+            flat |= {f"{key}.{k}": v for k, v in value.items()}
+        elif key == "modules" and isinstance(value, dict):
+            for mid, table in value.items():
+                if mid not in known:
+                    raise ConfigError(f"{path}: modules.{mid}: unknown module")
+                for k, v in table.items():
+                    if k == "mode":
+                        if v not in modules.MODES:
+                            raise ConfigError(f"{path}: modules.{mid}.mode: {v!r} is not one of {sorted(modules.MODES)}")
+                        flat[f"modules.{mid}.mode"] = v
+                    elif k == "params" and isinstance(v, dict):
+                        flat |= {f"modules.{mid}.params.{p}": pv for p, pv in v.items()}
+                    else:
+                        raise ConfigError(f"{path}: modules.{mid}.{k}: unknown key")
+        else:
+            raise ConfigError(f"{path}: {key}: unknown key")
+    return flat
+
+
+def _profile_file(state: Path | None, name: str) -> Path | None:
+    for root in ([state / "profiles"] if state else []) + [Path(str(modules.builtin_dir().parent / "profiles"))]:
+        if (root / name / "profile.toml").is_file():
+            return root / name / "profile.toml"
+    return None
+
+
+def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[object, str]]:
+    known = modules.discover(state)
+    merged: dict[str, tuple[object, str]] = {}
+    for m in known.values():
+        merged[f"modules.{m.id}.mode"] = (m.default_mode, "default")
+        merged |= {f"modules.{m.id}.params.{k}": (v, "default") for k, v in m.params.items()}
+    project_file = state / "config.toml" if state else None
+    user = {} if project_only else _flatten(_read(user_file()), user_file(), known)
+    project = _flatten(_read(project_file), project_file, known) if project_file else {}
+    name = project.get("profile", user.get("profile"))
+    if name:
+        pf = _profile_file(state, name)
+        if pf is None:
+            raise ConfigError(f"profile {name!r} not found")
+        merged |= {k: (v, f"profile:{name}") for k, v in _flatten(_read(pf), pf, known).items()}
+    merged |= {k: (v, "user") for k, v in user.items()}
+    merged |= {k: (v, "project") for k, v in project.items()}
+    return merged
+
+
+def mode(cfg: dict, module_id: str) -> str:
+    return cfg[f"modules.{module_id}.mode"][0]
+
+
+def weakened(state: Path | None, cfg: dict) -> str | None:
+    weak = [f"{m.id} {mode(cfg, m.id)}" for m in modules.discover(state).values() if m.core and mode(cfg, m.id) != "block"]
+    return f"Weakened guarantees: {', '.join(weak)}" if weak else None
+
+
+def config_hash(state: Path) -> str:
+    effective = {k: v for k, (v, _) in load(state, project_only=True).items()}
+    return hashlib.sha256(json.dumps(effective, sort_keys=True).encode()).hexdigest()
