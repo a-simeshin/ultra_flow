@@ -96,7 +96,7 @@ def check(name: str) -> str | None:
 
 TASK = re.compile(r"^- \[[ xX]\] (\d+(?:\.\d+)*)\b", re.M)
 SCENARIO = re.compile(r"^#### Scenario:\s*(.+?)\s*$", re.M)
-PURPOSE = re.compile(r"^## Purpose[ \t]*\n(.*?)(?=^## |\Z)", re.M | re.S)
+PURPOSE = re.compile(r"^## Purpose[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
 
 def lint(name: str) -> list[str]:
