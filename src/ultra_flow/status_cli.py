@@ -40,6 +40,8 @@ def add_status(p: argparse.ArgumentParser) -> None:
 
 def _line(s: dict) -> str:
     progress = f" {s['task']} of {s['tasks']}" if s["state"] == "building" else ""
+    if s["stuck"]:
+        progress += " (stuck)"
     last = s["last_event"]
     return f"{s['change']}\t{s['state']}{progress}\t" + (f"last: {last['event']} at {last['at']}" if last else "no events")
 
