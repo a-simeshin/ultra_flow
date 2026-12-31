@@ -118,3 +118,20 @@ def test_approved_change_is_skipped_only_in_batch(repo):
     shutil.copytree(FIXTURES / "lint/short", repo / CHANGE, dirs_exist_ok=True)
     assert uf(repo, "lint").returncode == 0
     assert uf(repo, "lint", "demo").returncode == 1
+
+
+MODIFIED = ("## MODIFIED Requirements\n\n### Requirement: {req}\nThe command SHALL write one line per record.\n\n"
+            "#### Scenario: Export rows\n- **WHEN** two records are exported\n- **THEN** the output contains two lines\n")
+
+
+@pytest.mark.parametrize(("other_req", "fails"), [("Export records", True), ("Import records", False)])
+def test_two_open_changes_modifying_one_requirement(repo, other_req, fails):
+    (repo / "openspec/specs/export").mkdir(parents=True)
+    (repo / "openspec/specs/export/spec.md").write_text("# export\n")
+    (repo / CHANGE / "specs/export/spec.md").write_text(MODIFIED.format(req="Export records"))
+    other = repo / "openspec/changes/other/specs/export"
+    other.mkdir(parents=True)
+    (other / "spec.md").write_text(MODIFIED.format(req=other_req))
+    r = uf(repo, "lint", "demo")
+    assert r.returncode == int(fails), r.stderr
+    assert ('requirement "Export records" is also MODIFIED by open change other' in r.stderr) == fails

@@ -36,6 +36,9 @@ def validate(c: dict) -> list[str]:
             for key in ("files", "tests", "depends"):
                 if need(key, list, t, at) and not all(isinstance(x, str) for x in t[key]):
                     problems.append(f"{at}{key}: expected strings")
+            estimate = t.get("estimate_lines", 0)
+            if type(estimate) is not int or estimate < 0:
+                problems.append(f"{at}estimate_lines: expected a non-negative integer")
             ids.add(t.get("id"))
         for i, t in enumerate(c["tasks"]):
             problems += [f"tasks[{i}].depends: unknown task {d!r}" for d in t.get("depends") or [] if d not in ids]

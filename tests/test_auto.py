@@ -4,7 +4,8 @@ import subprocess
 import pytest
 from test_hook import event, run
 
-from ultra_flow import approval
+from ultra_flow import approval, project
+from ultra_flow.gates.review import plan_hash
 from ultra_flow.hooks import session
 
 NAME = "demo-k3f9"
@@ -21,9 +22,8 @@ def typed(tmp, text):
 
 
 def review(tmp, verdict="PASS", h=None):
-    state = tmp / "proj/.ultra_flow"
-    h = h or approval.approval_hash(state, NAME)[0]
-    (state / f"changes/{NAME}/review.md").write_text(f"Verdict: {verdict}\nHash: {h}\n\nNo findings.\n")
+    h = h or plan_hash(project.find(tmp / "proj"), NAME)
+    (tmp / f"proj/.ultra_flow/changes/{NAME}/review.md").write_text(f"## m (cycle 1)\n\nVerdict: {verdict}\nPlan hash: {h}\n\nNo findings.\n")
 
 
 @pytest.fixture

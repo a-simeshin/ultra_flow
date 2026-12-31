@@ -12,6 +12,7 @@ from ultra_flow import (
     approval_cli,
     config_cli,
     doctor,
+    done,
     failures,
     lifecycle,
     locate,
@@ -23,9 +24,10 @@ from ultra_flow import (
     scaffold,
     slot_cli,
     status_cli,
+    update,
 )
 from ultra_flow.contract import cli as contract_cli
-from ultra_flow.gates import lint, scope, size
+from ultra_flow.gates import lint, review, scope, size
 from ultra_flow.modules import cli as modules_cli
 from ultra_flow.principles import cli as principles_cli
 
@@ -54,6 +56,7 @@ COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args
 COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
 COMMANDS["contract"] = ("convert an OpenSpec change, show or check its contract", contract_cli.add_contract, contract_cli.contract)
 COMMANDS["lint"] = ("check changes before approval", lint.add, lint.run)
+COMMANDS["archive"] = ("archive one OpenSpec change and check its scenarios reached the live spec", lint.add_archive, lint.run_archive)
 COMMANDS["scope"] = ("check the working tree against a change after a builder returns", scope.add, scope.run)
 COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
 COMMANDS["bug"] = ("draft an issue for a uf internal error; uf sends nothing", failures.add_bug, failures.bug)
@@ -107,7 +110,10 @@ def _module(args: argparse.Namespace) -> int:
 COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures", _module_args, _module)
 COMMANDS["new"] = ("scaffold a module or profile with a failing and a passing example", scaffold.add, scaffold.run)
 COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
+COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch is green", done.add, done.run)
+COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
+COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("diagnose hook performance", doctor.add, doctor.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
@@ -131,6 +137,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.command:
         parser().print_help()
         return 0
+    if args.command not in ("update", "hook") and sys.stdin.isatty() and sys.stdout.isatty():
+        update.check(Path(args.project))
     return COMMANDS[args.command][2](args)
 
 
