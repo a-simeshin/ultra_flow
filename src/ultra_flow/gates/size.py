@@ -1,11 +1,16 @@
 """Classify planned files using the nearest build manifest."""
 
 import argparse
+import json
 import re
+import subprocess
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from ultra_flow.contract import cli, model
+from ultra_flow.principles import config
+from ultra_flow.scan import b1
 
 MANIFESTS = ("pom.xml", "build.gradle", "build.gradle.kts", "package.json", "pyproject.toml", "Cargo.toml", "go.mod")
 MIGRATION = re.compile(r"(^|/)(db/migration|migrations?|changelog)/|\.changelog\.(xml|ya?ml|sql)$", re.IGNORECASE)
@@ -43,6 +48,15 @@ def classify(root: Path, files: list[str]) -> tuple[str, list[str]]:
 
 def add(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("change")
+    parser.add_argument("--base", help="compare the working tree with this ref (default: contract base or HEAD)")
+    parser.add_argument("--json", action="store_true")
+
+
+def _default_base(root: Path) -> str:
+    head = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD"], cwd=root, capture_output=True, check=False)
+    if head.returncode == 0:
+        return "HEAD"
+    return subprocess.check_output(["git", "hash-object", "-t", "tree", "--stdin"], cwd=root, input=b"").decode().strip()
 
 
 def run(args: argparse.Namespace) -> int:
@@ -50,9 +64,28 @@ def run(args: argparse.Namespace) -> int:
     if p is None:
         return 2
     try:
-        cls, reasons = classify(p.root, model.files(cli.plan(p, args.change)))
-    except (OSError, ValueError) as exc:
+        plan = cli.plan(p, args.change)
+        cls, reasons = classify(p.root, model.files(plan))
+        report = None
+        if (p.root / ".git").exists() or args.base:
+            principles = config.read(p.state)
+            limit = principles.get("b1", {}).get("limit", 200)
+            base = args.base or plan.get("base_sha") or _default_base(p.root)
+            report = b1.count(p.root, base, None, principles)
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1
+    if args.json:
+        details = dict(asdict(report), total=report.total, limit=limit) if report else None
+        print(json.dumps({"class": cls, "reasons": reasons, "b1": details}))
+        return 0
     print(f"{cls}: {'; '.join(reasons)}")
+    if report:
+        print(f"B1: {report.total} production lines (limit {limit})")
+        for path, lines in report.counted.items():
+            print(f"  {path}: {lines}")
+        for path, reason in report.excluded.items():
+            print(f"  excluded: {path} ({reason})")
+        for path in report.binary:
+            print(f"  binary: {path}")
     return 0
