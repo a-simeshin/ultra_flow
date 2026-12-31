@@ -345,6 +345,7 @@ The **discipline profile** defines what counts as the product, how to verify it,
 | `architecture` | `docs/adr/`, C4 or Structurizr, `mkdocs.yml` | ADRs, diagrams, decision documents | Check that the ADR template is complete, links resolve, and diagrams render | Decisions include alternatives and consequences. Changes to accepted ADRs require new ADRs |
 | `ui` | `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, stylesheets, iOS and Android UI directories | UI code, design tokens, `PRODUCT.md`, `DESIGN.md` | `impeccable detect --json` on changed UI files, e2e with real input on critical paths, screenshots of every touched state | `## Surface` in the proposal lists the touched states; a programmatic click does not prove clickability; a redesign is class L |
 | `infra` | `*.tf`, `.terraform.lock.hcl`, shell scripts, `Dockerfile`, Kubernetes manifests | infrastructure code, scripts | `terraform fmt`, `validate`, tflint, trivy or checkov, `terraform test`, shellcheck, bats | The agent never runs `apply` or any command that changes a real environment; plan-only tests are flagged |
+| `ml` | `dvc.yaml`, `MLproject`, Hydra configs, `torch`, `sklearn`, `mlflow` dependencies | Training and inference code, configs, evaluation specs (weights and data excluded) | Smoke training on a tiny subset, evaluation on a fixed set against the baseline | The metric delta comes with its invariant; the agent never runs full training or a registry promotion; tolerance-based comparisons; explicit leakage-free split |
 | `docs` | Markdown only | Documents | Markdown linter, link checker | None |
 
 This clarifies two aspects of the principles.
@@ -1295,6 +1296,17 @@ Owner decision, 2026-12-31.
 - **Gates that help**: a dbt test for every modified model and a ratchet for untested models; a mart schema or contract change raises the class to L; **the agent never touches production data**, like `apply` in `infra`: commands with `--target prod` and production backfills are denied; the agent prepares the command and the human runs it.
 - **Switched off**: the `software` T rules; B1 does not count seeds or generated SQL; the linter runs on modified models only.
 - **Gain**: no consumer broken silently, every modified model tested, before and after evidence in the PR so the reviewer does not recheck by hand.
+
+### ML engineer
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: a training pipeline, features, model evaluation, serving (an inference endpoint), retraining, promotion in the model registry, drift monitoring.
+- **Coverage**: a new `ml` profile (indicators `dvc.yaml`, `MLproject`, Hydra configs, `torch`, `sklearn`, `mlflow` dependencies) with PyTorch, scikit-learn, MLflow and DVC stacks. The product is training and inference code, configs and evaluation specs; weights and data are excluded from B1 and live in DVC or LFS.
+- **Approves and receives**: the metric delta against the baseline on a fixed evaluation set (X before, Y after, tolerance Z); the invariant next to it (same data version, same split, same number of examples), so a better metric cannot come from evaluation that stopped running; a reproducibility record (data version, config, seed, commit); the inference contract (input and output schema).
+- **Gates that help**: a smoke training run on a tiny subset (one batch, a few steps, a fixed seed) as `check.fast`; evaluation on the fixed set with a regression threshold as `check.full`; **the agent never runs full training or a promotion to production in the registry** (it costs money and GPU time and changes production), it prepares the command and the human runs it; a leakage check (an explicit train and test split by key or time, no overlap); tests compare metrics with a tolerance, never exact equality.
+- **Switched off**: T rules that demand exact equality of values, replaced by the tolerance rule.
+- **Gain**: no silent metric regression, every model change arrives with its delta and invariant, experiments are reproducible, and the agent does not burn the GPU budget.
 
 ## Epics
 
