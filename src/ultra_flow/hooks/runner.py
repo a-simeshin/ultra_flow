@@ -6,7 +6,7 @@ import sys
 from collections.abc import Callable
 
 from ultra_flow import health
-from ultra_flow.hooks import dialects, gates
+from ultra_flow.hooks import dialects, gates, session
 from ultra_flow.hooks.event import Event, Verdict
 
 GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
@@ -29,7 +29,7 @@ def run(runtime: str, name: str, stdin: str) -> dict | None:
         if problems := health.format_problems(dialect.REQUIRED.get(name, {}), payload):
             return dialect.render(name, failures.format_changed(runtime, name, payload, problems))
         event = dialect.parse(name, payload)
-        health.count(event)
+        session.count(event)
         if os.environ.get("ULTRA_FLOW") == "off":
             failures.ungated(event)
             return None

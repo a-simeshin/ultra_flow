@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ultra_flow import project as project_
 from ultra_flow import runtimes, state
-from ultra_flow.hooks import gates
+from ultra_flow.hooks import session
 from ultra_flow.hooks.event import Event
 
 FILE = "hook-health.json"
@@ -44,19 +44,12 @@ def version(descriptor: dict) -> str | None:
     return found[0] if found else None
 
 
-def count(event: Event) -> None:
-    """Every hook call counts its event kind in the session file, so the next session can tell which events went missing."""
-    if event.session_id:
-        events = gates._session(event.session_id).get("events", {})
-        gates._remember(event.session_id, events=events | {event.kind: events.get(event.kind, 0) + 1})
-
-
 def _git(root: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False).stdout.strip()
 
 
 def _previous(root: Path, session_id: str) -> dict | None:
-    sessions = gates._session_file(session_id).parent
+    sessions = session.session_file(session_id).parent
     found = []
     for f in sessions.glob("*.json") if sessions.is_dir() else []:
         if f.stem == Path(session_id).name:
@@ -102,6 +95,6 @@ def session_start(event: Event) -> None:
             phrase = False
             lines.append(f"uf: the previous session ({who}) sent no UserPromptSubmit event: approval by phrase is off, "
                          "use the approve command.")
-    gates._remember(event.session_id, project=str(project.root), head=head, runtime=event.runtime, version=ver)
+    session.remember(event.session_id, project=str(project.root), head=head, runtime=event.runtime, version=ver)
     state.ensure_runs_dir(state.runs_dir(project.state))
     state.write_json(state.runs_dir(project.state) / FILE, {"lines": lines, "phrase_approval": phrase, "runtime": event.runtime, "version": ver})

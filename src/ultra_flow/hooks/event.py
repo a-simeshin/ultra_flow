@@ -28,3 +28,10 @@ class Verdict:
     decision: str  # "deny", "block" (stop: keep going) or "context"; uf never allows, it stays silent
     reason: str = ""
     context: str = ""
+
+
+def say(verdict: dict, agent: str) -> str:
+    """A blocking module verdict as the deny reason: subagents report to the orchestrator, the main agent gets `next`."""
+    if agent == "sub":
+        return f"{verdict['reason']}; stop and report this to the orchestrator"
+    return f"{verdict['reason']}; {verdict['next']}" if verdict.get("next") else verdict["reason"]
