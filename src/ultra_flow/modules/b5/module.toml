@@ -1,0 +1,6 @@
+id = "b5"
+description = "Keep refactoring and behavior changes separate"
+events = ["change_end"]
+command = ["uf", "module", "run", "b5"]
+default_mode = "off"
+fixtures = ["fixtures/fail", "fixtures/pass"]
