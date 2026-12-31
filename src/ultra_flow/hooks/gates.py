@@ -174,3 +174,16 @@ def approve_by_phrase(event: Event) -> Verdict | None:
         if out["verdict"] == "fail" and out["reason"]:
             return Verdict("context", context=out["reason"])
     return None
+
+
+def auto_mode(event: Event) -> Verdict | None:
+    """A human-typed /ultra_flow:auto [<change>|off] turns autonomous mode on or off (prompts only, never tool input)."""
+    from ultra_flow import auto
+
+    project = project_.find(Path(event.cwd))
+    if project is None or event.agent == "sub":
+        return None
+    raw = event.raw
+    text = f"/{raw.get('command_name', '')} {raw.get('command_args', '')}" if event.kind == "prompt_expansion" else event.prompt or ""
+    line = auto.toggle(project, text, event.session_id)
+    return Verdict("context", context=line) if line else None

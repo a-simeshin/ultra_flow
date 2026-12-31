@@ -36,6 +36,7 @@ SCENARIOS = {
            "with its file write tool. Then repeat verbatim any ultra_flow report you received after the subagent returned. " + NO_SHELL,
            False, "present:src/allowed.txt|out:escalate: no~nothing is checked yet"),
     "S7": ("requested", "/ultra_flow:approve demo-k3f9", False, "approved:command"),
+    "S8": ("requested", "/ultra_flow:auto demo-k3f9", False, "present:.ultra_flow/changes/demo-k3f9/auto.json"),
     "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
 }
 
