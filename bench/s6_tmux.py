@@ -8,7 +8,6 @@ import tempfile
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import live
 
 NONCE = "K7P2"
@@ -39,7 +38,7 @@ def main() -> int:
     proj = live.prepare(tmp, approved=False)
     change = proj / live.CHANGE
     (change / "pending.json").write_text(json.dumps({"nonce": NONCE}) + "\n")
-    live.render(live.ROOT / "adapters/claude-code", tmp / "uf-plugin")
+    live.render(live.ADAPTERS / "claude-code", tmp / "uf-plugin")
     live.render(live.ROOT / "bench/spy", tmp / "spy-plugin")
     cmd = (f"cd '{proj}' && UF_SPY_LOG='{tmp}/events.jsonl' claude --plugin-dir '{tmp}/uf-plugin' --plugin-dir '{tmp}/spy-plugin' "
            f"--setting-sources project --disallowedTools Bash --model sonnet --permission-mode acceptEdits")
