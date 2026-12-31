@@ -24,9 +24,9 @@ def _hook_args(p: argparse.ArgumentParser) -> None:
 
 
 def _hook(args: argparse.Namespace) -> int:
-    from ultra_flow import hooks
+    from ultra_flow.hooks import runner
 
-    return hooks.main(args.runtime, args.event)
+    return runner.main(args.runtime, args.event)
 
 
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
