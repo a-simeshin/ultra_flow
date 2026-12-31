@@ -1,5 +1,17 @@
 {
  "hooks": {
+  "PostToolUse": [
+   {
+    "hooks": [
+     {
+      "command": "uf hook gigacode PostToolUse",
+      "timeout": 30000,
+      "type": "command"
+     }
+    ],
+    "matcher": "agent"
+   }
+  ],
   "PreToolUse": [
    {
     "hooks": [

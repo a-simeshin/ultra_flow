@@ -1,0 +1,17 @@
+{
+ "kind": "post_tool",
+ "runtime": "gigacode",
+ "tool": "agent",
+ "input": {
+  "description": "Reply single word done",
+  "prompt": "reply with the single word done",
+  "subagent_type": "general-purpose",
+  "run_in_background": false
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "7294d3a0-220b-4a6b-b375-2bd9e23940f2",
+ "prompt_id": "7294d3a0-220b-4a6b-b375-2bd9e23940f2########0",
+ "prompt": null
+}

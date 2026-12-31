@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -24,6 +25,7 @@ def run(m: Manifest) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
             if (d / "files").is_dir():
                 shutil.copytree(d / "files", tmp, dirs_exist_ok=True)
+            subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)  # modules may read git state; all files are untracked
             payload = {**protocol.request(m, {"kind": m.events[0]}, Path(tmp), None, None, "block", []), **req}
             out = protocol.run(m, payload, Path(tmp))
         if out["verdict"] != want:

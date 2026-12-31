@@ -39,6 +39,23 @@ def _builtin(check, req: dict) -> dict:
     return {"reason": "", **check(req)}
 
 
+def _modules(kind: str, event: Event, project: Project, changes: list[dict], paths: list[str]):
+    """Yield (module, mode, run, report) for every module on this event kind that is not off."""
+    cfg = config.load(project.state)
+    report = modules.report_path(project.state, changes[0]["name"] if changes else "project")
+    ev = {k: v for k, v in asdict(event).items() if k != "raw"}
+    response = event.raw.get("tool_response")
+    ev["response_status"] = response.get("status") if isinstance(response, dict) else None
+    for m in modules.discover(project.state).values():
+        mode = config.mode(cfg, m.id)
+        if kind not in m.events or mode == "off":
+            continue
+        req = {**protocol.request(m, ev, project.root, None, None, mode, paths), "changes": changes}
+        own = builtins.BUILTINS.get(m.id) if m.path.is_relative_to(modules.builtin_dir()) else None
+        run = partial(_builtin, own, req) if own else partial(protocol.run, m, req, project.root, report)
+        yield m, mode, run, report
+
+
 def write_gate(event: Event) -> Verdict | None:
     """Run every pre_tool module on a file-tool write; the first blocking verdict denies."""
     if event.tool not in WRITES:
@@ -49,21 +66,24 @@ def write_gate(event: Event) -> Verdict | None:
     project = project_.find(target.parent)
     if project is None:
         return None
-    changes = open_changes(project)
-    cfg = config.load(project.state)
-    report = modules.report_path(project.state, changes[0]["name"] if changes else "project")
-    ev = {k: v for k, v in asdict(event).items() if k != "raw"}
-    for m in modules.discover(project.state).values():
-        if "pre_tool" not in m.events:
-            continue
-        mode = config.mode(cfg, m.id)
-        req = {**protocol.request(m, ev, project.root, None, None, mode, [project.rel(target)]), "changes": changes}
-        own = builtins.BUILTINS.get(m.id) if m.path.is_relative_to(modules.builtin_dir()) else None
-        run = partial(_builtin, own, req) if own else partial(protocol.run, m, req, project.root, report)
-        verdict = modules.evaluate(m, mode, run, report)
-        if verdict:
+    for m, mode, run, report in _modules("pre_tool", event, project, open_changes(project), [project.rel(target)]):
+        if verdict := modules.evaluate(m, mode, run, report):
             return Verdict("deny", _say(verdict, event.agent))
     return None
+
+
+def post_tool(event: Event) -> Verdict | None:
+    """After a subagent returns, post_tool modules report as context; they never block."""
+    if event.tool != "agent":
+        return None
+    project = project_.find(Path(event.cwd))
+    if project is None:
+        return None
+    contexts = []
+    for _m, _mode, run, _report in _modules("post_tool", event, project, open_changes(project), []):
+        if text := run().get("context"):
+            contexts.append(text)
+    return Verdict("context", context="\n\n".join(contexts)) if contexts else None
 
 
 def marker_context(event: Event) -> Verdict | None:

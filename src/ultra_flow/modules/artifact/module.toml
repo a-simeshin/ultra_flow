@@ -1,0 +1,8 @@
+id = "artifact"
+description = "When a subagent returns, report its artifact: changed files, outside Files, size, escalation"
+events = ["post_tool"]
+command = ["uf", "module", "run", "artifact"]
+fail = "open"
+default_mode = "block"
+core = true
+fixtures = ["fixtures/fail", "fixtures/pass"]

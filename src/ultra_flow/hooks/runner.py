@@ -9,6 +9,7 @@ from ultra_flow.hooks.event import Event, Verdict
 
 GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
     "pre_tool": [gates.write_gate],
+    "post_tool": [gates.post_tool],
     "session_start": [gates.marker_context],
     "prompt": [gates.approve_by_phrase],
 }
