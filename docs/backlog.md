@@ -1,749 +1,751 @@
-# Бэклог развития ultra_flow
+# ultra_flow product backlog
 
-Итог груминга от 2026-12-31. Документ фиксирует цель, решения владельца, принципы инженерной гигиены и эпики. Открытые вопросы первого раунда закрыты, решения внесены в таблицу решений владельца.
+Results of the 2026-12-31 grooming session. This document records the goal, the owner's decisions, engineering hygiene principles, and epics. All questions from the first round have been resolved, and the decisions appear in the owner decisions table.
 
-## Цель
+## Goal
 
-Сделать ultra_flow конкурентоспособной альтернативой [GSD Core](https://github.com/open-gsd/gsd-core) и [Superpowers](https://github.com/obra/superpowers) и при этом оставить его максимально простым. Идея потока не меняется:
+**The concept's end goal** (owner, 2026-12-31): an engineer states what needs to be done and gets consistent agent work, whether ultra_flow runs alone or together with any other solution. Every decision in this backlog is checked against that goal: does the agent's work stay consistent when any other framework is installed alongside?
 
-1. Сначала план, затем реализация.
-2. Если задача слишком большая, она декомпозируется, и каждая часть снова проходит план.
-3. План проходит адверсариальное ревью, после чего его смотрит и апрувит человек.
-4. Внутри потока используются знания из внешнего источника помимо context7: базы знаний okf-wiki со скиллами поиска и записи.
+Make ultra_flow a competitive alternative to [GSD Core](https://github.com/open-gsd/gsd-core) and [Superpowers](https://github.com/obra/superpowers) while keeping it as simple as possible. The workflow retains its original design.
 
-## Положение относительно конкурентов
+1. Plan first, then implement.
+2. If a task is too large, break it down and put each part through planning again.
+3. The plan undergoes adversarial review before a human reviews and approves it.
+4. In addition to context7, the workflow draws on an external knowledge source, the okf-wiki knowledge base with its search and write skills.
 
-Замер сделан 2026-12-31 по свежим клонам репозиториев.
+## Competitive comparison
+
+Measurements were taken on 2026-12-31 using fresh repository clones.
 
 | | ultra_flow | Superpowers | GSD Core | OpenSpec |
 |---|---|---|---|---|
-| Что это | поток с гейтами поверх OpenSpec | набор скиллов-методик | система управления контекстом и фазами | формат спецификаций и CLI для change |
-| Объём | 3 команды, 3 агента, около 13,5 тыс. строк, из них около 9 тыс. приходится на справочники по Java, React и Python | 15 скиллов, около 23 тыс. строк | около 70 команд, около 45 агентов, около 480 тыс. строк | CLI на TypeScript (около 62 тыс. строк в `src`), 13 скиллов |
-| Звёзды GitHub | | около 346 тыс. | 12,8 тыс.; прежний репозиторий gsd-build/get-shit-done (64 тыс.) архивирован 2026-06-26 | около 78 тыс. |
-| Рантаймы | только Claude Code | около 16 агентов | около 10 | больше 30 ассистентов через скиллы |
-| Установка | `curl \| bash`, копирование `.claude/` в проект | плагин из маркетплейса | `npx @opengsd/gsd-core` | npm, Homebrew, curl, Nix; затем `openspec init` |
-| Апрув человека | жёсткий: апрув ставит только человек, он привязан к хешу содержимого | согласие в чате | шаги Discuss и Verify, описанные в промптах | человек смотрит план до кода, фиксированных гейтов нет: артефакты можно менять в любой момент |
-| Ревью плана | только класс L | самопроверка по чек-листу | `gsd-plan-checker` и цикл кросс-вендорного ревью `plan-review-convergence` | нет; `openspec-verify-change` сверяет реализацию с артефактами силами модели |
-| Декомпозиция | нет | предложение разделить работу, если в ней несколько независимых проектов | milestone и phase | нет; stores (бета) выносят планирование в отдельный репозиторий для изменений в нескольких репозиториях |
-| Внешние знания | context7, Serena | нет | MemPalace, `extract-learnings` | живые спеки `openspec/specs` и общие stores |
-| Проверка результата | скриптами: scope, сборка, тест на каждый сценарий | промптами: TDD, verification-before-completion | агенты-верификаторы | `validate --strict` проверяет формат артефактов; соответствие кода проверяет модель |
+| Description | Gated workflow built on OpenSpec | Collection of skills for development practices | Context and phase management system | Specification format and CLI for changes |
+| Size | 3 commands, 3 agents, about 13,500 lines, including about 9,000 lines of Java, React, and Python reference material | 15 skills, about 23,000 lines | About 70 commands, 45 agents, and 480,000 lines | TypeScript CLI (about 62,000 lines in `src`), 13 skills |
+| GitHub stars | | About 346,000 | 12,800. The previous repository gsd-build/get-shit-done (64,000) was archived on 2026-06-26 | About 78,000 |
+| Runtimes | Claude Code only | About 16 agents | About 10 | More than 30 assistants via skills |
+| Installation | `curl \| bash`, copy `.claude/` into the project | Marketplace plugin | `npx @opengsd/gsd-core` | npm, Homebrew, curl, or Nix, then `openspec init` |
+| Human approval | Strict. Only a human can approve, and approval is bound to the content hash | Consent in chat | Discuss and Verify steps defined in prompts | A human reviews the plan before coding. There are no fixed gates, so artifacts can change at any time |
+| Plan review | Class L only | Self-review with a checklist | `gsd-plan-checker` and the cross-vendor review loop `plan-review-convergence` | None. `openspec-verify-change` uses a model to check the implementation against the artifacts |
+| Decomposition | None | Suggests splitting the work if it spans several independent projects | Milestones and phases | None. Stores (beta) move planning to a separate repository for changes spanning multiple repositories |
+| External knowledge | context7, Serena | None | MemPalace, `extract-learnings` | Live specs in `openspec/specs` and shared stores |
+| Result verification | Scripts check scope, the build, and a test for each scenario | Prompts for TDD and verification-before-completion | Verifier agents | `validate --strict` checks artifact format. A model checks code conformance |
 
-OpenSpec стоит особняком: это не поток работы агента, а формат и CLI. Он даёт то, на чём держится контракт ultra_flow: change со сценариями WHEN/THEN, `validate --strict` и `archive` в живые спеки. Принуждения в нём нет: ни хуков, ни апрува, ни проверки кода, всё остальное делают скиллы, то есть промпты.
+OpenSpec stands apart as a format and CLI rather than an agent workflow. It provides the foundation for the ultra_flow contract, including changes with WHEN/THEN scenarios, `validate --strict`, and `archive` to merge changes into live specs. It provides no enforcement through hooks, approval, or code checks. Skills, which are prompts, handle everything else.
 
-Риск, найденный при разборе исходников OpenSpec 2.5 (`openspec-parallel-merge-plan.md` в корне репозитория): если два активных change меняют (`MODIFIED`) одно и то же требование, `archive` второго молча перезаписывает требование целиком, и сценарии первого пропадают без предупреждения. Исправлен ли этот дефект в 2.5, по документу не видно, это проверяется до E2 и E11. Для декомпозиции на параллельные дочерние change это прямая угроза, поэтому гейт `uf` отказывает, если два незаархивированных change меняют одно требование, а архивация идёт по одному со сверкой с живой спекой.
+Reviewing the OpenSpec 2.5 source revealed a risk (`openspec-parallel-merge-plan.md` at the repository root). If two active changes modify (`MODIFIED`) the same requirement, `archive` for the second silently overwrites the entire requirement, discarding the first change's scenarios without warning. The document does not say whether 2.5 fixed this defect. Verify this before E2 and E11. This directly threatens decomposition into parallel child changes, so the `uf` gate rejects two unarchived changes that modify the same requirement. Changes are archived one at a time and checked against the live spec.
 
-Главное отличие ultra_flow состоит в детерминированных гейтах: апрув по хешу, `Files` и `Tests` у каждой задачи, проверка `change_scope` после каждого builder. У конкурентов эти правила записаны в промптах, и модель может их обойти. Это отличие стоит развивать и показывать.
+The main distinction of ultra_flow is its deterministic gates. Approval is bound to a hash, each task has `Files` and `Tests`, and `change_scope` runs after each builder. Competitors put these rules in prompts that the model can bypass. This distinction is worth developing and demonstrating.
 
-Слабые места, которые закрывает бэклог:
+The backlog addresses the following weaknesses.
 
-- ядро идеи реализовано наполовину: ревью перед человеком есть только у класса L, цикла декомпозиции нет;
-- высокий порог входа: обязательные OpenSpec, diagram-design и uv, установка копированием вместо плагина;
-- привязка к стеку через справочники и валидаторы Java, React и Python;
-- эффективность ничем не измерена.
+- The core idea is only half implemented. Only class L gets a review before human review, and there is no decomposition loop.
+- The barrier to entry is high. OpenSpec, diagram-design, and uv are mandatory, and installation requires copying files instead of installing a plugin.
+- Java, React, and Python references and validators tie the workflow to specific stacks.
+- Effectiveness has never been measured.
 
-## Позиционирование
+## Positioning
 
-Сам поток «план, апрув, сборка» есть у всех, а принципы тоже не новы: Карпати, Angry Tests, опыт URA. Отличие ultra_flow в том, кто проверяет соблюдение правила:
+All four tools follow the same plan, approve, and build workflow. The principles also have precedents in Karpathy's work, Angry Tests, and experience with URA. What distinguishes ultra_flow is who checks compliance with each rule.
 
 | | Superpowers | GSD Core | OpenSpec | ultra_flow |
 |---|---|---|---|---|
-| Где записано правило | в скилле | в промпте команды или агента | в скилле; формат проверяет CLI | в скрипте гейта |
-| Кто проверяет | сама модель, если вспомнит | другая модель-верификатор | модель; CLI проверяет только формат | код: хук, `git status`, JUnit XML, хеш |
-| Можно ли обойти | да, модель может пропустить скилл | да, верификатор тоже ошибается | да | только сломав гейт, а это видно |
+| Where the rule is defined | In a skill | In a command or agent prompt | In a skill, with the CLI checking the format | In a gate script |
+| Who checks it | The model itself, if it remembers | A separate verifier model | The model. The CLI checks only the format | Code using a hook, `git status`, JUnit XML, and a hash |
+| Can it be bypassed? | Yes, the model can skip the skill | Yes, the verifier can also make mistakes | Yes | Only by breaking the gate, which is visible |
 
-Коротко: Superpowers учит агента, GSD управляет его контекстом, OpenSpec задаёт формат плана, а ultra_flow проверяет результат.
+In short, Superpowers teaches the agent, GSD manages its context, OpenSpec defines the plan format, and ultra_flow verifies the result.
 
-**Гарантия это тесты** (формулировка владельца 2026-12-31: «Тесты = гарантия, это как раз то, чего мы добиваемся»). Результат работы агента считается гарантированным, когда выполнена цепочка:
+**Tests are the guarantee** (in the owner's words on 2026-12-31, “Tests = the guarantee. That's exactly what we're aiming for”). The agent's work carries a guarantee when every link in the chain holds.
 
-1. каждый сценарий апрувнутого плана закрыт проверкой (Б2);
-2. проверка доказана красной: без изменения она падает, с изменением проходит (Б3);
-3. проверка живёт в проекте и гоняется в CI на каждом PR, а число проверок не падает (Т5, `uf ci`);
-4. проверка честная: подмена ведёт себя как настоящее хранилище, потому что один контрактный набор гоняется на обеих реализациях (Т3).
+1. A check covers each scenario in the approved plan (B2).
+2. The check has been proven to fail without the change and pass with it (B3).
+3. The check lives in the project and runs in CI on every PR, and the check count never drops (T5, `uf ci`).
+4. The check is trustworthy. The fake behaves like the real store because the same contract suite runs against both implementations (T3).
 
-Если любое звено выключено, это ослабленная гарантия, и она видна в строке `Гарантии ослаблены`. Для других профилей «тест» означает проверку профиля: тест dbt, исполнение ноутбука, проверку ADR.
+Disabling any link weakens the guarantee, as shown on the `Weakened guarantees` line. For other profiles, a “test” means a profile-specific check such as a dbt test, notebook execution, or ADR validation.
 
-Отсюда два правила развития:
+Two development rules follow.
 
-1. Поток держится максимально тонким. Его ценность в контракте, на который опираются гейты: задачи с `Files` и `Tests`, сценарии как критерии приёмки. Оркестрацию берём у движка (E11).
-2. Продвигаются гарантии, а не поток, и подтверждаются они цифрами бенчмарка E0: сколько выходов за scope, непроверенных сценариев и переставших запускаться тестов ловит каждый гейт.
+1. Keep the workflow as thin as possible. Its value lies in the contract the gates rely on, with `Files` and `Tests` for each task and scenarios as acceptance criteria. The engine provides orchestration (E11).
+2. Promote the guarantees over the workflow and substantiate them with E0 benchmark figures showing how many scope violations, unchecked scenarios, and tests that stopped running each gate catches.
 
-### Гейты отдельным слоем
+### Gates as a separate layer
 
-Гейты оформляются отдельным слоем (плагин `uf-gates` и CLI `uf`), который не зависит ни от потока, ни от формата плана:
+The gates form a separate layer (the `uf-gates` plugin and `uf` CLI) independent of both the workflow and the plan format.
 
-- **Нейтральный контракт.** Гейты читают не файлы OpenSpec, а собственный контракт `.ultra_flow/contract.json`: задачи с `Files`, `Tests` и `Depends`, сценарии, класс, лимиты, хеш показанного человеку плана. Сейчас `change_gate.py` и `change_scope.py` сами разбирают `tasks.md` и вызывают `openspec validate`; эта связь разрывается.
-- **Поток производит контракт.** Аналитик ultra_flow пишет change OpenSpec, а `uf contract <change>` переводит его в контракт. Это единственный адаптер, и другого пока не будет.
-- **Поверх чужих систем не строим.** Задача подключать гейты к GSD, Superpowers или к OpenSpec без потока ultra_flow в бэклог не входит. Слой отдельный ради чистой границы и тестируемости, а не ради интеграций. Если бенчмарк покажет, что гейты дают выигрыш сами по себе, к интеграциям можно вернуться.
+- **Neutral contract.** The gates read their own contract in `.ultra_flow/contract.json` instead of OpenSpec files. It contains tasks with `Files`, `Tests`, and `Depends`, scenarios, class, limits, and the hash of the plan shown to the human. Currently, `change_gate.py` and `change_scope.py` parse `tasks.md` themselves and call `openspec validate`. This dependency will be removed.
+- **The workflow produces the contract.** The ultra_flow analyst writes an OpenSpec change, and `uf contract <change>` converts it into the contract. This is the only adapter, and no others are planned for now.
+- **No building on top of other systems.** Connecting the gates to GSD, Superpowers, or OpenSpec without the ultra_flow workflow is outside the backlog. A separate layer provides a clear boundary and makes testing easier. Integrations are not the goal. We can revisit them if the benchmark shows that the gates deliver benefits on their own.
 
-### Сосуществование с Superpowers, GSD Core и OpenSpec
+### Coexistence with Superpowers, GSD Core, and OpenSpec
 
-Четыре решения работают на разных слоях, поэтому теоретически не исключают друг друга:
+The four tools operate at different layers, so in principle they can coexist.
 
-| | Слой | Что оставляет в проекте | Хуки | Обязательность |
+| | Layer | What it leaves in the project | Hooks | Enforcement |
 |---|---|---|---|---|
-| Superpowers | поведение агента: скиллы мозгового штурма, TDD, отладки, проверки | планы и спеки в `docs/superpowers/` | только `SessionStart`, вставляет стартовую подсказку | советует |
-| GSD Core | весь цикл и контекст: фазы, исследование, план, исполнение, проверка | состояние в `.planning/` | `PreToolUse` и `PostToolUse`; правки вне своего цикла только предупреждает, жёстко блокирует лишь `git add -f` на ветке агента | советует и проверяет другой моделью |
-| OpenSpec | формат плана и жизненный цикл change | `openspec/` | нет | проверяет только формат |
-| ultra_flow | проверка результата: гейты по артефакту | `.ultra_flow/`, change в `openspec/` | все четыре события | блокирует |
+| Superpowers | Agent behavior through brainstorming, TDD, debugging, and verification skills | Plans and specs in `docs/superpowers/` | Only `SessionStart`, which injects an initial prompt | Advisory |
+| GSD Core | Full lifecycle and context, including phases, research, planning, execution, and verification | State in `.planning/` | `PreToolUse` and `PostToolUse`. It only warns about edits outside its own cycle and blocks only `git add -f` on the agent's branch | Advisory with verification by another model |
+| OpenSpec | Plan format and change lifecycle | `openspec/` | None | Checks only the format |
+| ultra_flow | Result verification through artifact gates | `.ultra_flow/`, changes in `openspec/` | All four events | Blocking |
 
-Механика, на которую опирается сосуществование: в Claude Code все подходящие хуки `PreToolUse` выполняются параллельно, и из решений побеждает самое строгое в порядке `deny`, `defer`, `ask`, `allow` (документация hooks-guide). Чужой плагин не может разрешить то, что запретил гейт ultra_flow.
+Coexistence relies on how Claude Code runs all matching `PreToolUse` hooks in parallel. The strictest decision wins in the order `deny`, `defer`, `ask`, `allow` (hooks-guide documentation). Another plugin cannot allow an action that an ultra_flow gate denied.
 
-Три уровня сосуществования:
+There are three levels of coexistence.
 
-1. **Одна машина, разные проекты: всегда.** Адаптер ultra_flow проходит насквозь в проекте без `.ultra_flow/`, поэтому GSD в одном проекте и ultra_flow в другом не мешают друг другу.
-2. **Один проект, дополняющие слои:**
-   - **OpenSpec** уже внутри: он задаёт формат плана, ultra_flow его исполняет и проверяет. Если агент запустит штатный `/opsx:apply` до апрува, гейт откажет.
-   - **Superpowers** совместим как набор навыков внутри шагов ultra_flow: TDD усиливает Б3, отладка и проверка перед сдачей помогают builder. Конфликт один: его собственный путь «мозговой штурм, план в `docs/superpowers/plans/`, исполнение» не создаёт change, и гейт откажет в сборке без апрувнутого плана. Правило старшинства записывается в стартовую подсказку ultra_flow: в проекте с `.ultra_flow/` план это change, скиллы Superpowers используются внутри шагов.
-   - **GSD Core** в одном проекте с ultra_flow даёт двух оркестраторов: его исполнители пишут код по плану из `.planning/`, а гейт ultra_flow такие записи запретит. Практически в одном проекте выбирается один из двух.
-3. **Только гейты поверх чужого планировщика: архитектура позволяет, бэклог не берёт.** Гейты читают нейтральный `contract.json`, поэтому адаптер `uf contract --from superpowers|gsd` был бы единственной точкой интеграции. По решению «поверх чужих систем не строим» его нет, к вопросу возвращаемся, если бенчмарк E0 покажет, что гейты дают выигрыш сами по себе.
+1. **One machine, different projects. Always supported.** The ultra_flow adapter passes through all events in projects without `.ultra_flow/`, so GSD in one project and ultra_flow in another do not interfere.
+2. **One project, complementary layers.**
+   - **OpenSpec** is already built in. It defines the plan format, and ultra_flow executes and verifies the plan. If the agent runs the native `/opsx:apply` before approval, the gate blocks it.
+   - **Superpowers** works as a collection of skills within ultra_flow steps. TDD reinforces B3, and debugging and verification before completion help the builder. There is one conflict. Its own sequence of brainstorming, planning in `docs/superpowers/plans/`, and execution creates no change, so the gate blocks the build without an approved plan. The ultra_flow initial prompt specifies precedence. In a project with `.ultra_flow/`, the change is the plan, and Superpowers skills run within individual steps.
+   - **GSD Core** in the same project as ultra_flow introduces a second orchestrator. Its executors write code based on a plan in `.planning/`, and the ultra_flow gate blocks those writes. In practice, each project uses one of the two.
+3. **Gates alone on top of another planner. The architecture allows it, but the backlog excludes it.** The gates read a neutral `contract.json`, so the `uf contract --from superpowers|gsd` adapter would be the only integration point. The “No building on top of other systems” decision rules it out for now. We will revisit it if benchmark E0 shows that the gates deliver benefits on their own.
 
-`uf doctor` находит установленные Superpowers и GSD Core и сообщает, какой из трёх уровней получится в этом проекте.
+`uf doctor` detects installed copies of Superpowers and GSD Core and reports which of the three levels applies to this project.
 
-## Языковые правила
+## Language rules
 
-Решение владельца 2026-12-31.
+Owner decision dated 2026-12-31.
 
-**Репозиторий ultra_flow:**
+**The ultra_flow repository**
 
-| Что | Язык |
+| Item | Language |
 |---|---|
-| документация (`docs/`, справочники, промпты потока, комментарии в конфигурации) | только английский |
-| сообщения коммитов, описания PR, названия веток | английский |
-| README | три версии: `README.md` (английский), `README.ru.md` (русский), `README.zh-CN.md` (китайский, упрощённый); у каждой ссылки на две другие |
+| Documentation (`docs/`, references, workflow prompts, configuration comments) | English only |
+| Commit messages, PR descriptions, branch names | English |
+| README | Three versions, `README.md` (English), `README.ru.md` (Russian), and `README.zh-CN.md` (Simplified Chinese). Each links to the other two |
 
-Метки принципов в английских документах: A1-A5, B1-B11, T1-T14.
+English documents use the principle labels A1-A5, B1-B11, T1-T14.
 
-**Язык пользователя выбирается при установке.** Первым вопросом настройки агент спрашивает, на каком языке человеку удобнее работать; по умолчанию английский. Выбор хранится в пользовательском `~/.config/ultra_flow/config.toml` (`language = "en"`) и определяет:
+**Users choose their language during installation.** The agent's first setup question asks which language the user prefers to work in. The default is English. The choice is stored in the user's `~/.config/ultra_flow/config.toml` (`language = "en"`) and determines the following.
 
-- язык сообщений агента в потоке: вопросы на груминге, отчёты, строку `Гарантии ослаблены`;
-- язык вопросов настройки и вывода `uf doctor` и `uf config list`.
+- The language of agent messages during the workflow, including grooming questions, reports, and the `Weakened guarantees` line.
+- The language of setup questions and output from `uf doctor` and `uf config list`.
 
-Язык артефактов в репозитории проекта (change, ADR, описания PR) это решение команды, а не одного человека, поэтому он хранится в проектном `.ultra_flow/config.toml` (`artifacts_language`), по умолчанию английский, и меняется тем же путём, что остальные настройки проекта.
+The team collectively decides the language of artifacts in the project repository (changes, ADRs, PR descriptions). The project stores it in `.ultra_flow/config.toml` (`artifacts_language`). It defaults to English and follows the same update process as other project settings.
 
-Промпты ultra_flow пишутся на английском и получают язык через плейсхолдер `{{USER_LANGUAGE}}`, поэтому перевод промптов не нужен.
+The ultra_flow prompts are written in English and receive the language through the `{{USER_LANGUAGE}}` placeholder, so the prompts require no translation.
 
-## Решения владельца
+## Owner decisions
 
-| Вопрос | Решение |
+| Question | Decision |
 |---|---|
-| OpenSpec | остаётся обязательным: формат change, `validate --strict` и `archive` уже лежат в основе гейтов |
-| Справочники и валидаторы по стекам | выносятся в опциональные пакеты, ядро не зависит от стека |
-| Внешний источник знаний | okf-wiki поставляется дополнительным плагином в репозитории ultra_flow |
-| Рантаймы | определить десять самых популярных coding-агентов и поддержать их, а также GigaCode CLI |
-| Принципы инженерной гигиены | входят в бэклог; пользователь выбирает их при установке, отвечая да или нет на каждый |
-| Код без комментариев | входит в бэклог как принцип Б11; запрещены все комментарии, включая doc-комментарии и инлайн-комментарии |
-| Б11 для самого ultra_flow | применяется: докстринги и маркеры `ponytail:` в хуках удаляются, их смысл переносится в `docs/`, директивы вроде `# /// script` остаются |
-| Единица лимита Б1 | change целиком: человек апрувит и ревьюит именно change |
-| Способ апрува | фраза человека в чате; апрув записывает хук `UserPromptSubmit`, а не модель |
-| Автономный режим | включается slash-командой, которую набирает человек; дальше апрув ставится по вердикту PASS адверсариального ревью |
-| Модели ревью | без привязки к конкретной модели; на одном ревью может работать несколько моделей текущего рантайма; плагин `delegate` пока не используется |
-| Ядро принципов | апрув человеком, Б2, Б3, Б4, A1 по умолчанию в `block` (Б3 добавлен в ядро, потому что гарантия это тесты, доказанные красными); решение 2026-12-31: выключается всё, включая ядро, а ослабленные гарантии видны в отчёте change, в PR и в `uf doctor` |
-| Кастомизация | каждая возможность это модуль с режимами `off`, `warn`, `block`; свои модули, профили и слоты промптов без форка; ослабление только через апрув человека |
-| Докстринги Python в подсчёте Б1 | исключаются через `ast` из стандартной библиотеки: документация не считается ни в одном языке |
-| Исполнение | ultra_flow работает как dynamic workflow; если движок умеет оркестрацию сам (Workflow в Claude Code, канбан Hermes), используется штатный механизм движка |
-| Знания | okf-wiki тегирует данные; инжектор контекста работает с локальной OKF-базой и её скиллами |
-| Гейты | отдельный слой с нейтральным контрактом, не зависит от OpenSpec; интеграции поверх GSD, Superpowers и OpenSpec в бэклог не входят |
-| Объём переделки | проект пересобирается с нуля как инженерный конвейер; логика нынешних хуков переносится как требования, а не как код |
-| Язык ядра | Python + uv; грамматики tree-sitter берутся отдельными пакетами с готовыми wheels, поэтому работают без сети; Rust остаётся запасным вариантом для горячей точки, если её покажет замер |
-| Адаптеры рантаймов | генерируются из одного источника, коммитятся в репозиторий и проверяются на дрейф |
-| Живой e2e по рантаймам | пока запускается локально, в CI переезжает позже |
-| Область применения | любые задачи в репозитории: код, витрины данных, аналитика, архитектура, документация; дисциплину задаёт профиль |
-| Настройка | делает агент: ставит `uf`, подключает рантайм, разведывает проект и предлагает настройки; применяются они только после апрува человека фразой в чате |
-| Языки | документация, коммиты и PR репозитория только на английском; README на английском, русском и китайском; язык пользователя выбирается при установке, по умолчанию английский |
+| OpenSpec | Remains mandatory because the change format, `validate --strict`, and `archive` already underpin the gates |
+| Stack-specific references and validators | Move them into optional packages to keep the core stack-independent |
+| External knowledge source | Ship okf-wiki as an additional plugin in the ultra_flow repository |
+| Runtimes | Identify and support the ten most popular coding agents, plus GigaCode CLI |
+| Engineering hygiene principles | Include them in the backlog. Users select them during installation by answering yes or no for each one |
+| Code without comments | Include this as principle B11. Prohibit all comments, including doc comments and inline comments |
+| B11 for ultra_flow itself | Apply it. Remove docstrings and `ponytail:` markers from hooks, move their meaning to `docs/`, and retain directives such as `# /// script` |
+| B1 limit unit | The entire change, since that is what a human approves and reviews |
+| Approval method | A human types a phrase in chat. The `UserPromptSubmit` hook records approval independently of the model |
+| Autonomous mode | A human enables it by typing a slash command. Subsequent approvals require a PASS verdict from adversarial review |
+| Review models | No fixed model. Several models from the current runtime can participate in one review. The `delegate` plugin is unused for now |
+| Core principles | Human approval, B2, B3, B4, and A1 default to `block` (B3 joined the core because the guarantee comes from tests proven to fail). The 2026-12-31 decision allows disabling everything, including the core, and shows weakened guarantees in the change report, the PR, and `uf doctor` |
+| Customization | Every capability is a module with `off`, `warn`, and `block` modes. Custom modules, profiles, and prompt slots require no fork. Weakening rules requires human approval |
+| Python docstrings in the B1 count | Exclude them using the standard library's `ast`. Documentation does not count in any language |
+| Execution | ultra_flow runs as a dynamic workflow. When the engine provides orchestration (Workflow in Claude Code, Hermes kanban), use its native mechanism |
+| Knowledge | okf-wiki tags data. The context injector works with the local OKF knowledge base and its skills |
+| Gates | A separate layer with a neutral contract, independent of OpenSpec. Integrations on top of GSD, Superpowers, and OpenSpec are outside the backlog |
+| Scope of the rewrite | Rebuild the project from scratch as an engineering pipeline. Carry over the current hook logic as requirements only, without reusing the code |
+| Core language | Python + uv. Separate tree-sitter grammar packages ship prebuilt wheels and work offline. Rust remains a fallback for any hot spot identified by measurement |
+| Runtime adapters | Generate them from a single source, commit them to the repository, and check for drift |
+| Live e2e across runtimes | Run locally for now and move to CI later |
+| Applicability | Any repository task, including code, data marts, analytics, architecture, and documentation. The profile defines the discipline |
+| Setup | The agent installs `uf`, connects the runtime, inspects the project, and proposes settings. They take effect only after a human approves them with a phrase in chat |
+| Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
-## Любые задачи и настройка агентом
+## All task types and agent-led setup
 
-ultra_flow не инструмент программиста, а способ стабильно работать с агентом над любым артефактом в репозитории: витрина данных, аналитический отчёт, архитектурное решение, документация, код. Пользоваться им должен любой, кто ставит агенту задачу, и настраивать его должен сам агент.
+ultra_flow gives anyone working with an agent a consistent way to handle any repository artifact, including a data mart, analytical report, architecture decision, documentation, or code. Its audience extends beyond programmers to anyone who assigns work to an agent. The agent itself should handle setup.
 
-### Что универсально, а что зависит от профиля
+### Universal and profile-specific concepts
 
-Ядро не знает, что лежит в репозитории. Его понятия годятся для любой дисциплины:
+The core knows nothing about the contents of the repository. Its concepts apply to every discipline.
 
-| Понятие ядра | Смысл для любого проекта |
+| Core concept | Meaning for any project |
 |---|---|
-| План и апрув человеком | человек видит, что изменится, до начала работы |
-| Scope (`Files`) | агент меняет только объявленные файлы |
-| Проверка (`Checks`) | каждый сценарий закрыт командой, которая выдаёт вердикт: тест, `dbt test`, проверка качества данных, исполнение ноутбука, сборка документации |
-| Проверка доказана красной | до изменения проверка падает, после проходит |
-| Бюджет ревью | change не больше того, что человек способен прочитать; сверх лимита идёт декомпозиция |
-| Проверка по артефакту | итог подтверждают `git status` и вывод проверок, а не отчёт агента |
-| Знания | уроки и стандарты команды подбираются из OKF по тегам |
+| Plan and human approval | A human sees what will change before work begins |
+| Scope (`Files`) | The agent changes only declared files |
+| Check (`Checks`) | Each scenario has a command that returns a verdict, such as a test, `dbt test`, a data quality check, notebook execution, or a documentation build |
+| Check proven to fail | The check fails before the change and passes afterward |
+| Review budget | A change stays within what a human can read. Exceeding the limit triggers decomposition |
+| Artifact verification | `git status` and check output establish the result independently of the agent's report |
+| Knowledge | Tags select team lessons and standards from OKF |
 
-Что считать продуктом, чем проверять и какие правила добавлять, задаёт **профиль дисциплины**. Профиль ставится пакетом, как стековые плагины, и назначается на пути в репозитории; в одном репозитории их может быть несколько.
+The **discipline profile** defines what counts as the product, how to verify it, and which rules to add. Like stack plugins, profiles install as packages. Each profile applies to specific repository paths, so one repository can use several profiles.
 
-| Профиль | Признаки в репозитории | Продукт в бюджете ревью | Проверки по умолчанию | Свои правила |
+| Profile | Repository indicators | Product counted toward the review budget | Default checks | Profile-specific rules |
 |---|---|---|---|---|
-| `software` | `pom.xml`, `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml` | код, контракты, конфигурация, инфраструктура | сборка, тесты с JUnit XML, линтер | Б3-Б11, Т1-Т14 |
-| `data` | `dbt_project.yml`, каталоги SQL-моделей, DAG Airflow | SQL-модели, схемы, контракты данных, DAG | `dbt build --select state:modified+`, `sqlfluff lint`, тесты dbt | изменение схемы витрины или контракта поднимает класс до L; сверка выборки до и после на тестовых данных |
-| `analytics` | `*.ipynb`, каталоги отчётов, запросы | ноутбуки (ячейки кода), запросы, тексты выводов | ноутбук исполняется сверху вниз на чистом ядре | каждое число в выводах прослеживается до ячейки или запроса; выводы ноутбука детерминированы или очищены |
-| `architecture` | `docs/adr/`, C4 или Structurizr, `mkdocs.yml` | ADR, диаграммы, документы решений | шаблон ADR заполнен, ссылки разрешаются, диаграммы рендерятся | у решения есть альтернативы и последствия; изменение принятого ADR идёт новым ADR |
-| `docs` | только markdown | документы | линтер markdown, проверка ссылок | нет |
+| `software` | `pom.xml`, `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml` | Code, contracts, configuration, infrastructure | Build, tests with JUnit XML, linter | B3-B11, T1-T14 |
+| `data` | `dbt_project.yml`, SQL model directories, Airflow DAGs | SQL models, schemas, data contracts, DAGs | `dbt build --select state:modified+`, `sqlfluff lint`, dbt tests | Changing a data mart schema or contract raises the class to L. Compare query results before and after the change on test data |
+| `analytics` | `*.ipynb`, report directories, queries | Notebooks (code cells), queries, written conclusions | Run the notebook from top to bottom on a fresh kernel | Trace every number in the conclusions to a cell or query. Notebook outputs must be deterministic or cleared |
+| `architecture` | `docs/adr/`, C4 or Structurizr, `mkdocs.yml` | ADRs, diagrams, decision documents | Check that the ADR template is complete, links resolve, and diagrams render | Decisions include alternatives and consequences. Changes to accepted ADRs require new ADRs |
+| `docs` | Markdown only | Documents | Markdown linter, link checker | None |
 
-Отсюда два уточнения к принципам:
+This clarifies two aspects of the principles.
 
-- **Б1 считает продукт профиля.** Для `software` документация из лимита исключена, для `architecture` и `docs` она и есть продукт и считается.
-- **У каждого принципа есть область применения**: ядро, конкретный профиль или любой профиль. Б11 и Т1-Т14 относятся к `software`, Б2 и Б3 формулируются через проверки и действуют везде.
+- **B1 counts the profile's product.** For `software`, documentation is exempt from the limit. For `architecture` and `docs`, documentation is the product and counts toward the limit.
+- **Each principle has a scope** covering the core, a specific profile, or any profile. B11 and T1-T14 apply to `software`. B2 and B3 are defined in terms of checks and apply everywhere.
 
-### Настройку делает агент, решение остаётся за человеком
+### The agent handles setup and the human decides
 
-Человек говорит агенту «поставь ultra_flow» или даёт ссылку на `INSTALL.md`, написанный для агентов. Дальше:
+The human tells the agent “install ultra_flow” or provides a link to `INSTALL.md`, written for agents. The agent then follows these steps.
 
-1. **Установка `uf`.** Агент выполняет `uv tool install ultra-flow`. Если uv нет, агент ставит его официальным скриптом, предварительно спросив человека.
-2. **Подключение к рантайму.** Агент знает, в каком рантайме работает, и выполняет `uf install <runtime>`: адаптер ставится глобально в каталог рантайма по его дескриптору. После этого нужен перезапуск сессии, потому что хуки загружаются на старте.
-3. **Разведка проекта.** Скилл настройки `/ultra_flow:setup` находит признаки профилей, читает CI, `Makefile`, скрипты пакетов и README, находит команды проверок и прогоняет каждую один раз, чтобы убедиться, что она работает и база зелёная (A2). Если в каталоге нет git, агент предлагает `git init`: без него нельзя проверять scope по артефакту.
-4. **Предложение.** `uf init --propose` пишет `.ultra_flow/setup.proposed.toml`: профили и их пути, команды проверок, принципы по группам с пояснением на языке дисциплины, исключения Б1. Агент показывает это человеку и задаёт вопросы да или нет по группам принципов.
-5. **Апрув.** Человек отвечает фразой в чате, хук `UserPromptSubmit` записывает апрув с привязкой к хешу предложения, и только тогда `uf init --apply` пишет `.ultra_flow/principles.toml`. Без апрува гейт отказывает. Так агент настраивает всё сам, но выключить принцип молча не может.
-6. **Самопроверка.** `uf doctor` проверяет включённые принципы и делает пробный запрет: запись вне scope должна получить отказ. Итог настройки агент показывает человеку одной таблицей.
+1. **Install `uf`.** The agent runs `uv tool install ultra-flow`. If uv is missing, the agent asks the human first and then installs it using the official script.
+2. **Connect the runtime.** The agent knows its current runtime and runs `uf install <runtime>` to install the adapter globally in the directory specified by the runtime descriptor. The session must then restart because hooks load at startup.
+3. **Inspect the project.** The `/ultra_flow:setup` setup skill looks for profile indicators, reads CI configuration, `Makefile`, package scripts, and the README, identifies check commands, and runs each once to confirm that it works and the baseline is green (A2). If the directory is outside git, the agent proposes `git init` because artifact-based scope checks require it.
+4. **Propose settings.** `uf init --propose` writes `.ultra_flow/setup.proposed.toml` with profiles and their paths, check commands, principles grouped and explained in the discipline's terminology, and B1 exclusions. The agent shows the proposal to the human and asks yes-or-no questions about each group of principles.
+5. **Obtain approval.** The human replies with a phrase in chat. The `UserPromptSubmit` hook records approval bound to the proposal hash. Only then does `uf init --apply` write `.ultra_flow/principles.toml`. Without approval, the gate blocks the operation. This lets the agent handle all setup without silently disabling a principle.
+6. **Run a self-check.** `uf doctor` verifies the enabled principles and tests enforcement by attempting a write outside scope, which must be denied. The agent presents the setup results to the human in a single table.
 
-Любое следующее изменение настроек идёт тем же путём: предложение, апрув фразой, применение.
+Every subsequent settings change follows the same sequence of proposal, approval by phrase, and application.
 
-### Куда что устанавливается
+### Installation locations
 
-| Уровень | Что | Куда | Кто ставит |
+| Level | Item | Location | Installer |
 |---|---|---|---|
-| Машина | команда `uf` | `uv tool`: `~/.local/bin/uf`, на Windows `uf.exe` в `%USERPROFILE%\.local\bin` | агент |
-| Рантайм | адаптер: скиллы, команды, агенты, хуки | каталог рантайма из дескриптора: для Claude Code маркетплейс в user scope, для GigaCode `~/.gigacode/extensions`, для остальных по `runtimes/<id>.toml` | агент через `uf install <runtime>` |
-| Пользователь | путь к OKF-базе, модели ревью, язык пользователя (по умолчанию английский) | `~/.config/ultra_flow/config.toml`, на Windows `%APPDATA%\ultra_flow\config.toml` | агент при настройке, с подтверждением человека |
-| Проект | профили, пути, команды проверок, принципы, исключения | `.ultra_flow/` в репозитории, коммитится | агент предлагает, человек апрувит, `uf init --apply` пишет |
+| Machine | `uf` command | `uv tool` installs `~/.local/bin/uf`, or on Windows `uf.exe` in `%USERPROFILE%\.local\bin` | Agent |
+| Runtime | Adapter with skills, commands, agents, and hooks | Runtime directory from the descriptor. Claude Code uses the marketplace in user scope, GigaCode uses `~/.gigacode/extensions`, and others follow `runtimes/<id>.toml` | Agent via `uf install <runtime>` |
+| User | OKF knowledge base path, review models, user language (English by default) | `~/.config/ultra_flow/config.toml`, or `%APPDATA%\ultra_flow\config.toml` on Windows | Agent during setup, with human confirmation |
+| Project | Profiles, paths, check commands, principles, exclusions | `.ultra_flow/` in the repository, committed to git | The agent proposes, the human approves, and `uf init --apply` writes |
 
-**Адаптер ставится глобально, но включается по проекту.** Хуки проходят насквозь, если в проекте нет `.ultra_flow/`. Поэтому одна установка на машину не мешает другим проектам. По той же причине разработка самого ultra_flow не попадает под его хуки, пока в его репозитории нет `.ultra_flow/`.
+**The adapter installs globally and activates per project.** Hooks pass through all events if the project lacks `.ultra_flow/`. A single installation per machine therefore leaves other projects unaffected. For the same reason, the hooks do not affect development of ultra_flow itself as long as its repository lacks `.ultra_flow/`.
 
-## Включаемость и кастомизация
+## Enabling and customizing features
 
-Любую возможность ultra_flow можно выключить, ослабить или заменить своей, не форкая проект. Добиваемся этого шестью правилами.
+Any ultra_flow capability can be disabled, relaxed, or replaced with a custom implementation without forking the project. Six rules make this possible.
 
-### 1. Всё есть модуль с одним форматом описания
+### 1. Everything is a module with a common description format
 
-Гейт, принцип, профиль, адверсариальное ревью, декомпозиция, исполнение на движке, подбор знаний, стартовая подсказка, `delta.html`, валидаторы: каждый из них описан манифестом `module.toml` (идентификатор, область применения, события, на которые подписан, параметры со значениями по умолчанию, команда проверки). Встроенные модули ultra_flow лежат в пакете и написаны через тот же интерфейс, что и пользовательские. Если встроенному модулю чего-то не хватает в интерфейсе, не хватит и пользователю, поэтому интерфейс расширяется, а обходных путей у встроенных нет.
+Gates, principles, profiles, adversarial review, decomposition, engine execution, knowledge selection, the initial prompt, `delta.html`, and validators each have a `module.toml` manifest specifying its identifier, scope, subscribed events, parameters with defaults, and check command. Built-in ultra_flow modules ship in the package and use the same interface as custom modules. If a built-in module needs something the interface lacks, users will need it too, so the interface is extended. Built-in modules have no bypasses.
 
-### 2. У каждого модуля три режима
+### 2. Each module has three modes
 
-| Режим | Поведение |
+| Mode | Behavior |
 |---|---|
-| `block` | нарушение останавливает работу |
-| `warn` | нарушение попадает в отчёт change и в описание PR, работа идёт дальше |
-| `off` | модуль не запускается |
+| `block` | A violation stops work |
+| `warn` | A violation appears in the change report and PR description, and work continues |
+| `off` | The module does not run |
 
-`warn` нужен для постепенного внедрения: команда сначала видит, как часто правило срабатывает, и только потом делает его жёстким.
+`warn` supports gradual adoption. The team can see how often a rule triggers before making it mandatory.
 
-**Выключается всё, включая ядро** (решение владельца 2026-12-31): апрув человеком, Б2, Б3, Б4 и A1 по умолчанию стоят в `block`, но их можно перевести в `warn` или `off`. Ослабленное ядро не прячется: в отчёте каждого change и в описании PR есть строка `Гарантии ослаблены: апрув off, scope warn`, а `uf doctor` показывает её первой строкой.
+**Everything can be disabled, including the core** (owner decision dated 2026-12-31). Human approval, B2, B3, B4, and A1 default to `block` but can switch to `warn` or `off`. Any weakening of the core remains visible. Every change report and PR description includes the line `Weakened guarantees: approval off, scope warn`, and `uf doctor` displays it first.
 
-### 3. Настройки слоями, у каждого значения виден источник
+### 3. Layered settings show the source of each value
 
-Значения по умолчанию в пакете, затем профиль, затем пользовательский `~/.config/ultra_flow/config.toml`, затем проектный `.ultra_flow/config.toml`. Каждый следующий слой перекрывает предыдущий. `uf config list` показывает все модули, их режим и параметры, а рядом слой, откуда пришло значение. Без этого через полгода никто не поймёт, почему правило молчит.
+Package defaults come first, followed by the profile, the user's `~/.config/ultra_flow/config.toml`, and the project's `.ultra_flow/config.toml`. Each layer overrides the preceding one. `uf config list` shows all modules, their modes and parameters, and the source layer for each value. Without this information, six months later nobody will know why a rule stays silent.
 
-### 4. Ослабить можно только через человека, усилить свободно
+### 4. Relaxing rules requires a human, tightening them is unrestricted
 
-Перевод модуля в `warn` или `off`, смягчение параметра (лимит строк выше, новое исключение) идут путём настройки: агент предлагает, человек апрувит фразой, `uf config apply` пишет. Хеш итоговой конфигурации входит в апрув change. Усиление (включить модуль, перевести в `block`, снизить лимит) агент делает сам. Если апрув человеком выключен, ослабление применяется сразу, но остаётся в строке `Гарантии ослаблены`.
+Switching a module to `warn` or `off` or relaxing a parameter (raising the line limit or adding an exclusion) follows the setup process. The agent proposes, the human approves with a phrase, and `uf config apply` writes the settings. Change approval includes the final configuration hash. The agent can tighten rules independently by enabling a module, switching it to `block`, or lowering a limit. If human approval is disabled, relaxed settings take effect immediately but remain visible on the `Weakened guarantees` line.
 
-### 5. Свои модули без кода ultra_flow
+### 5. Custom modules without changing ultra_flow code
 
-| Что добавить | Как | Где |
+| Addition | Implementation | Location |
 |---|---|---|
-| гейт или принцип | `module.toml` и исполняемый файл на любом языке: JSON на stdin, вердикт JSON на stdout; для Python это `uv run --script` с зависимостями в шапке | `.ultra_flow/modules/<id>/` или пакет |
-| профиль дисциплины | `profile.toml` (признаки, продукт, проверки, режимы модулей) и OKF-страницы знаний | `.ultra_flow/profiles/<имя>/` или пакет |
-| дополнение к промптам | текст в именованный слот промпта, например `analyst.research` или `builder.before_finish`; слот дописывается, промпт целиком не переопределяется, поэтому обновления ultra_flow не ломают кастомизацию | `.ultra_flow/slots/<слот>.md` |
-| знания команды | OKF-страницы с тегами | `.ultra_flow/knowledge/` или общая OKF-база |
-| рантайм | дескриптор `runtimes/<id>.toml`; код нужен, только если формат хуков не совпадает ни с одним известным диалектом | пакет |
+| Gate or principle | `module.toml` and an executable in any language that reads JSON from stdin and writes a JSON verdict to stdout. For Python, use `uv run --script` with dependencies in the header | `.ultra_flow/modules/<id>/` or a package |
+| Discipline profile | `profile.toml` (indicators, product, checks, module modes) and OKF knowledge pages | `.ultra_flow/profiles/<name>/` or a package |
+| Prompt extension | Text in a named prompt slot such as `analyst.research` or `builder.before_finish`. Appending to the slot preserves the rest of the prompt, so ultra_flow updates keep customizations intact | `.ultra_flow/slots/<slot>.md` |
+| Team knowledge | Tagged OKF pages | `.ultra_flow/knowledge/` or a shared OKF knowledge base |
+| Runtime | A `runtimes/<id>.toml` descriptor. Code is necessary only if the hook format matches no known dialect | Package |
 
-Пакет это каталог с теми же подкаталогами, его ставят из git или PyPI командой `uf pack add <источник>`. Так команды делятся своими профилями и правилами.
+A package is a directory with the same subdirectories. Install it from git or PyPI with `uf pack add <source>`. This lets teams share their profiles and rules.
 
-### 6. Своё правило тоже доказывается
+### 6. Custom rules also require proof
 
-`uf new module|profile <имя>` создаёт заготовку вместе с двумя фикстурами: пример, на котором модуль должен сработать, и пример, на котором должен промолчать. `uf doctor` прогоняет обе для каждого включённого модуля. Модуль, который не срабатывает на своём красном примере, не включается в `block`: это тот же принцип «проверка доказана красной», применённый к самим проверкам. Агент делает это сам: человек говорит «добавь правило, что в витринах нет SELECT *», агент пишет модуль и фикстуры, человек апрувит.
+`uf new module|profile <name>` creates a scaffold with two fixtures, one example that must trigger the module and one that must leave it silent. `uf doctor` runs both for each enabled module. A module that misses its failing example cannot enter `block` mode. This applies the same “check proven to fail” principle to the checks themselves. The agent handles this work. The human says “add a rule prohibiting SELECT * in data marts.” The agent writes the module and fixtures, and the human approves.
 
-### Чего не делаем
+### What we will not build
 
-Своего DSL правил, плагинов внутри процесса `uf` и собственного маркетплейса нет. Протокол модулей один: процесс, JSON на входе и на выходе. Этого хватает для любого языка, и сбой модуля не роняет ядро.
+There is no custom rule DSL, no in-process plugins for `uf`, and no dedicated marketplace. All modules use one protocol, a process with JSON input and output. This works for any language and keeps module failures from crashing the core.
 
-## Принципы инженерной гигиены
+## Engineering hygiene principles
 
-Поток не работает в проекте, где нет одной команды сборки или где база уже красная: гейту не на что опереться. Поэтому принципы делятся на два уровня. Уровень А описывает готовность проекта, уровень Б описывает правила для каждого change. У каждого принципа есть проверка скриптом, иначе он остаётся пожеланием в промпте.
+The workflow cannot operate in a project that lacks a single build command or already has a failing baseline. The gate has no reliable starting point. The principles therefore fall into two levels. Level A describes project readiness, and Level B defines rules for each change. Each principle has a scripted check. Otherwise, it remains a suggestion in a prompt.
 
-### Уровень А: готовность проекта
+### Level A: Project readiness
 
-Проверяется командой `uf doctor`. Пока включённые принципы этого уровня не выполнены, поток не стартует.
+`uf doctor` checks this level. The workflow cannot start until the project meets all enabled principles at this level.
 
-| # | Принцип | Проверка |
+| # | Principle | Check |
 |---|---|---|
-| A1 | Сборка и тесты запускаются одной командой каждая, обе команды объявлены в конфигурации ultra_flow | `uf doctor` запускает обе команды |
-| A2 | Перед стартом база зелёная: на чистом дереве сборка и тесты проходят | `uf check` прогоняет базу до первого builder, чтобы чужие падения не приписывались задаче |
-| A3 | Форматтер и линтер настроены в проекте | `uf doctor` ищет их конфигурацию: стиль задаёт инструмент, а не мнение модели |
-| A4 | Работа идёт в отдельной ветке, один change соответствует одной ветке и одному PR | гейт отказывает в сборке на ветке по умолчанию |
-| A5 | Команда тестов выдаёт отчёт JUnit XML | `uf doctor` запускает команду и ищет отчёт; на нём держатся Т4 и Т5 |
+| A1 | The build and tests each run with a single command, and the ultra_flow configuration declares both commands | `uf doctor` runs both commands |
+| A2 | The baseline is green before work starts. The build and tests pass on a clean working tree | `uf check` checks the baseline before the first builder so the task does not take the blame for preexisting failures |
+| A3 | The project has a configured formatter and linter | `uf doctor` looks for their configuration so tooling determines style independently of model preferences |
+| A4 | Work takes place on a separate branch, with one branch and one PR per change | The gate blocks builds on the default branch |
+| A5 | The test command produces a JUnit XML report | `uf doctor` runs the command and looks for the report, which T4 and T5 rely on |
 
-### Уровень Б: каждый change
+### Level B: Every change
 
-| # | Принцип | Проверка | Сейчас |
+| # | Principle | Check | Current support |
 |---|---|---|---|
-| Б1 | Атомарность: в change не больше 200 строк боевых изменений: код, контракты и конфигурация; тесты, комментарии и исключения из раздела «Подсчёт Б1» не считаются | аналитик оценивает объём каждой задачи на плане, после сборки `change_scope` считает строки по `git diff`; превышение на плане запускает декомпозицию, превышение после сборки даёт `ESCALATE` | нет, класс сейчас считается по числу файлов |
-| Б2 | Каждый сценарий спеки закрыт тестом | `change_gate.py lint` | есть |
-| Б3 | Тест доказан красным: на коде без продуктовых правок задачи он падает | `change_scope` временно откатывает продуктовые файлы задачи и прогоняет её `Tests` | нет |
-| Б4 | Change меняет только файлы из `Files` своих задач | `change_scope` | есть |
-| Б5 | Рефакторинг и изменение поведения идут разными change | у change есть либо дельты спеки, либо `skip_specs`; при `skip_specs` изменение существующих тестов даёт отказ | частично |
-| Б6 | Новая зависимость появляется только вместе с решением в `design.md`: версия и ссылка на документацию из context7 | правка манифеста без раздела `## Dependencies` в `design.md` даёт отказ | нет |
-| Б7 | Изменение контракта, схемы БД или миграция поднимают класс до L и требуют ревью | `change_scope` | есть |
-| Б8 | В диффе нет закомментированного кода и TODO без ссылки на issue | сканер добавленных строк; при включённом Б11 это его частный случай | нет |
-| Б9 | Работа считается готовой только при зелёном CI в PR | `uf done` дожидается `gh pr checks` | нет |
-| Б10 | `DIVERGENCE` и поправка человека записываются уроком в базу знаний | вызов скилла записи из плагина okf-wiki, если он установлен | нет |
-| Б11 | Код без комментариев | сканер добавленных строк на токенизаторе, подробности ниже | нет |
+| B1 | Atomicity. A change contains at most 200 lines of production changes across code, contracts, and configuration. Tests, comments, and the exclusions in “B1 counting rules” do not count | The analyst estimates each task's size during planning. After the build, `change_scope` counts lines using `git diff`. Exceeding the limit during planning triggers decomposition. Exceeding it after the build yields `ESCALATE` | No, class currently depends on file count |
+| B2 | A test covers every scenario in the spec | `change_gate.py lint` | Yes |
+| B3 | The test is proven to fail when run without the task's product changes | `change_scope` temporarily reverts the task's product files and runs its `Tests` | No |
+| B4 | A change modifies only files listed in its tasks' `Files` | `change_scope` | Yes |
+| B5 | Refactoring and behavior changes belong in separate changes | A change has either spec deltas or `skip_specs`. With `skip_specs`, modifying existing tests triggers rejection | Partial |
+| B6 | A new dependency requires a decision in `design.md` with the version and a link to documentation from context7 | The gate rejects a manifest edit without a `## Dependencies` section in `design.md` | No |
+| B7 | A contract change, database schema change, or migration raises the class to L and requires review | `change_scope` | Yes |
+| B8 | The diff contains no commented-out code or TODOs without issue links | A scanner checks added lines. When B11 is enabled, this is a special case of B11 | No |
+| B9 | Work is complete only when CI is green on the PR | `uf done` waits for `gh pr checks` | No |
+| B10 | Record `DIVERGENCE` and human corrections as lessons in the knowledge base | Invoke the okf-wiki plugin's write skill if installed | No |
+| B11 | Code without comments | A tokenizer-based scanner checks added lines, as detailed below | No |
 
-### Подсчёт Б1
+### B1 counting rules
 
-В лимит идёт всё, что не тест и не попало в список исключений. Контракт или конфигурация влияют на систему так же, как код: неверный таймаут в `application.yaml` или поле в OpenAPI ломают прод не хуже ошибки в Java. Поэтому считаемые форматы не перечисляются, и новый формат попадает в лимит без правки ultra_flow.
+Everything counts toward the limit unless it is a test or appears on the exclusion list. Contracts and configuration affect the system just as code does. An incorrect timeout in `application.yaml` or a field in OpenAPI can break production as easily as a Java bug. There is therefore no list of counted formats, and new formats count without changes to ultra_flow.
 
-Что считается, примеры:
+Examples of what counts follow.
 
-| Вид | Примеры |
+| Type | Examples |
 |---|---|
-| код | `.java`, `.go`, `.rs`, `.py`, `.ts`, `.cpp` |
-| контракты | OpenAPI и AsyncAPI, `.proto`, `.graphql`, JSON Schema, Avro |
-| конфигурация | `application.yaml`, `.properties`, `.toml`, `.ini`, настройки фич-флагов |
-| инфраструктура | Kubernetes-манифесты, Helm values, Terraform, `Dockerfile`, workflow CI |
-| схема данных | SQL-миграции, Liquibase, Flyway |
-| манифесты зависимостей | `pom.xml`, `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod` |
-| боевые данные | словари, переводы, справочники в JSON или YAML |
+| Code | `.java`, `.go`, `.rs`, `.py`, `.ts`, `.cpp` |
+| Contracts | OpenAPI and AsyncAPI, `.proto`, `.graphql`, JSON Schema, Avro |
+| Configuration | `application.yaml`, `.properties`, `.toml`, `.ini`, feature flag settings |
+| Infrastructure | Kubernetes manifests, Helm values, Terraform, `Dockerfile`, CI workflows |
+| Data schema | SQL migrations, Liquibase, Flyway |
+| Dependency manifests | `pom.xml`, `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod` |
+| Production data | Dictionaries, translations, reference data in JSON or YAML |
 
-Что не считается:
+The following items do not count.
 
-| Исключение | Как распознаётся |
+| Exclusion | How it is identified |
 |---|---|
-| тесты и тестовые ресурсы | пути по стеку: `src/test/**`, `tests/**`, `__tests__/**`, `*_test.go`, `*.test.ts`, `*.spec.ts`, `test_*.py`, `testdata/**`, фикстуры и снапшоты |
-| lock-файлы | `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `uv.lock`, `poetry.lock`, `Cargo.lock`, `go.sum` |
-| сгенерированный код | `linguist-generated` в `.gitattributes`, заголовки `Code generated ... DO NOT EDIT.` и `@generated` |
-| документация | `*.md`, `docs/**` |
-| сам change | `openspec/**` |
-| комментарии и пустые строки | токенизатор для шести языков, `ast` для докстрингов Python, `#` в YAML, TOML и `.properties`; в JSON комментариев нет |
-| удалённые строки | считаются только добавленные строки диффа; изменённая строка в диффе выглядит как добавленная и поэтому считается |
+| Tests and test resources | Stack-specific paths including `src/test/**`, `tests/**`, `__tests__/**`, `*_test.go`, `*.test.ts`, `*.spec.ts`, `test_*.py`, `testdata/**`, fixtures, and snapshots |
+| Lockfiles | `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `uv.lock`, `poetry.lock`, `Cargo.lock`, `go.sum` |
+| Generated code | `linguist-generated` in `.gitattributes`, headers `Code generated ... DO NOT EDIT.` and `@generated` |
+| Documentation | `*.md`, `docs/**` |
+| The change itself | `openspec/**` |
+| Comments and blank lines | Tokenizers for six languages, `ast` for Python docstrings, `#` in YAML, TOML, and `.properties`. JSON has no comments |
+| Deleted lines | Only added diff lines count. A modified line appears as an addition in the diff and therefore counts |
 
-Бинарные файлы строк не дают. Аналитик перечисляет их в `proposal.md`, чтобы ревьюер видел их явно.
+Binary files contribute no lines. The analyst lists them in `proposal.md` so the reviewer can see them explicitly.
 
-Большой файл боевых данных (например, справочник на тысячи строк) упрётся в лимит. Исключить его из подсчёта может только человек: в `uf init` задаётся список путей-исключений Б1, он хранится в `principles.toml` и защищён от правки агентом, как и остальные принципы.
+A large production data file (for example, thousands of lines of reference data) will hit the limit. Only a human can exclude it from the count. The list of B1 path exclusions is configured in `uf init` and stored in `principles.toml`. Like the other principles, it is protected against agent edits.
 
-Исключения тестов по путям покрывают стандартные раскладки Java, Go, Rust, Python и JS. Проект с нестандартной раскладкой добавляет свои шаблоны в тот же список в `uf init`.
+Path-based test exclusions cover standard Java, Go, Rust, Python, and JS layouts. Projects with nonstandard layouts add their own patterns to the same list in `uf init`.
 
-### Выбор принципов при установке
+### Selecting principles during installation
 
-Принципы предлагает агент при настройке, а выбирает человек: `uf init --apply` пишет выбор только после апрува фразой в чате, привязанного к хешу предложения (раздел «Настройку делает агент, решение остаётся за человеком»). Если агент упрётся в лимит строк, выключить принцип сам он не сможет.
+The agent proposes principles during setup, and the human chooses them. `uf init --apply` records the selection only after approval by a phrase in chat bound to the proposal hash (see “The agent handles setup and the human decides”). An agent that hits the line limit cannot disable the principle on its own.
 
-- Выбор хранится в `.ultra_flow/principles.toml` и коммитится в репозиторий: это решение команды о проекте, а не личная настройка. У каждого принципа записано, кто и когда его выбрал.
-- Гейт запрещает агенту правку этого файла так же, как сейчас запрещает правку `.openspec.yaml`.
-- Хеш файла входит в апрув change: если принципы поменялись после апрува, апрув устаревает.
-- `uf init --defaults` применяет значения по умолчанию для CI и неинтерактивной установки; его запускает человек или CI, а не агент. Изменение выбора идёт тем же путём: предложение, апрув, применение.
-- В отчёте аналитика при сдаче change есть строка о принципах, например `Принципы: 8 включены, выключены Б5, Б8`. Ревьюер видит, на каких правилах держится план.
-- `uf doctor` проверяет только включённые принципы.
+- The selection is stored in `.ultra_flow/principles.toml` and committed to the repository because it is a team decision about the project, independent of personal preferences. Each principle records who selected it and when.
+- The gate blocks agent edits to this file just as it currently blocks edits to `.openspec.yaml`.
+- Change approval includes the file hash. Changing principles after approval invalidates that approval.
+- `uf init --defaults` applies defaults for CI and noninteractive installation. Only a human or CI runs it, never the agent. Changes to the selection follow the same proposal, approval, and application process.
+- The analyst's report at change handoff includes a line about principles, for example `Principles: 8 enabled, B5 and B8 disabled`. The reviewer can see which rules underpin the plan.
+- `uf doctor` checks only enabled principles.
 
-Штатный `userConfig` плагинов Claude Code для этого не подходит: его значения личные, а не проектные, и он работает только в Claude Code.
+The native Claude Code plugin mechanism `userConfig` is unsuitable because its values are personal instead of project-wide and it works only in Claude Code.
 
-Принципы делятся на три группы:
+Principles fall into three groups.
 
-| Группа | Принципы | При установке |
+| Group | Principles | During installation |
 |---|---|---|
-| Ядро, по умолчанию `block` | апрув человеком, Б2, Б3, Б4, A1 | показываются как условие гарантий ultra_flow; ослабление даёт строку `Гарантии ослаблены` |
-| Рекомендуемые, по умолчанию да | A2, A5, Т1-Т8, Т10, Б1 (вместе с лимитом строк), Б6, Б7, Б9, Б10 (только при установленном okf-wiki) | вопрос да или нет |
-| Строгие, по умолчанию нет | A3, A4, Б5, Б8, Б11, Т11-Т13 | вопрос да или нет |
+| Core, default `block` | Human approval, B2, B3, B4, A1 | Presented as prerequisites for the ultra_flow guarantees. Relaxing them produces the `Weakened guarantees` line |
+| Recommended, default yes | A2, A5, T1-T8, T10, B1 (including the line limit), B6, B7, B9, B10 (only with okf-wiki installed) | Yes-or-no question |
+| Strict, default no | A3, A4, B5, B8, B11, T11-T13 | Yes-or-no question |
 
-Б11 по умолчанию выключен, потому что идёт против привычек большинства экосистем и при включении по умолчанию отпугнёт пользователя на первом же `uf init`.
+B11 defaults to off because it runs counter to conventions in most ecosystems and enabling it by default would put users off on their first `uf init`.
 
-### Б11: код без комментариев
+### B11: Code without comments
 
-Поддерживаемые языки: Go, Java, C++, Rust, JavaScript и TypeScript, Python. Объяснение «почему» живёт в `proposal.md`, `design.md` и спеках OpenSpec, после `archive` оно попадает в живые спеки. Комментарий в коде дублирует эти документы и устаревает первым.
+Supported languages include Go, Java, C++, Rust, JavaScript and TypeScript, and Python. The rationale lives in `proposal.md`, `design.md`, and OpenSpec specs. After `archive`, it becomes part of the live specs. A code comment duplicates these documents and goes stale first.
 
-Запрещены все виды комментариев в добавленных строках:
+All types of comments are prohibited in added lines.
 
-| Вид | Пример |
+| Type | Example |
 |---|---|
-| отдельная строка | `// считаем скидку` |
-| хвост после кода | `total = sum(x)  # без НДС`, `i++; // next` |
-| блок внутри выражения | `call(a, /* timeout */ 30)` |
-| многострочный блок | `/* ... */`; в Python строка-выражение без присваивания |
-| doc-комментарии | javadoc `/** */`, rustdoc `///` и `//!`, godoc, JSDoc, Doxygen, докстринги Python |
-| закомментированный код | `// oldCall(x);` |
+| Standalone line | `// calculate the discount` |
+| Trailing comment after code | `total = sum(x)  # excluding VAT`, `i++; // next` |
+| Block inside an expression | `call(a, /* timeout */ 30)` |
+| Multiline block | `/* ... */`, or a string expression without assignment in Python |
+| Doc comments | Javadoc `/** */`, rustdoc `///` and `//!`, godoc, JSDoc, Doxygen, Python docstrings |
+| Commented-out code | `// oldCall(x);` |
 
-Разрешены только директивы тулчейна, которые синтаксически выглядят как комментарии. Белый список встроен в ядро и не настраивается:
+Only toolchain directives that syntactically resemble comments are allowed. The allowlist is built into the core and cannot be configured.
 
-| Язык | Директивы |
+| Language | Directives |
 |---|---|
 | Go | `//go:build`, `//go:generate`, `//go:embed`, `//nolint`, `// Code generated ... DO NOT EDIT.` |
-| Rust | `// SAFETY:` (его требует clippy `undocumented_unsafe_blocks`) |
-| Java | нет |
-| C++ | нет: `#pragma` и `#include` относятся к препроцессору |
+| Rust | `// SAFETY:` (required by clippy `undocumented_unsafe_blocks`) |
+| Java | None |
+| C++ | None. `#pragma` and `#include` belong to the preprocessor |
 | JavaScript, TypeScript | `// eslint-disable*`, `// @ts-expect-error`, `// @ts-ignore`, `/// <reference>`, `/* webpackChunkName */`, `// prettier-ignore` |
-| Python | `#!` в первой строке, `# -*- coding`, `# type: ignore`, `# noqa`, `# pragma: no cover`, `# /// script` |
-| Все языки | лицензионный заголовок в начале файла, если он принят в проекте |
+| Python | `#!` on the first line, `# -*- coding`, `# type: ignore`, `# noqa`, `# pragma: no cover`, `# /// script` |
+| All languages | A license header at the start of the file if the project uses one |
 
-Директивы разрешены и в хвосте строки: `x = f()  # type: ignore`, `foo() //nolint:errcheck`, `// eslint-disable-line`.
+Directives are also allowed at the end of a line, as in `x = f()  # type: ignore`, `foo() //nolint:errcheck`, `// eslint-disable-line`.
 
-Правила проверки:
+The following verification rules apply.
 
-- проверяются только добавленные строки диффа; старые комментарии остаются, а если builder меняет строку со старым комментарием, он удаляет комментарий вместе с ней;
-- разбор идёт токенизатором, а не регулярными выражениями, которые ошибаются на `//` внутри строк и URL и на директивах в конце строки. Для Python достаточно `tokenize` из стандартной библиотеки, для остальных пяти языков используется tree-sitter; API сверяется через context7 перед подключением зависимости;
-- побочный эффект для Б1: в новых строках комментариев нет, поэтому подсчёт объёма для кода на этих языках обходится без вырезания комментариев.
+- Check only added diff lines. Existing comments remain, but when a builder changes a line with an existing comment, it removes the comment along with the line.
+- Use a tokenizer because regular expressions mishandle `//` inside strings and URLs and directives at the ends of lines. Python's standard library `tokenize` is sufficient for Python. The other five languages use tree-sitter. Verify the API through context7 before adding the dependency.
+- A side effect for B1 is that new lines contain no comments, so counting code in these languages requires no comment stripping.
 
-Компиляторы Rust и Go doc-комментарии не требуют: lint `missing_docs` в rustc по умолчанию находится в состоянии `allow`, а комментарии у экспортируемых имён Go проверяют только линтеры, включённые в конфигурации проекта. Конфликт возникает лишь тогда, когда сам репозиторий включил правило, требующее doc-комментарии. Такие правила ищет `uf doctor` и показывает человеку; правило линтера он не меняет, решение остаётся за человеком.
+The Rust and Go compilers do not require doc comments. The `missing_docs` lint in rustc defaults to `allow`, and only linters enabled in the project configuration check comments on exported Go names. A conflict arises only when the repository itself enables a rule requiring doc comments. `uf doctor` detects these rules and shows them to the human. It leaves the linter rule unchanged and the decision to the human.
 
-| Язык | Что ищет `uf doctor` |
+| Language | What `uf doctor` looks for |
 |---|---|
-| Java | checkstyle `MissingJavadocMethod` и `JavadocType`, `-Xdoclint` вместе с `-Werror` |
+| Java | Checkstyle `MissingJavadocMethod` and `JavadocType`, `-Xdoclint` together with `-Werror` |
 | Rust | `#![deny(missing_docs)]`, `clippy::missing_docs_in_private_items` |
-| Go | `revive` с правилом `exported` в конфигурации golangci-lint |
-| Python | правила ruff `D1xx` (pydocstyle) |
-| JavaScript, TypeScript | `eslint-plugin-jsdoc` с правилом `require-jsdoc` |
+| Go | `revive` with the `exported` rule in the golangci-lint configuration |
+| Python | ruff `D1xx` rules (pydocstyle) |
+| JavaScript, TypeScript | `eslint-plugin-jsdoc` with the `require-jsdoc` rule |
 
-У публикуемой библиотеки с включённым Б11 документация на docs.rs, pkg.go.dev или в javadoc будет состоять из одних сигнатур. Это сознательный выбор, и `uf init` предупреждает о нём одной строкой.
+For a published library with B11 enabled, the documentation on docs.rs, pkg.go.dev, or in Javadoc will consist solely of signatures. This is a deliberate choice, and `uf init` issues a one-line warning about it.
 
-## Принципы тестирования
+## Testing principles
 
-Источники: 110 правил книги Егора Бугаенко «Angry Tests» ([yegor256/at](https://github.com/yegor256/at), главы 2, 3 и 6; упаковка в скилл: [angry-tests-skill](https://github.com/Christian-SC26/angry-tests-skill)) и тестовая инфраструктура URA (`sber/aihub/ura`, разбор от 2026-12-31 на коммите `8404fff48`). В URA 5341 unit-тест и 712 контрактных тестов идут без БД, а гарантию, что подмена ведёт себя как настоящее хранилище, даёт один контрактный набор, исполняемый на обеих реализациях.
+The sources are the 110 rules in Yegor Bugayenko's “Angry Tests” ([yegor256/at](https://github.com/yegor256/at), chapters 2, 3, and 6, packaged as a skill in [angry-tests-skill](https://github.com/Christian-SC26/angry-tests-skill)) and URA's test infrastructure (`sber/aihub/ura`, reviewed on 2026-12-31 at commit `8404fff48`). URA runs 5,341 unit tests and 712 contract tests without a database. A single contract suite running against both implementations guarantees that the fake behaves like the real store.
 
-Из 110 правил книги взяты те, которые проверяются скриптом или прямо влияют на скорость и надёжность. Стилистические правила собраны в отдельный строгий набор Т13. Правила, требующие суждения, уходят в чек-лист ревьюера (Т14).
+Of the book's 110 rules, the selection includes those that scripts can verify or that directly affect speed and reliability. Style rules form a separate strict set, T13. Rules requiring judgment go into the reviewer checklist (T14).
 
-### Как это проверяется без привязки к стеку
+### Stack-independent verification
 
-- **Отчёт JUnit XML.** Его умеют выдавать pytest (`--junitxml`), Maven Surefire, Gradle, `go-junit-report`, `jest-junit`, `cargo nextest`. Из отчёта ultra_flow берёт число выполненных тестов и длительность каждого. Поэтому в готовность проекта добавляется **A5: команда тестов выдаёт JUnit XML**.
-- **Сканер добавленных строк** тот же, что у Б11: токенизатор по шести языкам. Списки запрещённых токенов (mock-фреймворки, `sleep`, рефлексия) лежат в стековых плагинах `uf-java`, `uf-python`, `uf-react` и других, ядро даёт только движок.
-- **Карта слоёв** задаётся в `uf init`: шаблоны путей для портов, адаптеров и подмен, а также команда, которая гоняет контрактный набор на настоящем хранилище.
+- **JUnit XML report.** pytest (`--junitxml`), Maven Surefire, Gradle, `go-junit-report`, `jest-junit`, and `cargo nextest` can produce this report. ultra_flow reads the number of tests executed and the duration of each test from it. Project readiness therefore includes **A5: The test command produces JUnit XML**.
+- **The added-line scanner** uses the same tokenizer for six languages as B11. Lists of prohibited tokens (mock frameworks, `sleep`, reflection) live in stack plugins such as `uf-java`, `uf-python`, and `uf-react`. The core provides only the engine.
+- **The layer map** is configured in `uf init`. It specifies path patterns for ports, adapters, and fakes, plus the command that runs the contract suite against the real store.
 
-### Правила
+### Rules
 
-| # | Принцип | Источник | Проверка | Группа |
+| # | Principle | Source | Check | Group |
 |---|---|---|---|---|
-| Т1 | Быстрый уровень тестов не ходит в БД, сеть и подпроцессы | URA `AGENTS.md:18`, `tests/unit/conftest.py`; книга 3.23 | бюджет времени на тест по JUnit XML (Т4); проект ставит свои runtime-guards, `uf doctor` проверяет, что быстрая команда отделена от медленной | рекомендуемые |
-| Т2 | У каждого порта хранилища одна подмена в памяти: она хранит состояние и не содержит правил; правила живут в сервисе | URA `AGENTS.md:16`, `tests/support/memory/` | если в диффе новый порт по карте слоёв, а подмены для него нет, гейт отказывает | рекомендуемые |
-| Т3 | **Один контрактный набор на подмену и на настоящий адаптер; настоящая сторона гоняется автоматически**, когда дифф трогает адаптер, подмену или порт | URA `tests/contract/conftest.py:1-14`; в URA настоящая сторона не входит в gate, это главная дыра их гарантии | при финальной проверке `smart_build` запускает контрактную команду проекта на настоящем хранилище, если дифф попал в карту слоёв; иначе не запускает | рекомендуемые |
-| Т4 | Быстрый тест укладывается в бюджет времени | книга 3.1 и 3.34 (100 мс); URA: 5 с CPU на тест | длительности из JUnit XML; бюджет задаётся в `uf init`, по умолчанию 1 с | рекомендуемые |
-| Т5 | Число выполненных тестов не падает | URA `tests/case-count.txt`, `scripts/gate.sh:68-70`; книга 2.19 | число выполненных тестов из JUnit XML сравнивается с базой на ветке по умолчанию; падение допустимо, только если удаление теста объяснено в `design.md` | рекомендуемые |
-| Т6 | Вредные привычки только убывают (ratchet): mock-фреймворки, проверки вызовов, настоящие `sleep`, доступ к приватным членам | URA `tests/unit/tooling/test_unit_level_rules.py:51`; книга 2.13, 2.20, 2.28, 3.15, 3.27, 3.28 | в добавленных строках тестов эти токены запрещены; в существующем коде их счётчик хранится в репо и может только уменьшаться | рекомендуемые |
-| Т7 | Время и случайность приходят через порт: сервис не читает системные часы и не генерирует id сам | URA `AGENTS.md:15`, `shared/clock.py`; в URA правило не проверяется, найдено 8 нарушений | токены `now()`, `uuid4()`, `System.currentTimeMillis` и подобные в файлах сервисного слоя по карте слоёв запрещены в добавленных строках | рекомендуемые |
-| Т8 | Тест с настоящей БД допустим только для свойства самой БД: блокировка, гонка на ограничении, изоляция, внешний ключ | URA `AGENTS.md:18`; книга 3.1 | новый тест в медленном уровне требует строки обоснования в `tasks.md`, ревьюер проверяет её по Т14 | рекомендуемые |
-| Т9 | У каждого теста есть таймаут, а у прогона есть watchdog | книга 3.14 и 3.43; в URA правило записано, но не настроено | `smart_build` запускает команды проекта с внешним таймаутом; превышение даёт `build: FAILED` с указанием теста | механизм ultra_flow, по умолчанию `block` |
-| Т10 | Временные файлы лежат во временном каталоге, а не в репо; порты эфемерные | книга 3.10 и 3.38 | `git status --porcelain` после прогона тестов пуст, иначе гейт отказывает; литералы `localhost:<порт>` в добавленных строках тестов запрещены | рекомендуемые |
-| Т11 | Архитектурные правила проекта исполняемы, и у каждого проверяющего скрипта есть самопроверка на синтетическом нарушении | URA `tests/unit/tooling/`, import-linter; книга 6.28 | `uf doctor` ищет конфигурацию линтера слоёв (import-linter, ArchUnit, dependency-cruiser, eslint-plugin-boundaries); сами гейты ultra_flow тоже получают самопроверки | строгие |
-| Т12 | Тесты не пишут в лог и не проверяют содержимое логов | книга 2.24, 3.12, 3.37 | токены вывода и перехвата логов (`print`, `System.out`, `console.log`, `caplog`, `LogCaptor`) в добавленных строках тестов запрещены | строгие |
-| Т13 | Стиль Angry Tests: одна проверка на тест, у проверки есть сообщение, без `setUp` и `tearDown`, без общих констант, имя теста это предложение с глагола, тест короче 12 строк | книга 2.1, 2.2, 2.9, 2.10, 2.11, 2.14 | сканер добавленных строк тестов | строгие |
-| Т14 | Чек-лист ревьюера по тестам: тест воспроизводит баг или нарушение контракта, а не удачный сценарий; проверяет обещанное контрактом и уязвимые места; в боевом коде нет кода только для тестов; обоснование теста с БД держится | книга 2.16, 2.17, 2.22, 3.5; URA `AGENTS.md:18` | `plan-reviewer` на плане и `validator` после сборки | механизм ultra_flow, по умолчанию `block` |
+| T1 | The fast test tier accesses no databases, networks, or subprocesses | URA `AGENTS.md:18`, `tests/unit/conftest.py`, book 3.23 | Per-test time budget from JUnit XML (T4). The project installs its own runtime guards, and `uf doctor` checks that fast and slow commands are separate | Recommended |
+| T2 | Each storage port has one in-memory fake that holds state and contains no rules. Rules live in the service | URA `AGENTS.md:16`, `tests/support/memory/` | The gate rejects a diff that introduces a port according to the layer map without a corresponding fake | Recommended |
+| T3 | **One contract suite runs against both the fake and the real adapter. The real implementation runs automatically** when the diff touches an adapter, fake, or port | URA `tests/contract/conftest.py:1-14`. URA's gate omits the real implementation, the biggest gap in its guarantee | During final verification, `smart_build` runs the project's contract command against the real store only if the diff matches the layer map | Recommended |
+| T4 | Each fast test stays within its time budget | Book 3.1 and 3.34 (100 ms), URA allows 5 seconds of CPU time per test | Durations from JUnit XML. Set the budget in `uf init`. The default is 1 second | Recommended |
+| T5 | The number of tests executed never drops | URA `tests/case-count.txt`, `scripts/gate.sh:68-70`, book 2.19 | Compare the executed test count from JUnit XML with the default branch baseline. A drop is allowed only if `design.md` explains the test removal | Recommended |
+| T6 | A ratchet allows only reductions in bad practices, including mock frameworks, call assertions, real `sleep` calls, and private member access | URA `tests/unit/tooling/test_unit_level_rules.py:51`, book 2.13, 2.20, 2.28, 3.15, 3.27, 3.28 | These tokens are prohibited in added test lines. Their count in existing code is stored in the repository and can only decrease | Recommended |
+| T7 | Time and randomness come through a port. The service never reads the system clock or generates IDs itself | URA `AGENTS.md:15`, `shared/clock.py`. URA does not enforce this rule, and the review found 8 violations | Prohibit tokens such as `now()`, `uuid4()`, and `System.currentTimeMillis` in added lines of service-layer files identified by the layer map | Recommended |
+| T8 | A test may use a real database only to verify a database property such as locking, a race involving a constraint, isolation, or a foreign key | URA `AGENTS.md:18`, book 3.1 | Each new slow-tier test requires a line of justification in `tasks.md`. The reviewer checks it under T14 | Recommended |
+| T9 | Each test has a timeout, and the run has a watchdog | Book 3.14 and 3.43. URA documents the rule but has not configured it | `smart_build` runs project commands with an external timeout. Exceeding it produces `build: FAILED` and identifies the test | ultra_flow mechanism, default `block` |
+| T10 | Temporary files belong in a temporary directory outside the repository. Ports are ephemeral | Book 3.10 and 3.38 | The gate rejects a run if `git status --porcelain` produces any output after tests. Added test lines cannot contain `localhost:<port>` literals | Recommended |
+| T11 | Project architecture rules are executable, and each verification script has a self-check using a synthetic violation | URA `tests/unit/tooling/`, import-linter, book 6.28 | `uf doctor` looks for layer linter configuration (import-linter, ArchUnit, dependency-cruiser, eslint-plugin-boundaries). The ultra_flow gates also get self-checks | Strict |
+| T12 | Tests neither write logs nor check log contents | Book 2.24, 3.12, 3.37 | Prohibit output and log capture tokens (`print`, `System.out`, `console.log`, `caplog`, `LogCaptor`) in added test lines | Strict |
+| T13 | Angry Tests style requires one assertion per test with a message, no `setUp` or `tearDown`, no shared constants, a test name forming a sentence starting with a verb, and fewer than 12 lines per test | Book 2.1, 2.2, 2.9, 2.10, 2.11, 2.14 | Scanner for added test lines | Strict |
+| T14 | Test reviewer checklist. The test reproduces a bug or contract violation instead of exercising the happy path. It checks contract guarantees and vulnerable points. Production code contains no test-only code. The justification for a database test holds up | Book 2.16, 2.17, 2.22, 3.5, URA `AGENTS.md:18` | `plan-reviewer` during planning and `validator` after the build | ultra_flow mechanism, default `block` |
 
-Б3 (тест доказан красным) уже есть в уровне Б и закрывает правило URA «всегда проверяй, что тест краснеет на сломанном коде» (`AGENTS.md:63`), которое в URA держится только на договорённости.
+B3 (test proven to fail) is already part of Level B and covers URA's rule “always verify that the test fails on broken code” (`AGENTS.md:63`), which URA enforces only by convention.
 
-### Соблюдение на уровне проекта
+### Project-wide enforcement
 
-Хуки держат только агента. Чтобы принципы тестирования держались в проекте целиком, в том числе в PR людей и в коде, написанном до ultra_flow, они проверяются в четырёх точках одним и тем же кодом модулей:
+Hooks constrain only the agent. To enforce testing principles across the project, including human PRs and code predating ultra_flow, the same module code runs checks at four points.
 
-| Точка | Когда | Что проверяет | Кто запускает |
+| Checkpoint | When | What it checks | Who runs it |
 |---|---|---|---|
-| Настройка | `/ultra_flow:setup` и `uf audit` | снимок текущего состояния тестов: число тестов, длительности, найденные нарушения по каждому Т-правилу, кандидаты в карту слоёв | агент при настройке, человек по желанию |
-| Change агента | после каждого builder и перед сдачей | добавленные строки диффа, JUnit XML прогона, контрактный набор на настоящем хранилище при попадании в карту слоёв | хуки и оркестратор ultra_flow |
-| CI проекта | каждый PR, кто бы его ни открыл | то же, что для change, плюс сверка ratchet с веткой по умолчанию | джоба `uf ci`, которую агент добавляет при настройке |
-| Локальный коммит | по желанию | быстрая часть: сканер добавленных строк | git hook `pre-commit` через `uf hook git pre-commit` |
+| Setup | `/ultra_flow:setup` and `uf audit` | Snapshot of current test health, including test count, durations, violations found for each T rule, and candidates for the layer map | Agent during setup, human on demand |
+| Agent change | After each builder and before handoff | Added diff lines, JUnit XML from the run, contract suite against the real store when the diff matches the layer map | ultra_flow hooks and orchestrator |
+| Project CI | Every PR, regardless of author | Same checks as for a change, plus ratchet comparison against the default branch | The `uf ci` job the agent adds during setup |
+| Local commit | Optional | Fast checks using the added-line scanner | git hook `pre-commit` via `uf hook git pre-commit` |
 
-**Главная точка это CI.** Без джобы `uf ci` правила обязательны только для агента, и человек может обойти их одним PR. Поэтому настройка предлагает джобу для найденного CI (GitHub Actions, GitLab CI), а `uf doctor` предупреждает, если её нет.
+**CI is the primary checkpoint.** Without the `uf ci` job, the rules bind only the agent, and a human can bypass them in a single PR. Setup therefore proposes a job for the detected CI system (GitHub Actions, GitLab CI), and `uf doctor` warns if it is missing.
 
-**Существующий код не блокируется, он только не ухудшается.** Настройка записывает снимок в `.ultra_flow/ratchet.json`: счётчики вредных привычек (Т6, Т7, Т12), число выполненных тестов (Т5), список медленных тестов сверх бюджета (Т4), порты без подмен (Т2). Дальше работает правило:
+**Existing code does not block adoption, but it cannot get worse.** Setup writes a snapshot to `.ultra_flow/ratchet.json` containing counts of bad practices (T6, T7, T12), the number of tests executed (T5), a list of slow tests over budget (T4), and ports without fakes (T2). The following rules then apply.
 
-- в добавленных строках нарушение запрещено сразу, режим берётся из модуля;
-- счётчик в `ratchet.json` может только уменьшаться; уменьшился, значит PR обновляет файл в том же диффе;
-- `uf ci` проверяет две вещи: файл совпадает с фактическим подсчётом и он не хуже версии с ветки по умолчанию (`git show <base>:.ultra_flow/ratchet.json`). CI ничего не коммитит сам;
-- рост счётчика или падение числа тестов это ослабление: оно проходит только с объяснением в `design.md` и апрувом человека, а в CI видно в диффе `ratchet.json`.
+- Violations in added lines are prohibited immediately. The module determines the enforcement mode.
+- A counter in `ratchet.json` can only decrease. When it drops, the PR updates the file in the same diff.
+- `uf ci` verifies that the file matches the actual counts and is no worse than the default branch version (`git show <base>:.ultra_flow/ratchet.json`). CI never commits anything itself.
+- An increase in a violation count or a drop in test count weakens the guarantee. It requires an explanation in `design.md` and human approval, and CI shows it in the `ratchet.json` diff.
 
-Так проект с тысячей моков в тестах начинает с ultra_flow в тот же день, а число моков дальше только падает.
+This lets a project with a thousand mocks in its tests adopt ultra_flow the same day. From then on, the mock count can only decrease.
 
-**Где проверяется каждое правило:**
+**Where each rule is checked**
 
-| Правило | Добавленные строки | JUnit XML | Ratchet | Запуск команд | Ревью |
+| Rule | Added lines | JUnit XML | Ratchet | Command execution | Review |
 |---|---|---|---|---|---|
-| Т1 быстрый уровень без БД и сети | | бюджет времени | | `uf doctor`: быстрая команда отделена от медленной | |
-| Т2 подмена на каждый порт | новый порт без подмены | | порты без подмен | | |
-| Т3 контрактный набор на обеих реализациях | | | | настоящая сторона при попадании диффа в карту слоёв | |
-| Т4 бюджет быстрого теста | | длительности | медленные тесты | | |
-| Т5 число тестов не падает | | число выполненных | число тестов | | |
-| Т6 вредные привычки | токены из профиля | | счётчики | | |
-| Т7 время и случайность через порт | токены в сервисном слое | | счётчик | | |
-| Т8 тест с БД только для свойства БД | новый медленный тест без обоснования | | | | Т14 |
-| Т9 таймаут и watchdog | | | | внешний таймаут на каждую команду | |
-| Т10 временные файлы и порты | литералы портов | | | `git status --porcelain` после тестов | |
-| Т11 архитектурные правила исполняемы | | | | `uf doctor` ищет линтер слоёв | |
-| Т12 тесты без логов | токены вывода | | счётчик | | |
-| Т13 стиль Angry Tests | сканер тестов | | | | |
-| Т14 чек-лист ревьюера | | | | | `plan-reviewer`, `validator`, шаблон PR для людей |
+| T1 Fast tier without database or network access | | Time budget | | `uf doctor` checks that fast and slow commands are separate | |
+| T2 A fake for each port | New port without a fake | | Ports without fakes | | |
+| T3 Contract suite on both implementations | | | | Real implementation when the diff matches the layer map | |
+| T4 Fast test budget | | Durations | Slow tests | | |
+| T5 Test count never drops | | Executed test count | Test count | | |
+| T6 Bad practices | Profile tokens | | Counters | | |
+| T7 Time and randomness through a port | Service-layer tokens | | Counter | | |
+| T8 Database tests only for database properties | New slow test without justification | | | | T14 |
+| T9 Timeout and watchdog | | | | External timeout for each command | |
+| T10 Temporary files and ports | Port literals | | | `git status --porcelain` after tests | |
+| T11 Executable architecture rules | | | | `uf doctor` looks for a layer linter | |
+| T12 Tests without logging | Output tokens | | Counter | | |
+| T13 Angry Tests style | Test scanner | | | | |
+| T14 Reviewer checklist | | | | | `plan-reviewer`, `validator`, PR template for humans |
 
-Для PR людей чек-лист Т14 попадает в шаблон описания PR, который настройка добавляет вместе с джобой CI.
+For human PRs, the T14 checklist goes into the PR description template that setup adds alongside the CI job.
 
-**Профили.** Т-правила принадлежат профилю `software`. У других профилей свои правила проверки на той же механике: например, у `data` это тест dbt на каждую изменённую модель и ratchet моделей без тестов, у `analytics` исполнение ноутбука и ratchet ноутбуков, которые не исполняются с чистого ядра.
+**Profiles.** The T rules belong to the `software` profile. Other profiles define their own verification rules using the same mechanisms. For example, `data` requires a dbt test for each modified model and a ratchet for untested models. `analytics` requires notebook execution and a ratchet for notebooks that fail to run on a fresh kernel.
 
-### Решения при сведении источников
+### Decisions when reconciling sources
 
-- **Где живут подмены.** В книге они лежат в боевом коде, в URA в `tests/support/`. Берём вариант URA: подмены не попадают в поставку, а правило книги 2.22 «в боевом коде нет кода только для тестов» соблюдается без исключений.
-- **Бюджет быстрого теста.** В книге это 100 мс, в URA 5 с CPU. По умолчанию 1 с по стене: так правило переживает первый `uf init` на обычном проекте. Бюджет меняется в `uf init`.
-- **Mock-фреймворки.** В новых тестах они запрещены сразу, существующие уменьшаются по ratchet. Требовать переписать весь проект ради одного change нельзя, как и в Б11.
-- **Конфликт правил книги 2.2 и 2.23.** «Одна проверка на тест» против «проверки на каждом шаге сценария» решается так же, как в скилле: «одна» значит одно утверждение, многошаговые сценарии уходят в медленный уровень. Поэтому Т13 строгий и по умолчанию выключен.
-- **Что не взято из книги:** намеренно нестабильные тесты (3.2), повторы для нестабильного поведения (3.19), Hamcrest (2.31), PowerMock-специфика, глава 6 целиком, кроме 6.28. Глава 6 описывает выбор инструментов (фаззинг, мутационное тестирование, нагрузка), а не свойства диффа. Её место в стековых плагинах.
+- **Where fakes live.** The book puts them in production code, while URA puts them in `tests/support/`. We follow URA so fakes stay out of the distribution and rule 2.22 from the book, “no test-only code in production code,” holds without exceptions.
+- **Fast test budget.** The book allows 100 ms and URA allows 5 seconds of CPU time. The default is 1 second of wall-clock time so the rule survives the first `uf init` in a typical project. Adjust the budget in `uf init`.
+- **Mock frameworks.** New tests prohibit them immediately, and a ratchet reduces existing usage. As with B11, a single change cannot require rewriting the entire project.
+- **Conflict between rules 2.2 and 2.23 in the book.** We resolve “one assertion per test” versus “assertions at every scenario step” the same way the skill does. “One” means one assertion, and multistep scenarios belong in the slow tier. This makes T13 a strict rule, disabled by default.
+- **Material omitted from the book.** Intentionally flaky tests (3.2), retries for unstable behavior (3.19), Hamcrest (2.31), PowerMock specifics, and all of chapter 6 except 6.28. Chapter 6 covers tool selection (fuzzing, mutation testing, load testing) rather than properties of a diff. It belongs in stack plugins.
 
-## Исполнение на штатном движке
+## Execution on the native engine
 
-ultra_flow задаёт контракт: change, задачи с `Files` и `Tests`, гейты, апрув. Как исполнять задачи, решает адаптер движка, и он берёт то, что движок умеет сам. Это правило «поверх чужой системы сначала ищи штатное».
+ultra_flow defines the contract, including the change, tasks with `Files` and `Tests`, gates, and approval. The engine adapter decides how to execute tasks using the engine's own capabilities. This follows the rule “look for native features first when building on another system.”
 
-| Движок | Чем исполняются задачи | Чем исполняется декомпозиция |
+| Engine | Task execution | Decomposition |
 |---|---|---|
-| Любой рантайм без оркестрации | по одному builder за раз, как сейчас | дочерние change идут по очереди |
-| Claude Code с инструментом Workflow | скрипт workflow, который `uf` генерирует из `tasks.md`: независимые задачи идут параллельно в отдельных worktree, после каждой задачи проверка `uf scope` в её worktree | черновики дочерних change пишутся параллельно, апрув человека идёт по каждому |
-| Hermes | карточки канбана: задача или дочерний change становится карточкой, зависимости становятся связями карточек | родительский change становится карточкой-эпиком с дочерними карточками |
+| Any runtime without orchestration | One builder at a time, as today | Child changes run sequentially |
+| Claude Code with the Workflow tool | A workflow script that `uf` generates from `tasks.md` runs independent tasks in parallel in separate worktrees and checks `uf scope` in each task's worktree afterward | Child changes are drafted in parallel, and a human approves each one |
+| Hermes | Kanban cards represent tasks or child changes, with links between cards representing dependencies | The parent change becomes an epic card with child cards |
 
-Управление потоком в workflow детерминированное: циклы, ветвления и повторы задаёт скрипт, который генерирует `uf`, а не модель.
+Workflow control flow is deterministic. The script generated by `uf` defines loops, branches, and retries independently of the model.
 
-Чтобы задачи могли идти параллельно, в `tasks.md` появляется поле `Depends:` со списком задач, которые должны завершиться раньше. Задачи без зависимостей и с непересекающимися `Files` идут параллельно, остальные идут по порядку. Пересечение `Files` проверяет `uf`.
+To support parallel execution, `tasks.md` gains a `Depends:` field listing tasks that must finish first. Tasks without dependencies and with disjoint `Files` run in parallel. The rest run sequentially. Overlap in `Files` is checked by `uf`.
 
-Апрув человека остаётся вне workflow: скрипт не может остановиться и дождаться ответа человека. Поэтому workflow запускается только для change, который уже апрувнут, или в автономном режиме.
+Human approval stays outside the workflow because the script cannot pause to wait for a human response. The workflow therefore runs only for an already approved change or in autonomous mode.
 
-Что проверить в спайке до реализации:
+The preimplementation spike must verify the following.
 
-- срабатывают ли хуки проекта (`PreToolUse` на Write и Edit) на инструментах агентов внутри workflow, и как запустить `uf scope` между агентами: у скрипта workflow нет доступа к файловой системе, поэтому проверку делает отдельный агент, который только запускает команду и возвращает её вывод по схеме;
-- исправлен ли в OpenSpec 2.5 дефект параллельной архивации из `openspec-parallel-merge-plan.md`;
-- канбан Hermes: как создаются карточки и зависимости, какие у карточек статусы, как владелец апрувит карточку и как адаптер узнаёт о каждом исходе, включая успешный.
+- Determine whether project hooks (`PreToolUse` for Write and Edit) fire for tools used by agents inside the workflow and how to run `uf scope` between agents. The workflow script lacks filesystem access, so a separate agent performs the check by running only that command and returning its output according to the schema.
+- Check whether OpenSpec 2.5 fixed the parallel archiving defect described in `openspec-parallel-merge-plan.md`.
+- For Hermes kanban, determine how to create cards and dependencies, which statuses cards have, how the owner approves a card, and how the adapter learns of every outcome, including success.
 
-## Знания: теги OKF и инжектор контекста
+## Knowledge: OKF tags and the context injector
 
-Сейчас стандарты по стеку лежат в `.claude/refs/` в собственном формате: секции с разметкой `<!-- section:x tags=a,b -->`, а `context_router.py` подбирает их по тегам задачи. Этот формат заменяется на OKF, и тогда один формат и один маршрутизатор покрывают все источники знаний.
+Stack standards currently live in `.claude/refs/` in a custom format with sections marked up as `<!-- section:x tags=a,b -->`. The `context_router.py` script selects them by task tags. Replacing this format with OKF gives all knowledge sources a single format and router.
 
-- **Единица знания это OKF-страница** с тегами во фронтматтере. Теги OKF ставит на файл, поэтому заметка, которую нужно подбирать отдельно, лежит в отдельном файле. Сейчас в wiki заметки проекта собраны разделами в одном файле `knowledge/<проект>-notes.md`, и для подбора по тегам их нужно разнести по файлам. Это массовая правка живой памяти владельца, она делается отдельной задачей со скриптом миграции и проверкой до и после. Допускает ли спецификация OKF теги на уровне раздела, проверяется до миграции: если допускает, файлы разносить не нужно.
-- **Словарь тегов** хранится в самой OKF-базе. `okf_reindex.py` сообщает о теге, которого нет в словаре, как о проблеме, и публикация не проходит. Без словаря тег `testing` у одной заметки и `tests` у другой разведут знания по разным задачам.
-- **Скилл записи ставит теги**: wiki-write выбирает теги из словаря, а новый тег добавляет в словарь явно.
-- **Инжектор** (`uf context`, бывший `context_router.py`) читает слои снизу вверх: стековые плагины (OKF-страницы внутри плагина), локальная OKF-база (путь из конфигурации, по умолчанию база с установленными скиллами), слой репозитория (`.ultra_flow/knowledge/`, тоже OKF). Страница выбирается, когда все её теги входят в теги задачи, как и сейчас. Подбор детерминированный, без участия модели.
-- **Скиллы OKF-базы использует аналитик**: на исследовании он ищет по базе скиллом чтения (страница проекта, заметки, поиск по теме), а уроки после `DIVERGENCE` и поправок человека записывает скиллом записи с тегами. Инжектор подбирает знания для builder, скиллы служат аналитику для свободного поиска.
-- Справочники `.claude/refs/` переводятся в OKF-страницы стековых плагинов, `section_loader.py` и разметка секций удаляются.
+- **The unit of knowledge is an OKF page** with tags in its front matter. OKF tags apply to files, so a note that needs independent selection lives in a separate file. The wiki currently groups project notes as sections of one file, `knowledge/<project>-notes.md`. Tag-based selection requires splitting them into files. This is a bulk edit to the owner's active memory and requires a separate task with a migration script and checks before and after migration. First verify whether the OKF specification supports section-level tags. If it does, there is no need to split the files.
+- **The tag dictionary** lives in the OKF knowledge base itself. `okf_reindex.py` reports unknown tags as problems, and publication fails. Without a dictionary, tagging one note `testing` and another `tests` would route the knowledge to different tasks.
+- **The write skill assigns tags.** wiki-write selects tags from the dictionary and explicitly adds any new tag to it.
+- **The injector** (`uf context`, formerly `context_router.py`) reads layers from the bottom up, starting with stack plugins (OKF pages inside the plugin), then the local OKF knowledge base (configured path, defaulting to the base with the installed skills), and finally the repository layer (`.ultra_flow/knowledge/`, also OKF). As today, a page is selected when the task tags include all of its tags. Selection is deterministic and requires no model.
+- **The analyst uses the OKF knowledge base skills.** During research, the analyst searches the knowledge base with the read skill (project page, notes, topic search) and uses the write skill to record tagged lessons after `DIVERGENCE` and human corrections. The injector selects knowledge for the builder, while the skills let the analyst search freely.
+- Convert the `.claude/refs/` references to OKF pages in stack plugins and remove `section_loader.py` and the section markup.
 
-## Архитектурное следствие мультирантайма
+## Architectural implications of multiple runtimes
 
-Сейчас гейты держатся на хуках Claude Code, а `/approve` защищён флагом `disable-model-invocation`. В других агентах хуки устроены иначе. Например, GigaCode CLI передаёт в хук `tool_name` в форме `agent`, и проверка `tool_name == "Agent"` молча пропускает вызов. Поэтому до поддержки других рантаймов логика гейтов переносится в один CLI:
+The gates currently rely on Claude Code hooks, and `/approve` is protected by the `disable-model-invocation` flag. Other agents implement hooks differently. For example, GigaCode CLI passes `tool_name` to the hook as `agent`, so a check for `tool_name == "Agent"` silently misses the call. Before adding other runtimes, move gate logic into a single CLI.
 
-- `uf approve | check | lint | scope | size | init | doctor | done` пишется заново; поведение `change_gate.py` и `change_scope.py` служит требованиями к нему;
-- хуки каждого рантайма становятся тонкими адаптерами: нормализуют имя инструмента и вызывают `uf`;
-- апрув записывает хук `UserPromptSubmit`, подробности в следующем разделе.
+- Rewrite `uf approve | check | lint | scope | size | init | doctor | done` from scratch using the behavior of `change_gate.py` and `change_scope.py` as requirements.
+- Each runtime's hooks become thin adapters that normalize the tool name and call `uf`.
+- The `UserPromptSubmit` hook records approval, as detailed in the next section.
 
-## Апрув фразой в чате
+## Approval by phrase in chat
 
-Человек читает сданный change и отвечает агенту обычной фразой, например «согласен, всё норм». Подделать такой апрув модель не может, потому что его записывает хук, а не агент:
+The human reads the submitted change and replies to the agent with an ordinary phrase such as “I agree, looks good.” The model cannot forge this approval because a hook records it independently of the agent.
 
-1. Аналитик сдаёт change, `uf` помечает его как ожидающий апрува и запоминает хеш показанного содержимого.
-2. Хук `UserPromptSubmit` получает точный текст сообщения и поле `source`. Значение `user` означает, что текст набран человеком в поле ввода, а не подставлен системой, лупом или расписанием.
-3. Если change ждёт апрува, `source` равен `user`, а сообщение утвердительное, хук записывает апрув с привязкой к хешу и добавляет в контекст агента строку `APPROVED <имя>`.
-4. Утвердительным считается короткое сообщение из списка фраз (да, согласен, ок, апрув, норм, lgtm, go, approve) без «но» и без других просьб. Сообщение вроде «согласен, но убери X» считается замечанием: аналитик правит change, и апрув запрашивается заново.
+1. The analyst submits the change. `uf` marks it as awaiting approval and stores the hash of the content shown.
+2. The `UserPromptSubmit` hook receives the exact message text and the `source` field. A value of `user` means a human typed the text in the input field. It rules out text injected by the system, a loop, or a schedule.
+3. If a change awaits approval, `source` equals `user`, and the message is affirmative, the hook records approval bound to the hash and adds the line `APPROVED <name>` to the agent's context.
+4. An affirmative message is a short message from a list of phrases (yes, I agree, OK, approved, looks good, lgtm, go, approve) without “but” or any other requests. A message such as “I agree, but remove X” counts as feedback. The analyst revises the change and requests approval again.
 
-Поле `source` и текст сообщения во входе хука подтверждены типами хуков Claude Code. Хук `UserPromptSubmit` есть в Qwen Code и GigaCode CLI; передают ли они `source`, проверяет спайк E7.
+Claude Code hook types confirm that the hook input includes `source` and the message text. Qwen Code and GigaCode CLI provide the `UserPromptSubmit` hook. The E7 spike will check whether they pass `source`.
 
-Автономный режим включает человек slash-командой, например `/ultra_flow:auto`, для change или для сессии. Команду набирает человек, поэтому её тоже видит хук `UserPromptSubmit`. В этом режиме апрув ставится по вердикту PASS адверсариального ревью, а в записи апрува указано, что он автоматический и каким сообщением человека разрешён. Режим нужен и для бенчмарка E0.
+A human enables autonomous mode for a change or session by typing a slash command such as `/ultra_flow:auto`. Because a human types the command, the `UserPromptSubmit` hook sees it too. In this mode, a PASS verdict from adversarial review grants approval. The approval record identifies it as automatic and specifies which human message authorized it. Benchmark E0 also requires this mode.
 
-## Технологическая архитектура
+## Technical architecture
 
-Схема: [docs/rebuild-architecture.html](rebuild-architecture.html). Раздел описывает, как устроен пересобранный проект: стек, раскладка репозитория, путь события от рантайма до гейта, состояние, установка, тесты и CI. Решения опираются на разбор того, как GSD Core 1.26, Superpowers 7.1 и OpenSpec 2.5 поставляются в разные рантаймы (2026-12-31).
+See the diagram in [docs/rebuild-architecture.html](rebuild-architecture.html). This section describes the rebuilt project's stack, repository layout, event path from runtime to gate, state, installation, tests, and CI. The decisions draw on a 2026-12-31 analysis of how GSD Core 1.26, Superpowers 7.1, and OpenSpec 2.5 ship to different runtimes.
 
-### Как конкуренты поддерживают много рантаймов
+### How competitors support multiple runtimes
 
 | | GSD Core | Superpowers | OpenSpec 2.5 |
 |---|---|---|---|
-| Источник | markdown в диалекте Claude Code | нейтральный SKILL.md | шаблоны на TypeScript |
-| Реестр рантаймов | `capability.json` на рантайм, 19 рантаймов | каталог манифеста на рантайм | таблица `AI_TOOLS` и пакет `skills` |
-| Адаптация | конвертеры при установке, карты инструментов, regex по тексту | текст не меняется, карта инструментов отдельным файлом | одна шапка на все рантаймы |
-| Хуки | один протокол Claude и адаптер на хост | один shell-скрипт, формат вывода по переменным окружения | нет |
-| Дрейф и правки пользователя | SHA-манифест, копии оригинала и правки, трёхсторонний merge | только проверка версий | хеш в lock-файле, отпечатки прошлых релизов, апрув в терминале |
-| Тесты сгенерированного | 19 эталонных деревьев установки | форма вывода хука | закреплённые SHA, апгрейд с прошлых релизов |
-| Живой тест в рантайме | нет | только Claude `-p` | нет |
+| Source | Markdown in the Claude Code dialect | Neutral SKILL.md | TypeScript templates |
+| Runtime registry | One `capability.json` per runtime, 19 runtimes | One manifest directory per runtime | `AI_TOOLS` table and `skills` package |
+| Adaptation | Install-time converters, tool maps, regex substitutions in text | Unchanged text with a separate tool map file | One header for all runtimes |
+| Hooks | One Claude protocol and an adapter per host | One shell script with output format determined by environment variables | None |
+| Drift and user edits | SHA manifest, copies of the original and edited versions, three-way merge | Version checks only | Hash in a lockfile, fingerprints of past releases, terminal approval |
+| Generated output tests | 19 golden installation trees | Hook output structure | Pinned SHAs, upgrades from previous releases |
+| Live runtime test | None | Claude `-p` only | None |
 
-Берём: дескриптор рантайма как данные (GSD), адаптер как чистый форматтер (OpenSpec), правило «скилл называет действие, а не инструмент» (Superpowers), эталонные деревья установки, манифест хешей с сохранением правок пользователя, апрув для глобальных записей поверх правленых файлов.
+We adopt runtime descriptors as data (GSD), adapters as pure formatters (OpenSpec), the rule “a skill names the action instead of the tool” (Superpowers), golden installation trees, a hash manifest that preserves user edits, and approval for global writes over edited files.
 
-Не берём: regex-переписывание текста под рантайм, монолитный установщик на 16,7 тыс. строк, десятки флагов поведения хоста, карты инструментов в двух местах, ручные эмиттеры YAML и TOML, угадывание рантайма по переменным окружения, несколько поколений формата вывода.
+We exclude regex rewrites of runtime-specific text, a monolithic 16,700-line installer, dozens of host behavior flags, tool maps in two places, handwritten YAML and TOML emitters, runtime detection by environment variables, and multiple generations of output formats.
 
-Чего нет ни у кого и что делаем мы: живой тест в каждом рантайме и слой хуков, который проверяется на записанных настоящих событиях.
+We will add two things none of these tools provides. Each runtime gets a live test, and the hook layer is tested against recorded real events.
 
-### Стек
+### Stack
 
-- **Python 3.12+ и uv.** Пакет `ultra-flow` на PyPI, команда `uf`. Wheel чистый (`py3-none-any`), поэтому сборка одна на все ОС.
-- **Зависимости:** `tree-sitter` и шесть пакетов грамматик (`tree-sitter-go`, `-java`, `-cpp`, `-rust`, `-javascript`, `-typescript`) с готовыми abi3-wheels для Windows, macOS и Linux; для Python токенизатор и `ast` из стандартной библиотеки. Каждая новая зависимость проходит по Б6.
-- **Установка:** `uv tool install ultra-flow` или `uvx ultra-flow init`. uv создаёт `uf` в `PATH`, на Windows это `uf.exe`, поэтому хуки вызывают `uf` напрямую на всех трёх ОС.
-- **Закрытый контур:** нужен системный Python или `UV_PYTHON_INSTALL_MIRROR`, плюс зеркало PyPI. `uf doctor` проверяет оба и говорит, что настроить.
-- **Цена старта:** около 40 мс на вызов хука, на change это 10-20 секунд. Если замер покажет горячую точку, она выносится в модуль на Rust через maturin.
+- **Python 3.12+ and uv.** The `ultra-flow` package on PyPI provides the `uf` command. A pure wheel (`py3-none-any`) allows a single build for all operating systems.
+- **Dependencies** include `tree-sitter` and six grammar packages (`tree-sitter-go`, `-java`, `-cpp`, `-rust`, `-javascript`, `-typescript`) with prebuilt abi3 wheels for Windows, macOS, and Linux. Python uses the tokenizer and `ast` from the standard library. Every new dependency goes through B6.
+- **Installation** uses `uv tool install ultra-flow` or `uvx ultra-flow init`. uv creates `uf` on `PATH`, named `uf.exe` on Windows, so hooks invoke `uf` directly on all three operating systems.
+- **Restricted environments** require a system Python installation or `UV_PYTHON_INSTALL_MIRROR`, plus a PyPI mirror. `uf doctor` checks both requirements and explains what to configure.
+- **Startup cost** is about 40 ms per hook invocation, or 10-20 seconds per change. If measurements identify a hot spot, move it into a Rust module using maturin.
 
-### Раскладка репозитория
+### Repository layout
 
 ```
 src/ultra_flow/
-  cli.py              команды uf
-  contract/           модель контракта и адаптер из OpenSpec (uf contract)
-  gates/              approve, scope, size, lint, done и гейты принципов
-  principles/         реестр принципов, uf init, uf doctor
-  scan/               подсчёт строк и поиск комментариев по языкам
-  junit.py            разбор JUnit XML
-  context/            инжектор знаний из OKF (uf context)
-  hooks/              нормализация событий; dialects/<runtime>.py
+  cli.py              uf commands
+  contract/           contract model and OpenSpec adapter (uf contract)
+  gates/              approve, scope, size, lint, done and principle gates
+  principles/         principle registry, uf init, uf doctor
+  scan/               line counting and comment detection by language
+  junit.py            JUnit XML parsing
+  context/            OKF knowledge injector (uf context)
+  hooks/              event normalization; dialects/<runtime>.py
   engines/            sequential, claude_workflow, hermes_kanban
-  render/             сборка адаптеров из flow/ по дескрипторам
-flow/                 нейтральный источник: команды, агенты, скиллы
-runtimes/<id>.toml    дескриптор рантайма
-adapters/<id>/        сгенерировано из flow/ и runtimes/, коммитится
-shims/                тонкие плагины: JS для OpenCode, pi, oh-my-pi, dsh; Python для Hermes
-packs/                uf-java, uf-python, uf-react: OKF-страницы, пакеты линтеров, списки токенов
-plugins/okf-wiki/     скиллы чтения и записи, словарь тегов
-bench/                задачи и прогон бенчмарка E0, живой e2e по рантаймам
+  render/             adapter generation from flow/ using descriptors
+flow/                 neutral source: commands, agents, skills
+runtimes/<id>.toml    runtime descriptor
+adapters/<id>/        generated from flow/ and runtimes/, committed to git
+shims/                thin plugins: JS for OpenCode, pi, oh-my-pi, dsh; Python for Hermes
+packs/                uf-java, uf-python, uf-react: OKF pages, linter packages, token lists
+plugins/okf-wiki/     read and write skills, tag dictionary
+bench/                E0 benchmark tasks and runner, live e2e across runtimes
 tests/
 .claude-plugin/marketplace.json
 ```
 
-### Источник и сборка адаптеров
+### Adapter source and generation
 
-- **Источник нейтральный.** Тексты в `flow/` называют действия и используют плейсхолдеры: `{{TOOL:read}}`, `{{CMD:approve}}`, `{{HOME}}`, `{{INSTRUCTIONS_FILE}}`. Значения берутся из дескриптора, текст регулярками не переписывается.
-- **Дескриптор рантайма** (`runtimes/<id>.toml`) хранит: каталог конфигурации и переменную окружения для него, локальный каталог, раскладку артефактов по видам и областям (global, local), имя форматтера, стиль вызова команд (`/x`, `$x`, `/skill:x`), поверхность хуков, диалект событий, карту инструментов, поведение при сбое хука.
-- **Форматтер чистый:** получает модель содержимого и возвращает путь и текст. YAML, TOML и JSON пишутся сериализаторами.
-- `uf build-adapters` пишет `adapters/`, `uf build-adapters --check` падает, если закоммиченное отличается от сгенерированного. Это и есть проверка дрейфа.
+- **The source is neutral.** Text in `flow/` names actions and uses placeholders such as `{{TOOL:read}}`, `{{CMD:approve}}`, `{{HOME}}`, and `{{INSTRUCTIONS_FILE}}`. Values come from the descriptor without regex rewrites.
+- **The runtime descriptor** (`runtimes/<id>.toml`) stores the configuration directory and its environment variable, local directory, artifact layout by type and scope (global, local), formatter name, command invocation style (`/x`, `$x`, `/skill:x`), available hooks, event dialect, tool map, and hook failure behavior.
+- **The formatter is pure.** It takes a content model and returns a path and text. Serializers write YAML, TOML, and JSON.
+- `uf build-adapters` writes `adapters/`. The drift check `uf build-adapters --check` fails if the committed output differs from the generated output.
 
-### Путь события
+### Event path
 
 ```
-рантайм --JSON--> uf hook <runtime> <event>
-                    dialects/<runtime>.py: вход -> событие
-                    событие {kind, tool, input, agent, source}
-                    гейты -> вердикт {allow | deny | context, reason}
-                    dialects/<runtime>.py: вердикт -> выход рантайма
+runtime --JSON--> uf hook <runtime> <event>
+                    dialects/<runtime>.py: input -> event
+                    event {kind, tool, input, agent, source}
+                    gates -> verdict {allow | deny | context, reason}
+                    dialects/<runtime>.py: verdict -> runtime output
 ```
 
-- Рантайм передаётся в команде хука явно, по окружению он не угадывается.
-- `kind`: `session_start`, `prompt`, `pre_tool`, `post_tool`, `stop`. `tool` приводится к каноническому имени по карте из дескриптора, поэтому `agent` из GigaCode и `Agent` из Claude Code дают одно событие. `agent`: `main`, `sub` или `unknown`. `source`: откуда пришёл текст, если рантайм это передаёт.
-- Каждый гейт объявляет, что значит его сбой: разрешить или запретить. Гейты апрува и scope при сбое запрещают, подсказки контекста при сбое молчат.
-- Рантаймы с плагинами (OpenCode, pi, oh-my-pi, dsh) получают JS-прослойку, которая вызывает `uf hook` и превращает `deny` в штатный отказ. Плагин Hermes на Python вызывает ядро напрямую.
-- Стартовая подсказка потока вставляется по образцу Superpowers: один раз, в сообщение пользователя, а не в системное, не в сессиях субагентов, заново после сжатия контекста. Так не ломается кеш промпта.
-- Главный гейт по-прежнему проверяет артефакт после возврата builder (`git status`, сборка, JUnit XML); перехват вызовов служит дополнительной защитой.
+- The hook command explicitly specifies the runtime without inferring it from the environment.
+- `kind` takes the values `session_start`, `prompt`, `pre_tool`, `post_tool`, `stop`. The descriptor map normalizes `tool` to a canonical name, so `agent` from GigaCode and `Agent` from Claude Code produce the same event. `agent` can be `main`, `sub`, or `unknown`. `source` identifies where the text came from if the runtime supplies it.
+- Each gate declares whether to allow or deny an action if the gate fails. Approval and scope gates fail closed. Context hints stay silent on failure.
+- Runtimes with plugins (OpenCode, pi, oh-my-pi, dsh) get a JS shim that calls `uf hook` and converts `deny` into a native denial. The Python plugin for Hermes calls the core directly.
+- The initial workflow prompt follows the Superpowers pattern. Inject it once into the user message, keep it out of the system message and subagent sessions, and reinject it after context compaction. This preserves the prompt cache.
+- The primary gate still verifies the artifact after the builder returns (`git status`, build, JUnit XML). Intercepting calls provides additional protection.
 
-### Состояние
+### State
 
-| Путь | Что | В git |
+| Path | Contents | In git |
 |---|---|---|
-| `.ultra_flow/principles.toml` | выбранные принципы и параметры; агенту запрещено его править, хеш входит в апрув | да |
-| `.ultra_flow/changes/<name>/contract.json` | контракт change | да |
-| `.ultra_flow/changes/<name>/approval.json` | апрув: хеш, кто, каким сообщением, ручной или автоматический | да |
-| `.ultra_flow/ratchet.json` | счётчики вредных привычек для Т-правил | да |
-| `.ultra_flow/runs/` | журналы прогонов, вывод гейтов | нет |
-| `<каталог рантайма>/ultra_flow-manifest.json` | SHA каждого установленного файла | нет |
+| `.ultra_flow/principles.toml` | Selected principles and parameters. The agent cannot edit this file, and approval includes its hash | Yes |
+| `.ultra_flow/changes/<name>/contract.json` | Change contract | Yes |
+| `.ultra_flow/changes/<name>/approval.json` | Approval hash, approver, authorizing message, and whether approval was manual or automatic | Yes |
+| `.ultra_flow/ratchet.json` | Bad practice counters for the T rules | Yes |
+| `.ultra_flow/runs/` | Run logs, gate output | No |
+| `<runtime directory>/ultra_flow-manifest.json` | SHA of each installed file | No |
 
-### Установка и правки пользователя
+### Installation and user edits
 
-- Предпочтительный канал рантайма штатный: маркетплейс Claude Code, расширение Gemini, плагин Codex, пакет pi, плагин Hermes. Для остальных `uf install <runtime> [--global | --local] [--dry-run]`.
-- При установке пишется манифест хешей. Если пользователь правил установленный файл, обновление сохраняет его правку рядом с новым оригиналом, сообщает об этом и без `--force` такой файл не перезаписывает.
-- На Windows локальная установка копирует файлы, а не делает ссылки: ссылки не переживают git у коллеги.
-- Формат вывода фиксируется с первой версии, чтобы не копить таблицы отпечатков старых релизов.
-- Версия синхронизируется во всех манифестах, `uf release --check` падает при расхождении.
+- Prefer the runtime's native channel, such as the Claude Code marketplace, Gemini extension, Codex plugin, pi package, or Hermes plugin. For other runtimes, use `uf install <runtime> [--global | --local] [--dry-run]`.
+- Installation writes a hash manifest. If the user edited an installed file, the update preserves the edit alongside the new original, reports it, and refuses to overwrite the file without `--force`.
+- On Windows, local installation copies files because links do not survive a colleague's git checkout.
+- Fix the output format from the first version to avoid accumulating fingerprint tables for older releases.
+- Keep the version synchronized across all manifests. `uf release --check` fails on any mismatch.
 
-### Уровни тестов
+### Test levels
 
-| Уровень | Что проверяет | Где |
+| Level | What it checks | Where |
 |---|---|---|
-| Unit | контракт, подсчёт Б1, поиск комментариев на фикстурах по каждому языку, каждый гейт | pytest, CI |
-| Диалекты | записанные настоящие события каждого рантайма (`tests/dialects/<runtime>/*.json`) дают ожидаемое событие и ожидаемый выход | pytest, CI |
-| Эталонные деревья | список файлов и хешей установки для каждого рантайма и области | `uf build-adapters --check`, CI |
-| Собственные гейты | ultra_flow проходит свои гейты, включая Б11 | CI |
-| Апгрейд | прошлый релиз ставится во временный HOME, обновляется текущим, правки пользователя сохраняются | pytest, CI |
-| Живой e2e | для каждого установленного рантайма: установка в изолированный HOME, headless-запуск, в выводе есть уникальная метка стартовой подсказки, запись вне `Files` получает отказ | `bench/live.py`, локально |
-| Бенчмарк | эпик E0 | `bench/`, локально |
+| Unit | Contract, B1 counting rules, comment detection using fixtures for each language, every gate | pytest, CI |
+| Dialects | Recorded real events from each runtime (`tests/dialects/<runtime>/*.json`) produce the expected event and output | pytest, CI |
+| Golden trees | List of installed files and hashes for each runtime and scope | `uf build-adapters --check`, CI |
+| Own gates | ultra_flow passes its own gates, including B11 | CI |
+| Upgrade | Install the previous release in a temporary HOME, upgrade to the current release, and verify that user edits survive | pytest, CI |
+| Live e2e | For each installed runtime, install in an isolated HOME, run headless, check the output for a unique initial prompt marker, and verify that a write outside `Files` is denied | `bench/live.py`, locally |
+| Benchmark | Epic E0 | `bench/`, locally |
 
-События для уровня «Диалекты» записываются на живом e2e: так тесты в CI опираются на настоящие форматы, а не на документацию. Цель по времени для первых четырёх уровней: меньше минуты.
+Live e2e runs record events for the “Dialects” level so CI tests rely on real formats instead of documentation. The target for the first four levels is under one minute.
 
-### Изоляция разработки и песочница прогонов
+### Development isolation and the test sandbox
 
-ultra_flow разрабатывается в Claude Code, поэтому хуки из рабочего дерева не должны действовать на сессию разработки. Сейчас действуют: `.claude/settings.json` репозитория подключает `change_gate.py`, и он блокирует команды самой сессии.
+Development of ultra_flow takes place in Claude Code, so hooks from the working tree must stay out of the development session. Currently, they affect it. The repository's `.claude/settings.json` loads `change_gate.py`, which blocks commands in the session itself.
 
-Как это решают другие (проверено по клонам 2026-12-31):
+Other projects handle this as follows (verified against clones on 2026-12-31).
 
-| | Хуки без агента | Живой прогон агента | Изоляция окружения |
+| | Hooks without an agent | Live agent run | Environment isolation |
 |---|---|---|---|
-| Superpowers | хук запускается под `env -i` с временным `HOME` для каждого рантайма | `claude -p --plugin-dir <репо>` во временном проекте; мультирантайм в tmux в отдельном репо evals | `HOME` и `XDG_CONFIG_HOME` для OpenCode; у Claude пользовательские плагины в прогон попадают |
-| GSD Core | unit-тесты и эталонные деревья установки во временном каталоге | нет | `CLAUDE_CONFIG_DIR` и `HOME` во временный каталог |
-| OpenSpec | e2e CLI | нет | `XDG_CONFIG_HOME`, `XDG_DATA_HOME` |
+| Superpowers | Run the hook under `env -i` with a temporary `HOME` for each runtime | `claude -p --plugin-dir <repo>` in a temporary project. Multiple runtimes run in tmux in a separate evals repository | `HOME` and `XDG_CONFIG_HOME` for OpenCode. Claude runs include user plugins |
+| GSD Core | Unit tests and golden installation trees in a temporary directory | None | `CLAUDE_CONFIG_DIR` and `HOME` point to a temporary directory |
+| OpenSpec | CLI e2e | None | `XDG_CONFIG_HOME`, `XDG_DATA_HOME` |
 
-Общее у всех: в репозитории нет `.claude/settings.json` с хуками продукта. Продукт лежит в каталоге плагина и не загружается, пока разработчик не поставит его себе.
+All three repositories omit product hooks from `.claude/settings.json`. The product lives in a plugin directory and loads only after the developer installs it.
 
-Что проверено на Claude Code 2.1.330 живым прогоном:
+A live run on Claude Code 2.1.330 confirmed the following.
 
-- `claude -p --plugin-dir <адаптер> --setting-sources project` во временном git-проекте загружает только этот плагин и встроенные `cc-plugin-*`; пользовательские плагины и хуки не загружаются, авторизация работает. Хуки плагина срабатывают (`UserPromptSubmit`, `PreToolUse`), во входе полный JSON.
-- `CLAUDE_CONFIG_DIR` на временный каталог выключает авторизацию; полная изоляция возможна только с `CLAUDE_CODE_OAUTH_TOKEN` из `claude setup-token`.
-- В `-p` у `UserPromptSubmit` нет поля `source`. Гейт апрува считает отсутствие `source` признаком «не человек», а апрув фразой проверяется только интерактивным прогоном в tmux.
+- In a temporary git project, `claude -p --plugin-dir <adapter> --setting-sources project` loads only that plugin and the built-in `cc-plugin-*` plugins. User plugins and hooks stay unloaded, and authentication works. Plugin hooks fire (`UserPromptSubmit`, `PreToolUse`) with the full JSON input.
+- Pointing `CLAUDE_CONFIG_DIR` to a temporary directory disables authentication. Full isolation requires `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`.
+- In `-p` mode, `UserPromptSubmit` lacks the `source` field. The approval gate treats a missing `source` as evidence of nonhuman input. Approval by phrase is tested only through an interactive tmux run.
 
-GigaCode CLI читает хуки только из `.gigacode/settings.json` и не видит `.claude/`, а Claude Code не видит `.gigacode/`, поэтому эти рантаймы друг другу не мешают.
+GigaCode CLI reads hooks only from `.gigacode/settings.json` and ignores `.claude/`, while Claude Code ignores `.gigacode/`, so the runtimes do not interfere with each other.
 
-Правила:
+The following rules apply.
 
-1. **Продукт вне `.claude/` репозитория.** Хуки, команды и агенты ultra_flow живут в `adapters/<runtime>/`. В `.claude/` репозитория остаются только настройки разработки: разрешения и запрет чтения `.env`.
-2. **Догфудинг только выпущенной версией.** Работать с ultra_flow над самим ultra_flow можно через установленный релиз из маркетплейса; рабочее дерево на сессию разработки не действует никогда.
-3. **Песочница прогона** `bench/live.py <runtime> <сценарий>`: фикстура из `tests/fixtures/projects/<name>` копируется во временный каталог с `git init`; адаптер ставится из рабочего дерева (Claude Code: `--plugin-dir` и `--setting-sources project`; GigaCode: копия в `.gigacode/` фикстуры); плагин-шпион пишет все события в `events.jsonl`, они же становятся записанными событиями для тестов диалектов; результат проверяется по артефакту: `git status`, `.ultra_flow/`, отказ гейта в выводе.
-4. **Сценарии прототипа** на Claude Code и GigaCode: запись вне `Files` получает отказ; запись до апрува получает отказ; стартовая подсказка доходит до модели (проверка по уникальной метке). Апрув фразой проверяется отдельно, интерактивно в tmux, только на Claude Code.
+1. **Keep the product outside the repository's `.claude/`.** The ultra_flow hooks, commands, and agents live in `adapters/<runtime>/`. The repository's `.claude/` retains only development settings, including permissions and a ban on reading `.env`.
+2. **Use only released versions for dogfooding.** Developers can use ultra_flow to work on ultra_flow itself through an installed marketplace release. The working tree must never affect the development session.
+3. **Run sandbox** `bench/live.py <runtime> <scenario>` copies a fixture from `tests/fixtures/projects/<name>` to a temporary directory initialized with `git init`. Install the adapter from the working tree (Claude Code uses `--plugin-dir` and `--setting-sources project`, GigaCode copies it into the fixture's `.gigacode/`). A spy plugin records all events in `events.jsonl`, which also supplies recorded events for dialect tests. Verify the result against the artifact using `git status`, `.ultra_flow/`, and the gate denial in the output.
+4. **Prototype scenarios** for Claude Code and GigaCode verify that writes outside `Files` are denied, writes before approval are denied, and the initial prompt reaches the model (verified by a unique marker). Test approval by phrase separately in an interactive tmux session on Claude Code only.
 
-### CI и релиз
+### CI and release
 
-- GitHub Actions: матрица Ubuntu, macOS и Windows на минимальной и последней версии Python. Джобы: ruff, pytest, `uf build-adapters --check`, собственные гейты, `uf release --check`.
-- Живой e2e в CI переезжает позже: ему нужны CLI рантаймов и ключи.
-- Релиз по тегу: сборка wheel, публикация на PyPI через trusted publishing, обновление маркетплейса Claude Code.
+- GitHub Actions uses a matrix of Ubuntu, macOS, and Windows with the minimum and latest Python versions. Jobs run ruff, pytest, `uf build-adapters --check`, the project's own gates, and `uf release --check`.
+- Live e2e will move to CI later because it requires runtime CLIs and keys.
+- A release tag triggers a wheel build, publication to PyPI via trusted publishing, and an update to the Claude Code marketplace.
 
-## Эпики
+## Epics
 
-Порядок выполнения: E8, E9, E10, E1, E2, E3, E5, E12, E11, E0, E7. E3 стоит перед E5, потому что стековые плагины сразу поставляют знания в OKF.
+Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
 
-| # | Эпик | Ценность | Цена | Содержание |
+| # | Epic | Value | Cost | Scope |
 |---|---|---|---|---|
-| E8 | Ядро гейтов в `uf` CLI | высокая | M | первая задача: изоляция разработки и песочница прогонов по одноимённому разделу, прототип на Claude Code и GigaCode; модули с `module.toml` и режимами `off`, `warn`, `block`, слои настроек и `uf config list` с источником значения, протокол модулей JSON на stdin и stdout, слоты промптов, `uf new` с красной и зелёной фикстурой, `uf pack add`; встроенные гейты пишутся как модули; пакет `ultra-flow` на Python + uv по разделу «Технологическая архитектура»: раскладка, `uf hook` с диалектами, дескрипторы рантаймов, `uf build-adapters --check`, CI на трёх ОС; слой `uf-gates` с нейтральным контрактом `.ultra_flow/contract.json` и адаптером `uf contract` из OpenSpec; перенос логики гейтов в CLI, апрув фразой в чате через `UserPromptSubmit`, автономный режим по slash-команде человека, тонкие адаптеры хуков; предусловие для E7 и место, куда сразу пишутся новые гейты |
-| E9 | Принципы инженерной гигиены | высокая | M | зачистка комментариев в самом ultra_flow по Б11; `docs/principles.md` с таблицей «принцип, чем обеспечен, жёсткость»; настройка агентом: `INSTALL.md` для агентов, скилл `/ultra_flow:setup`, `uf install <runtime>`, `uf init --propose` и `--apply` после апрува фразой, пробный запрет в `uf doctor`; адаптер проходит насквозь в проектах без `.ultra_flow/`; область применения у каждого принципа; `principles.toml` с защитой от агента и хешем в апруве; `uf doctor` для A1-A4 и конфликтов линтеров с Б11; новые гейты Б1, Б3, Б5, Б6, Б8, Б9, Б11; строка о принципах в отчёте аналитика |
-| E10 | Принципы тестирования | высокая | M | соблюдение на уровне проекта: `uf audit` со снимком при настройке, `ratchet.json` со сверкой против ветки по умолчанию, джоба `uf ci` и шаблон PR с чек-листом Т14, которые настройка добавляет в проект, `uf hook git pre-commit`; A5 и правила Т1-Т14 из раздела «Принципы тестирования»: карта слоёв в `uf init`, разбор JUnit XML, автоматический прогон контрактного набора на настоящем хранилище, ratchet вредных привычек, списки токенов в стековых плагинах, чек-лист ревьюера |
-| E1 | Адверсариальное ревью перед апрувом | высокая | S | `plan-reviewer` внутри `/ultra_flow` для классов от S; вердикт пишется в `review.md` и входит в хеш; до двух циклов «ревью, правка», дальше открытые замечания уходят человеку; из агентов убирается зашитая модель (`model: opus`); состав ревью задаётся в `uf init` списком моделей текущего рантайма, по умолчанию одна модель сессии; каждая модель проверяет план независимо, FAIL любой из них возвращает план на правку |
-| E2 | Декомпозиция | высокая | M | при превышении лимита Б1 или порога класса аналитик пишет родительский change со списком `## Sub-changes`; каждый дочерний change проходит свой план, ревью и апрув; `smart_build` отказывается исполнять родительский change |
-| E5 | Упаковка в плагины и маркетплейс | высокая | S | репозиторий становится маркетплейсом с плагинами `ultra_flow` (ядро), `okf-wiki`, `uf-java`, `uf-python`, `uf-react`; справочники и пакеты линтеров уходят в стековые плагины; `delta.html` обязателен только для классов M и L; diagram-design необязателен для XS и S; из README убирается claude-hud. Команды в плагине получают префикс, например `/ultra_flow:approve` |
-| E3 | Плагин okf-wiki, теги и инжектор | высокая | L | раздел «Знания: теги OKF и инжектор контекста»: словарь тегов и его проверка в `okf_reindex.py`, теги в скилле записи, `uf context` поверх локальной OKF-базы, перевод справочников в OKF, миграция заметок wiki при необходимости; скиллы чтения и записи без зашитого пути `~/IdeaProjects/wiki`, путь берётся из конфигурации; аналитик читает знания на шаге исследования, оркестратор записывает уроки после сборки и после `DIVERGENCE`; без установленного плагина шаги пропускаются |
-| E12 | Профили дисциплин | высокая | M | раздел «Любые задачи и настройка агентом»: пакеты профилей `data` (dbt, SQL, Airflow), `analytics` (ноутбуки и отчёты), `architecture` (ADR, C4), `docs`; признаки для разведки, команды проверок по умолчанию, свои правила профиля, правило подсчёта Б1 по продукту профиля; `software` собирается из уже описанных принципов |
-| E11 | Исполнение на штатном движке | высокая | L | раздел «Исполнение на штатном движке»: поле `Depends:` в `tasks.md`, генерация скрипта workflow для Claude Code, адаптер канбана Hermes; сначала спайк по хукам внутри workflow и по API канбана Hermes |
-| E0 | Бенчмарк | высокая | M | 8-10 задач со скрытыми тестами на 2-3 репозиториях, среди них задачи профилей `data`, `analytics` и `architecture`, прогон `claude -p` через голый Claude Code, Superpowers, GSD Core и ultra_flow (для прогона апрув автоматический); отдельно прогон с каждым принципом включённым и выключенным. Метрики: доля прошедших скрытых тестов, токены и стоимость, время, выходы за scope, число вопросов человеку. Инвариант: одинаковый набор задач. Принцип, который не улучшает метрики, переходит в строгие или удаляется |
-| E7 | Мультирантайм | средняя | L | двенадцать адаптеров для пятнадцати агентов из раздела «Поддерживаемые рантаймы»; для каждого живой тест трёх требований; первым идёт семейство Qwen (Qwen Code и GigaCode CLI), его устройство уже описано в заметках проекта; ZCode и dsh остаются условными до живого теста |
+| E8 | Gate core in the `uf` CLI | High | M | Start with “Development isolation and the test sandbox” and a prototype on Claude Code and GigaCode. Implement modules with `module.toml` and modes `off`, `warn`, `block`, layered settings and `uf config list` showing value sources, a JSON module protocol over stdin and stdout, prompt slots, `uf new` with failing and passing fixtures, and `uf pack add`. Write built-in gates as modules. Build the `ultra-flow` package in Python with uv as described in “Technical architecture”, including the layout, `uf hook` with dialects, runtime descriptors, `uf build-adapters --check`, and CI on three operating systems. Implement the `uf-gates` layer with the neutral `.ultra_flow/contract.json` contract and the `uf contract` adapter for OpenSpec. Move gate logic to the CLI, support approval by phrase in chat through `UserPromptSubmit`, autonomous mode through a human-entered slash command, and thin hook adapters. This is a prerequisite for E7 and the target for all new gates from the outset |
+| E9 | Engineering hygiene principles | High | M | Remove comments from ultra_flow itself under B11. Add `docs/principles.md` with a table of principles, enforcement mechanisms, and strictness. Implement agent-led setup with `INSTALL.md` for agents, the `/ultra_flow:setup` skill, `uf install <runtime>`, `uf init --propose` and `--apply` after approval by phrase, and a test denial in `uf doctor`. Let the adapter pass through events in projects without `.ultra_flow/`. Define the scope of each principle. Protect `principles.toml` against agent edits and include its hash in approval. Use `uf doctor` for A1-A4 and linter conflicts with B11. Add gates for B1, B3, B5, B6, B8, B9, B11 and a principles line in the analyst's report |
+| E10 | Testing principles | High | M | Implement project-wide enforcement with `uf audit` taking a snapshot during setup, `ratchet.json` checked against the default branch, a `uf ci` job and PR template with the T14 checklist added to the project during setup, and `uf hook git pre-commit`. Implement A5 and rules T1-T14 from “Testing principles”, including a layer map in `uf init`, JUnit XML parsing, automatic execution of the contract suite against the real store, a ratchet for bad practices, token lists in stack plugins, and the reviewer checklist |
+| E1 | Adversarial review before approval | High | S | Run `plan-reviewer` inside `/ultra_flow` for class S and above. Record the verdict in `review.md` and include it in the hash. Allow up to two review and revision cycles, then send unresolved comments to the human. Remove the hardcoded model from agents (`model: opus`). Configure reviewers in `uf init` as a list of models from the current runtime, defaulting to the session model alone. Each model reviews the plan independently. A FAIL from any model sends the plan back for revision |
+| E2 | Decomposition | High | M | When the B1 limit or class threshold is exceeded, the analyst writes a parent change with a `## Sub-changes` list. Each child change goes through its own planning, review, and approval. `smart_build` refuses to execute the parent change |
+| E5 | Plugin packaging and marketplace | High | S | Turn the repository into a marketplace with plugins `ultra_flow` (core), `okf-wiki`, `uf-java`, `uf-python`, `uf-react`. Move references and linter packages into stack plugins. Require `delta.html` only for classes M and L. Make diagram-design optional for XS and S. Remove claude-hud from the README. Prefix plugin commands, for example `/ultra_flow:approve` |
+| E3 | okf-wiki plugin, tags, and injector | High | L | Implement “Knowledge: OKF tags and the context injector” with a tag dictionary and validation in `okf_reindex.py`, tagging in the write skill, `uf context` over the local OKF knowledge base, conversion of references to OKF, and wiki note migration if needed. Replace the hardcoded path `~/IdeaProjects/wiki` in the read and write skills with a configured path. The analyst reads knowledge during research, and the orchestrator records lessons after the build and after `DIVERGENCE`. Skip these steps if the plugin is absent |
+| E12 | Discipline profiles | High | M | Implement “All task types and agent-led setup” with profile packages for `data` (dbt, SQL, Airflow), `analytics` (notebooks and reports), `architecture` (ADR, C4), and `docs`. Include discovery indicators, default check commands, profile-specific rules, and a B1 counting rule based on each profile's product. Assemble `software` from the principles already described |
+| E11 | Execution on the native engine | High | L | Implement “Execution on the native engine” with a `Depends:` field in `tasks.md`, workflow script generation for Claude Code, and a Hermes kanban adapter. Start with a spike on hooks inside workflows and the Hermes kanban API |
+| E0 | Benchmark | High | M | Run 8-10 tasks with hidden tests across 2-3 repositories, including tasks for the `data`, `analytics`, and `architecture` profiles. Run `claude -p` with plain Claude Code, Superpowers, GSD Core, and ultra_flow (automatic approval for the run). Separately run with each principle enabled and disabled. Measure the hidden test pass rate, tokens and cost, time, scope violations, and number of questions asked of the human. Keep the task set identical. Move any principle that fails to improve metrics to the strict group or remove it |
+| E7 | Multiple runtimes | Medium | L | Build twelve adapters for the fifteen agents in “Supported runtimes”. Run a live test of all three requirements for each agent. Start with the Qwen family (Qwen Code and GigaCode CLI), whose design is already documented in the project notes. ZCode and dsh remain conditional pending live testing |
 
-### Поддерживаемые рантаймы
+### Supported runtimes
 
-Отбор сделан 2026-12-31 по трём сигналам: звёзды GitHub, дневной рейтинг токенов [OpenRouter Apps](https://openrouter.ai/apps) и наличие хуков по документации каждого агента. Рейтинг OpenRouter учитывает только приложения, которые ходят через OpenRouter и передают атрибуцию, поэтому агенты со своим бэкендом (Cursor, Gemini CLI, Copilot, Antigravity) в нём не видны, и их отсутствие говорит о канале, а не о популярности.
+Selection on 2026-12-31 used three signals, GitHub stars, daily token rankings from [OpenRouter Apps](https://openrouter.ai/apps), and hook availability according to each agent's documentation. OpenRouter ranks only applications that route through OpenRouter and send attribution. Agents with their own backends (Cursor, Gemini CLI, Copilot, Antigravity) are therefore absent. Their absence reflects the channel and says nothing about popularity.
 
-Требования к рантайму, без которых адаптер не делается:
+A runtime must meet all three requirements before an adapter is built.
 
-1. хук до вызова инструмента, который может заблокировать вызов;
-2. возможность проверить артефакт после возврата субагента: хук после вызова инструмента или явный шаг оркестратора;
-3. хук на сообщение пользователя, который получает текст: на нём держится апрув фразой в чате.
+1. A hook before a tool call must be able to block the call.
+2. The artifact must be verifiable after a subagent returns, either through a post-tool hook or an explicit orchestrator step.
+3. A user message hook must receive the text because approval by phrase in chat depends on it.
 
-**Главный гейт проверяет артефакт, а не перехватывает вызовы.** Хуки внутри субагентов ненадёжны почти везде: в OpenCode `tool.execute.before` не срабатывал для субагентов (anomalyco/opencode#5894), в Crush `PreToolUse` их пропускает, для Claude Code есть отчёт, что `PreToolUse` и `PostToolUse` для субагентов срабатывают не всегда. Поэтому основная проверка идёт по `git status`, сборке и JUnit XML после возврата builder, а перехват отдельных вызовов служит дополнительной защитой. Поле, которое отличает набранный человеком текст от подставленного, есть только у Claude Code (`source`); в остальных рантаймах автономный режим и луп не совмещаются с апрувом фразой в чате.
+**The primary gate verifies the artifact independently of call interception.** Hooks inside subagents are unreliable almost everywhere. In OpenCode, `tool.execute.before` failed to fire for subagents (anomalyco/opencode#5894). In Crush, `PreToolUse` skips them. A report for Claude Code says `PreToolUse` and `PostToolUse` do not always fire for subagents. Primary verification therefore uses `git status`, the build, and JUnit XML after the builder returns. Intercepting individual calls provides additional protection. Only Claude Code has a field distinguishing human-typed text from injected text (`source`). Other runtimes cannot combine autonomous mode or a loop with approval by phrase in chat.
 
-| # | Агент | Звёзды | Токены OpenRouter в день | Хуки | Семейство адаптера | Статус |
+| # | Agent | Stars | Daily OpenRouter tokens | Hooks | Adapter family | Status |
 |---|---|---|---|---|---|---|
-| 1 | Claude Code | 161 тыс. | 1,9 трлн (№2) | все четыре, поле `source` | Claude Code | полная поддержка |
-| 2 | ZCode (Z.ai) | 9 тыс. | 115 млрд (№14) | в документации как у Claude Code; по отчётам пользователей надёжно срабатывают только `SessionStart` и `UserPromptSubmit` (zai-org/feedback#167 открыт) | Claude Code | условно: после живого теста `PreToolUse` и `Stop` |
-| 3 | OpenCode | 238 тыс. | нет в рейтинге | плагины: `tool.execute.before` блокирует, `chat.message`; субагенты под вопросом | свой | полная поддержка, гейт по артефакту обязателен |
-| 4 | pi | 131 тыс. | 1,7 трлн (№3) | расширения: `tool_call` блокирует, `tool_result`, `input` | pi | полная поддержка |
-| 5 | oh-my-pi | 42 тыс. | 453 млрд (№9) | как у pi; субагенты различаются через `ctx.agent.kind`, есть изоляция в worktree | pi | полная поддержка |
-| 6 | Hermes Agent | 279 тыс. | 2,3 трлн (№1) | `pre_tool_call` блокирует; хук на сообщение не подтверждён | свой | полная поддержка после проверки хука на сообщение; канбан для E11 |
-| 7 | Codex CLI | 141 тыс. | 607 млрд (№6) | все четыре | свой | полная поддержка |
-| 8 | DeepSeek Harness (dsh) | 303 тыс. | 474 млрд (№7) | только через плагины-мосты (`dsh-hooks-claude-code`); в ядре не подтверждены | свой | условно: после живого теста блокировки, в том числе в субагентах; собственный движок workflow для E11 |
-| 9 | GitHub Copilot CLI | 12 тыс. | нет в рейтинге | все четыре; лучшая разметка субагентов (`agentId`, `parentAgentId`) | свой | полная поддержка |
-| 10 | Gemini CLI | 110 тыс. | нет в рейтинге | все четыре; вызовы субагентов не различаются | свой | полная поддержка |
-| 11 | Cursor | закрытый | нет в рейтинге | все четыре; у CLI были пропуски событий | свой | полная поддержка, проверка на `cursor-agent` |
-| 12 | Antigravity CLI | закрытый | нет в рейтинге | все четыре, плагины Agent Plugins | свой | полная поддержка |
-| 13 | OpenHands | 97 тыс. | 133 млрд (№13) | все четыре; `ASK` не реализован | свой | полная поддержка |
-| 14 | Qwen Code | 32 тыс. | нет в рейтинге | все четыре, 23 события | Qwen | полная поддержка |
-| 15 | GigaCode CLI | форк Qwen Code | нет в рейтинге | как у Qwen Code; `tool_name` в форме Qwen (`agent`, `write_file`) | Qwen | полная поддержка |
+| 1 | Claude Code | 161k | 1.9 trillion (#2) | All four, `source` field | Claude Code | Full support |
+| 2 | ZCode (Z.ai) | 9k | 115 billion (#14) | Documentation matches Claude Code. Users report that only `SessionStart` and `UserPromptSubmit` fire reliably (zai-org/feedback#167 open) | Claude Code | Conditional on live testing of `PreToolUse` and `Stop` |
+| 3 | OpenCode | 238k | Unranked | Plugins provide blocking `tool.execute.before` and `chat.message`. Subagent support is uncertain | Dedicated | Full support, artifact gate required |
+| 4 | pi | 131k | 1.7 trillion (#3) | Extensions provide blocking `tool_call`, `tool_result`, `input` | pi | Full support |
+| 5 | oh-my-pi | 42k | 453 billion (#9) | Same as pi, with subagent identification via `ctx.agent.kind` and worktree isolation | pi | Full support |
+| 6 | Hermes Agent | 279k | 2.3 trillion (#1) | `pre_tool_call` can block calls. Message hook unconfirmed | Dedicated | Full support after message hook verification, kanban for E11 |
+| 7 | Codex CLI | 141k | 607 billion (#6) | All four | Dedicated | Full support |
+| 8 | DeepSeek Harness (dsh) | 303k | 474 billion (#7) | Only via bridge plugins (`dsh-hooks-claude-code`). Core support unconfirmed | Dedicated | Conditional on live testing of blocking, including in subagents. Native workflow engine for E11 |
+| 9 | GitHub Copilot CLI | 12k | Unranked | All four, best subagent metadata (`agentId`, `parentAgentId`) | Dedicated | Full support |
+| 10 | Gemini CLI | 110k | Unranked | All four, subagent calls indistinguishable | Dedicated | Full support |
+| 11 | Cursor | Closed source | Unranked | All four, CLI has missed events | Dedicated | Full support, verify with `cursor-agent` |
+| 12 | Antigravity CLI | Closed source | Unranked | All four, Agent Plugins | Dedicated | Full support |
+| 13 | OpenHands | 97k | 133 billion (#13) | All four, `ASK` unimplemented | Dedicated | Full support |
+| 14 | Qwen Code | 32k | Unranked | All four, 23 events | Qwen | Full support |
+| 15 | GigaCode CLI | Qwen Code fork | Unranked | Same as Qwen Code, `tool_name` in Qwen format (`agent`, `write_file`) | Qwen | Full support |
 
-Пятнадцать агентов покрываются двенадцатью адаптерами: пары Claude Code и ZCode, pi и oh-my-pi, Qwen Code и GigaCode используют общий адаптер.
+Twelve adapters cover fifteen agents. Three pairs share adapters, namely Claude Code and ZCode, pi and oh-my-pi, and Qwen Code and GigaCode.
 
-Вторая волна: Cline (все хуки, 72 тыс. звёзд), Kilo Code (№4 по токенам, но без хука на сообщение и без хука `Stop`), Factory Droid, Goose.
+The second wave includes Cline (all hooks, 72k stars), Kilo Code (#4 by tokens, but missing both a message hook and a `Stop` hook), Factory Droid, and Goose.
 
-Не поддерживаются: Warp (хуков нет), Crush (хуки не видят субагентов), Amp (нет хука на сообщение, вызовы субагентов не различаются), Kimi CLI и Roo Code (архивированы), Aider (не развивается с мая 2026), Strix (агент для пентеста).
+Unsupported agents include Warp (no hooks), Crush (hooks cannot see subagents), Amp (no message hook, subagent calls indistinguishable), Kimi CLI and Roo Code (archived), Aider (no development since May 2026), and Strix (a penetration testing agent).
 
-### Ревизия существующих компонентов
+### Review of existing components
 
-| Компонент | Решение |
+| Component | Decision |
 |---|---|
-| `change_gate.py`, `change_scope.py`, классы XS-L | ядро, остаются и переезжают в `uf` |
-| `delta.html` через diagram-design | остаётся для классов M и L |
-| справочники и `context_router.py` | справочники уходят в стековые плагины, `context_router` остаётся механизмом слоёв project и repo |
-| валидаторы на каждую правку | диспетчер остаётся в ядре, пакеты линтеров уходят в стековые плагины |
-| `pre_tool_use.py` | остаётся как есть и не развивается: настоящей границей служит песочница |
-| claude-hud в README | убирается, к потоку не относится |
+| `change_gate.py`, `change_scope.py`, classes XS-L | Keep in the core and move to `uf` |
+| `delta.html` via diagram-design | Keep for classes M and L |
+| References and `context_router.py` | Move references into stack plugins. Keep `context_router` as the mechanism for the project and repo layers |
+| Validators on every edit | Keep the dispatcher in the core and move linter packages into stack plugins |
+| `pre_tool_use.py` | Keep as is with no further development. The sandbox provides the actual boundary |
+| claude-hud in the README | Remove because it is unrelated to the workflow |
 
-## Открытые вопросы
+## Open questions
 
-Нет. Следующий шаг груминга: обсуждение принципов по существу.
+None. The next grooming step is to discuss the merits of the principles.
