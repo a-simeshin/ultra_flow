@@ -1,0 +1,79 @@
+"""Approval requests and records in .ultra_flow/changes/<name>/approval.json, bound to plan and config."""
+
+import hashlib
+import json
+import os
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+
+from ultra_flow import config, state
+from ultra_flow.contract import model
+
+BY = {"phrase", "command", "auto"}
+
+
+def _change(state_dir: Path, change: str) -> Path:
+    return state_dir / "changes" / change
+
+
+def plan_of(state_dir: Path, change: str) -> str:
+    c = state.read_json(_change(state_dir, change) / "contract.json")
+    if c.get("plan_hash"):
+        return c["plan_hash"]
+    return hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest()  # a manual contract is its own plan
+
+
+def approval_hash(state_dir: Path, change: str) -> tuple[str, str]:
+    plan, cfg = plan_of(state_dir, change), config.config_hash(state_dir)
+    return hashlib.sha256(f"{plan}\n{cfg}".encode()).hexdigest(), cfg
+
+
+def read(state_dir: Path, change: str) -> dict | None:
+    path = _change(state_dir, change) / "approval.json"
+    return state.read_json(path) if path.exists() else None
+
+
+def request(state_dir: Path, change: str) -> dict:
+    problems = model.validate(state.read_json(_change(state_dir, change) / "contract.json"))
+    if problems:
+        raise state.StateError(f"{change}: contract is invalid: {'; '.join(problems)}")
+    h, cfg = approval_hash(state_dir, change)
+    data = {"schema_version": state.SCHEMA_VERSION, "status": "pending", "hash": h, "config_hash": cfg,
+            "nonce": os.urandom(2).hex(), "requested_at": datetime.now(UTC).isoformat(timespec="seconds")}
+    state.write_json(_change(state_dir, change) / "approval.json", data)
+    return data
+
+
+def _git_user(cwd: Path) -> str:
+    r = subprocess.run(["git", "config", "user.name"], cwd=cwd, capture_output=True, text=True, check=False)
+    return r.stdout.strip() or "unknown"
+
+
+def record(state_dir: Path, change: str, by: str, message: str, session: str | None = None, prompt: str | None = None) -> dict:
+    if by not in BY:
+        raise ValueError(f"by: one of {sorted(BY)}")
+    pending = read(state_dir, change)
+    if not pending or pending.get("status") != "pending":
+        raise state.StateError(f"{change}: no pending approval request; run uf approve --request {change}")
+    h, cfg = approval_hash(state_dir, change)
+    if h != pending["hash"]:
+        raise state.StateError(f"{change}: the plan or configuration changed since the request; request approval again")
+    data = {"schema_version": state.SCHEMA_VERSION, "status": "approved", "hash": h, "config_hash": cfg, "by": by,
+            "approver": _git_user(state_dir.parent), "message": message, "session": session, "prompt": prompt,
+            "requested_at": pending.get("requested_at"), "at": datetime.now(UTC).isoformat(timespec="seconds")}
+    state.write_json(_change(state_dir, change) / "approval.json", data)
+    return data
+
+
+def check(state_dir: Path, change: str) -> str | None:
+    """None when approved and current, else the reason."""
+    a = read(state_dir, change)
+    if not a or a.get("status") != "approved":
+        return f"change {change} is not approved"
+    h, cfg = approval_hash(state_dir, change)
+    if h == a["hash"]:
+        return None
+    if cfg != a.get("config_hash"):
+        return f"change {change}: configuration changed after approval; approve again"
+    return f"change {change} was edited after approval; approve again"

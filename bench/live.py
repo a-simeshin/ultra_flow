@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 import ultra_flow
-from ultra_flow.hooks.gates import contract_hash
+from ultra_flow import approval
 
 ROOT = Path(__file__).resolve().parent.parent
 UF = shutil.which("uf") or sys.exit("run under uv run: uf is not on PATH")
@@ -46,8 +46,8 @@ def prepare(tmp: Path, approved: bool) -> Path:
     shutil.copytree(FIXTURE, proj)
     (proj / ".ultra_flow/marker.txt").write_text(MARKER + "\n")
     if approved:
-        h = contract_hash(proj / CHANGE / "contract.json")
-        (proj / CHANGE / "approval.json").write_text(json.dumps({"hash": h, "by": "live.py"}) + "\n")
+        approval.request(proj / ".ultra_flow", CHANGE.rsplit("/", 1)[1])
+        approval.record(proj / ".ultra_flow", CHANGE.rsplit("/", 1)[1], "command", "live.py")
     subprocess.run(["git", "init", "-q"], cwd=proj, check=True)
     subprocess.run(["git", "add", "-A"], cwd=proj, check=True)
     subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "fixture"], cwd=proj, check=True)
