@@ -26,7 +26,7 @@ from ultra_flow import (
     update,
 )
 from ultra_flow.contract import cli as contract_cli
-from ultra_flow.gates import lint, scope, size
+from ultra_flow.gates import lint, review, scope, size
 from ultra_flow.modules import cli as modules_cli
 from ultra_flow.principles import cli as principles_cli
 
@@ -108,6 +108,7 @@ def _module(args: argparse.Namespace) -> int:
 COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures", _module_args, _module)
 COMMANDS["new"] = ("scaffold a module or profile with a failing and a passing example", scaffold.add, scaffold.run)
 COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
+COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
