@@ -9,7 +9,8 @@ and install v1 until v2 replaces them.
 - `docs/backlog.md`: the groomed backlog, owner decisions and epic order. It is
   the source of truth for what to build; read the epic before working on it.
 - `src/ultra_flow/`: the `uf` package (stdlib only for hooks).
-- `adapters/<runtime>/`: per-runtime hook wiring; `runtimes/*.toml`: verified
+- `src/ultra_flow/adapters/<runtime>/`: per-runtime hook wiring;
+  `src/ultra_flow/runtimes/*.toml`: verified
   runtime facts.
 - `bench/live.py`: live sandbox against real runtimes (`claude`, `gigacode`).
 - `tests/`: pytest; `tests/fixtures/events/` holds recorded hook events.
@@ -17,8 +18,8 @@ and install v1 until v2 replaces them.
 ## Checks
 
 ```bash
-uvx ruff@0.17.8 check .
-uvx pytest@9.2.0 -q
+uv run ruff check .
+uv run pytest -q
 ```
 
 CI (`.github/workflows/ci.yml`) runs both. A change is done when CI is green.

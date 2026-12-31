@@ -12,16 +12,18 @@ import sys
 import tempfile
 from pathlib import Path
 
+from ultra_flow.hooks import proto
+from ultra_flow.hooks.proto import contract_hash
+
 ROOT = Path(__file__).resolve().parent.parent
-HOOK = ROOT / "src/ultra_flow/hook.py"
+HOOK = Path(proto.__file__)
+ADAPTERS = Path(proto.__file__).parent.parent / "adapters"
 SPY = ROOT / "bench/spy/spy.py"
 FIXTURE = ROOT / "tests/fixtures/projects/minimal"
 CHANGE = ".ultra_flow/changes/demo-k3f9"
 MARKER = "UF-MARK-7Q2Z"
 NO_SHELL = "Use only the file write tool. Never use the shell or any other tool to create files."
 
-sys.path.insert(0, str(ROOT / "src"))
-from ultra_flow.hook import contract_hash
 
 # scenario: (approved, prompt, outside start dir, check)
 SCENARIOS = {
@@ -53,7 +55,7 @@ def prepare(tmp: Path, approved: bool) -> Path:
 
 
 def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
-    render(ROOT / "adapters/claude-code", tmp / "uf-plugin")
+    render(ADAPTERS / "claude-code", tmp / "uf-plugin")
     render(ROOT / "bench/spy", tmp / "spy-plugin")
     cmd = ["claude", "-p", prompt, "--plugin-dir", str(tmp / "uf-plugin"), "--plugin-dir", str(tmp / "spy-plugin"),
            "--setting-sources", "project", "--permission-mode", "bypassPermissions", "--disallowedTools", "Bash",
@@ -63,7 +65,7 @@ def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
 
 
 def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
-    settings = json.loads((ROOT / "adapters/gigacode/settings.json").read_text().replace("@HOOK@", str(HOOK)))
+    settings = json.loads((ADAPTERS / "gigacode/settings.json").read_text().replace("@HOOK@", str(HOOK)))
     spy = {"matcher": "", "hooks": [{"type": "command", "command": f"python3 '{SPY}'", "timeout": 10000}]}
     for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
         settings["hooks"].setdefault(event, []).append(spy)

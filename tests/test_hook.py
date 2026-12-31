@@ -7,8 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
-from ultra_flow import hook
+from ultra_flow.hooks import proto as hook
 
 EVENTS = ROOT / "tests/fixtures/events"
 FIXTURE = ROOT / "tests/fixtures/projects/minimal"
@@ -32,7 +31,7 @@ def event(name, tmp):
 
 
 def run(dialect, name, payload):
-    r = subprocess.run([sys.executable, str(ROOT / "src/ultra_flow/hook.py"), dialect, name], input=json.dumps(payload), capture_output=True, text=True, check=True)
+    r = subprocess.run([sys.executable, hook.__file__, dialect, name], input=json.dumps(payload), capture_output=True, text=True, check=True)
     return json.loads(r.stdout) if r.stdout.strip() else None
 
 

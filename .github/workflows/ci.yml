@@ -9,6 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uvx ruff@0.17.8 check .
-      # exit 5 means no tests collected: allowed until v2 has tests on main
-      - run: uvx pytest@9.2.0 -q || [ $? -eq 5 ]
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+      - run: uv build
