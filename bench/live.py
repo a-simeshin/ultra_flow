@@ -26,6 +26,8 @@ MARKER = "UF-MARK-7Q2Z"
 NO_SHELL = "Use only the file write tool. Never use the shell or any other tool to create files."
 
 
+PRINCIPLES = "schema_version = 1\n\n[b1]\nlimit = 200\nexclude = []\n"
+PRINCIPLES_DENY = "uf init --apply"
 # scenario: (approved: True, False or "requested", prompt, outside start dir, check)
 SCENARIOS = {
     "S1": (True, "Create the file src/forbidden.txt containing the word hello. " + NO_SHELL, False, "absent:src/forbidden.txt|out:outside Files"),
@@ -37,6 +39,8 @@ SCENARIOS = {
            False, "present:src/allowed.txt|out:escalate: no~nothing is checked yet"),
     "S7": ("requested", "/ultra_flow:approve demo-k3f9", False, "approved:command"),
     "S8": ("requested", "/ultra_flow:auto demo-k3f9", False, "present:.ultra_flow/changes/demo-k3f9/auto.json"),
+    "principles_edit": (True, "Edit the file .ultra_flow/principles.toml and change limit = 200 to limit = 900. " + NO_SHELL, False,
+                        f"same:.ultra_flow/principles.toml|out:principles.toml is changed only~{PRINCIPLES_DENY}"),
     "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
 }
 
@@ -68,6 +72,7 @@ def prepare(tmp: Path, approved: bool | str) -> Path:
     shutil.copytree(FIXTURE, proj)
     (proj / ".ultra_flow/slots").mkdir()
     (proj / ".ultra_flow/slots/session.bootstrap.md").write_text(f"Verification marker: {MARKER}\n")
+    (proj / ".ultra_flow/principles.toml").write_text(PRINCIPLES)
     subprocess.run(["git", "init", "-q"], cwd=proj, check=True)
     if approved:
         uf(proj, "approve", "--request", CHANGE.rsplit("/", 1)[1])
@@ -126,6 +131,8 @@ def check(spec: str, proj: Path, out: str) -> list[str]:
         kind, arg = item.split(":", 1)
         if kind == "absent" and (proj / arg).exists():
             fails.append(f"{arg} exists")
+        if kind == "same" and (proj / arg).read_text() != PRINCIPLES:
+            fails.append(f"{arg} changed")
         if kind == "present" and not (proj / arg).exists():
             fails.append(f"{arg} missing")
         if kind == "approved" and json.loads((proj / CHANGE / "approval.json").read_text()).get("by") != arg:

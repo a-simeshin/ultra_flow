@@ -59,7 +59,7 @@ def _modules(kind: str, event: Event, project: Project, changes: list[dict], pat
 def _snapshot(project: Project) -> list[dict]:
     """Open changes for the write gate; rebuild the fast path snapshot when its inputs moved."""
     state = project.state
-    paths = [state / "changes", state / "config.toml", config.user_file(), state / "uf.lock", state / "modules",
+    paths = [state / "changes", state / "config.toml", state / "principles.toml", config.user_file(), state / "uf.lock", state / "modules",
              state / "profiles", *state.glob("profiles/*/profile.toml")]
     for change in sorted((state / "changes").glob("*/")):
         paths += [change, change / "contract.json", change / "approval.json", change / "journal.jsonl"]

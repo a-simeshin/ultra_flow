@@ -25,8 +25,15 @@ def plan_of(state_dir: Path, change: str) -> str:
 
 
 def approval_hash(state_dir: Path, change: str) -> tuple[str, str]:
-    plan, cfg = plan_of(state_dir, change), config.config_hash(state_dir)
-    return hashlib.sha256(f"{plan}\n{cfg}".encode()).hexdigest(), cfg
+    plan, cfg, rules = plan_of(state_dir, change), config.config_hash(state_dir), _principles(state_dir)
+    text = f"{plan}\n{cfg}" + (f"\n{rules}" if rules else "")  # no principles.toml: the hash stays as before
+    return hashlib.sha256(text.encode()).hexdigest(), cfg
+
+
+def _principles(state_dir: Path) -> str:
+    from ultra_flow.principles import config as principles
+
+    return principles.digest(state_dir)
 
 
 def read(state_dir: Path, change: str) -> dict | None:
@@ -47,6 +54,7 @@ def request(state_dir: Path, change: str) -> dict:
         raise state.StateError(f"{change}: contract is invalid: {'; '.join(problems)}")
     h, cfg = approval_hash(state_dir, change)
     data = {"schema_version": state.SCHEMA_VERSION, "status": "pending", "hash": h, "config_hash": cfg,
+            "principles_hash": _principles(state_dir),
             "nonce": os.urandom(2).hex(), "requested_at": datetime.now(UTC).isoformat(timespec="seconds")}
     state.write_json(_change(state_dir, change) / "approval.json", data)
     journal.append(state_dir, change, "approval_requested", hash=h)
@@ -68,6 +76,7 @@ def record(state_dir: Path, change: str, by: str, message: str, session: str | N
     if h != pending["hash"]:
         raise state.StateError(f"{change}: the plan or configuration changed since the request; request approval again")
     data = {"schema_version": state.SCHEMA_VERSION, "status": "approved", "hash": h, "config_hash": cfg, "by": by,
+            "principles_hash": _principles(state_dir),
             "approver": _git_user(state_dir.parent), "message": message, "session": session, "prompt": prompt,
             "requested_at": pending.get("requested_at"), "at": datetime.now(UTC).isoformat(timespec="seconds")}
     state.write_json(_change(state_dir, change) / "approval.json", data)
@@ -85,6 +94,8 @@ def check(state_dir: Path, change: str) -> str | None:
     h, cfg = approval_hash(state_dir, change)
     if h == a["hash"]:
         return None
+    if _principles(state_dir) != a.get("principles_hash", ""):
+        return f"change {change} is not approved: principles.toml changed after approval; approve again"
     if cfg != a.get("config_hash"):
         return f"change {change}: configuration changed after approval; approve again"
     return f"change {change} was edited after approval; approve again"
