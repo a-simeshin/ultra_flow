@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ultra_flow.principles import b11, doctor
+from ultra_flow.principles import b11
 from ultra_flow.project import Project
 
 PROJECTS = Path(__file__).parent / "fixtures/projects"
