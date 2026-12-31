@@ -30,6 +30,13 @@ through `uf context` when available. Verify assumptions against the repository.
 5. Check the B1 estimate for each task and the total production lines against
    the configured limit for the whole change. Check that the class reason
    accounts for the scope, risks and project class rules.
+6. Apply T14 to the proposed tests, including the database justifications in
+   `tasks.md`:
+
+{{SLOT:t14}}
+
+   On `T14: FAIL` the verdict is FAIL: return the plan to the analyst for
+   revision and include the T14 report in the findings.
 
 ## Verdict
 
