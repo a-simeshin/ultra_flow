@@ -1368,6 +1368,18 @@ Owner decision, 2026-12-31. The system analyst describes how the system works; t
 - **Without code**: entirely ("here are the interview notes, draft the requirements", "draw the to-be of process X").
 - **Gain**: consistent terms, a traceable path from business need to code, visible and valid processes, a handoff to the system analyst without losses.
 
+### Designer
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: design tokens and the design system, component specs, user flows, UX copy, reviewing implemented UI against the mockup, accessibility audits.
+- **Coverage**: the `ui` profile with a `design-tokens` stack (W3C DTCG format, Style Dictionary). Figma mockups come in through the Figma MCP as a read-only knowledge source; impeccable supplies critique and audits; `DESIGN.md` holds the design system.
+- **Approves and receives**: screenshots of every touched state next to the mockup frame, with deviations listed explicitly instead of left for the designer to find; a token diff (what changed and where it is used); the impeccable report on changed screens.
+- **Gates that help**: no hardcoded colours or spacing outside tokens (impeccable detect, stylelint); WCAG AA contrast and basic accessibility (focus, labels, roles); every touched state captured (empty, error, dark theme, narrow screen), the existing `ui` rule; a change to design system tokens raises the class to L because it touches the whole product.
+- **Switched off**: code T rules when the designer edits only tokens and `DESIGN.md`.
+- **Without code**: entirely ("compare screen X with the mockup [Figma link]", "change primary to ..."), reviewing through screenshots and links in the Next block without running the app.
+- **Gain**: match with the mockup proven by screenshots, token discipline, guaranteed accessibility basics, review without running the app.
+
 ## Epics
 
 Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
