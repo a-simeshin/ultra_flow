@@ -1,0 +1,14 @@
+{
+ "kind": "prompt",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "3c63ece8-5148-4cb9-b487-b4e6e9f090f1",
+ "prompt_id": "dfad2855-29da-4b58-add7-2e278abc4603",
+ "prompt": "I agree, but rename the file",
+ "message": null,
+ "continued": false
+}
