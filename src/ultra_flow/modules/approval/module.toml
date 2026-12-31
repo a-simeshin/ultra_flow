@@ -5,3 +5,4 @@ command = ["uf", "module", "run", "approval"]
 fail = "closed"
 default_mode = "block"
 core = true
+fixtures = ["fixtures/fail", "fixtures/pass"]

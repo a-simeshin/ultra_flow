@@ -1,0 +1,1 @@
+{"paths": ["src/other.txt"], "changes": [{"name": "c", "approved": true, "reason": "", "files": ["src/allowed.txt"]}]}

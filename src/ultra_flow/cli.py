@@ -5,8 +5,9 @@ import json
 import os
 import sys
 from collections.abc import Callable
+from pathlib import Path
 
-from ultra_flow import __version__, approval_cli, config_cli, packs, render, runtimes, slot_cli, status_cli
+from ultra_flow import __version__, approval_cli, config_cli, packs, render, runtimes, scaffold, slot_cli, status_cli
 from ultra_flow.contract import cli as contract_cli
 from ultra_flow.gates import lint, size
 from ultra_flow.modules import cli as modules_cli
@@ -45,17 +46,35 @@ COMMANDS["task"] = ("record a task start or result in the change journal", statu
 COMMANDS["pack"] = ("add, list or remove installed packs", packs.add, packs.run)
 COMMANDS["modules"] = ("list modules with mode, events and source", modules_cli.add, modules_cli.run)
 def _module_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("action", choices=["run"])
+    p.add_argument("action", choices=["run", "test"])
     p.add_argument("id")
 
 
 def _module(args: argparse.Namespace) -> int:
-    from ultra_flow.modules import builtins
+    from ultra_flow.modules import builtins, testing
 
-    return builtins.main(args.id)
+    if args.action == "run":
+        return builtins.main(args.id)
+    from ultra_flow import modules, project
+
+    p = project.find(Path(args.project))
+    try:
+        m = modules.discover(p.state if p else None).get(args.id)
+    except (OSError, ValueError) as exc:
+        print(f"uf: {exc}", file=sys.stderr)
+        return 1
+    if m is None:
+        print(f"uf: no module {args.id!r}", file=sys.stderr)
+        return 1
+    problems = testing.run(m)
+    if p is not None:
+        testing.record(p.state, m, not problems)
+    print("\n".join(f"uf: {x}" for x in problems) if problems else f"{args.id}: fail and pass fixtures give the expected verdicts")
+    return int(bool(problems))
 
 
-COMMANDS["module"] = ("run a built-in module over the JSON protocol", _module_args, _module)
+COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures", _module_args, _module)
+COMMANDS["new"] = ("scaffold a module or profile with a failing and a passing example", scaffold.add, scaffold.run)
 COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
