@@ -61,7 +61,26 @@ fixtures = ["fixtures/fail", "fixtures/pass"]  # a failing and a passing example
 
 [params]                          # parameters with defaults
 timeout = 10
+
+[params.max_files]                # a parameter that declares which way relaxes it
+default = 20
+relax = "up"                      # raising it relaxes; "down": lowering it relaxes
 ```
+
+## Changing settings
+
+`uf config set [--user] <key> <value>` validates the value and writes the
+project layer (`.ultra_flow/config.toml`) or, with `--user`, the user layer.
+A tightening applies at once: a mode raised (`off`, `warn`, `block`), a
+limit moved against its `relax` direction, an item removed from a list that
+relaxes as it grows. Anything else is a relaxation, including every key
+whose direction is not declared. A relaxation is recorded in
+`.ultra_flow/runs/config-pending.json` and applies only after the human
+types `approve config <nonce>` in chat; `uf config apply <nonce>` run by the
+agent is refused until the hook has recorded that phrase. With the core
+`approval` module off, relaxations apply at once and `uf config list` shows
+them on the `Weakened guarantees` line. Every project-layer change moves
+`config_hash`, so approvals made before it go stale.
 
 ## Modes
 
