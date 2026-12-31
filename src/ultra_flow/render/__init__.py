@@ -22,6 +22,7 @@ def matcher(runtime: dict, tools: list[str]) -> str:
 
 
 def fill(text: str, runtime: dict) -> str:
+    text = text.replace("{{TOOL:read}}", matcher(runtime, ["read"]))
     style = runtime["command_style"]
     for name in ("approve",):
         text = text.replace(f"{{{{CMD:{name}}}}}", style.replace("x", f"ultra_flow:{name}") if style == "/x" else style.replace("x", name))
@@ -70,13 +71,20 @@ FORMATTERS = {"claude-code": claude_code, "gigacode": gigacode}
 
 
 def load_flow(root: Path = FLOW) -> dict:
-    return {"hooks": tomllib.loads((root / "hooks.toml").read_text(encoding="utf-8"))["hook"],
-            "commands": {p.name: p.read_text(encoding="utf-8") for p in sorted((root / "commands").glob("*.md"))}}
+    flow = {"hooks": tomllib.loads((root / "hooks.toml").read_text(encoding="utf-8"))["hook"]}
+    for kind in ("commands", "agents"):
+        flow[kind] = {p.name: p.read_text(encoding="utf-8") for p in sorted((root / kind).glob("*.md"))}
+    return flow
 
 
 def render_all(root: Path = FLOW) -> dict[str, dict[str, str]]:
     flow = load_flow(root)
-    return {rid: fmt(runtimes.load(rid), flow) for rid, fmt in FORMATTERS.items()}
+    rendered = {}
+    for rid, fmt in FORMATTERS.items():
+        runtime = runtimes.load(rid)
+        rendered[rid] = fmt(runtime, flow)
+        rendered[rid] |= {f"agents/{name}": fill(text, runtime) for name, text in flow["agents"].items()}
+    return rendered
 
 
 def adapters_dir() -> Path:
