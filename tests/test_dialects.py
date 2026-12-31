@@ -42,6 +42,9 @@ def test_recorded_events_never_render_allow(path, tmp_path):
     assert '"allow"' not in out and "updatedInput" not in out
 
 
-def test_unknown_event_fails_closed_on_pre_tool_only():
+def test_unreadable_event_fails_closed_on_pre_tool_inside_a_uf_project(tmp, monkeypatch):
+    monkeypatch.chdir(tmp / "home")
+    assert run("claude-code", "PreToolUse", "{not json") is None, "outside a uf project nothing is gated"
+    monkeypatch.chdir(tmp / "proj")
     assert run("claude-code", "PreToolUse", "{not json")["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert run("claude-code", "SessionStart", "{not json") is None

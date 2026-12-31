@@ -42,6 +42,11 @@ def test_claude_code_hooks_are_exec_form_with_timeouts():
     assert pre["matcher"] == "Write|Edit|MultiEdit|NotebookEdit|Skill" and pre["hooks"][0]["onFailure"] == "block"
 
 
+def test_gigacode_hooks_carry_a_timeout_in_milliseconds():
+    hooks = json.loads(render.render_all()["gigacode"]["settings.json"])["hooks"]
+    assert all(h["timeout"] >= 1000 for gs in hooks.values() for g in gs for h in g["hooks"])
+
+
 def test_approve_command_is_user_invoked_only():
     text = render.render_all()["claude-code"]["commands/approve.md"]
     assert "disable-model-invocation: true" in text and "{{" not in text and "/ultra_flow:approve" in text
