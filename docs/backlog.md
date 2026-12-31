@@ -315,6 +315,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Approval in a team | The engineer approves the plan, the team approves the merge; a second plan reviewer can be required by class or path through a plan-only PR; team rules change only through a change guarded by CODEOWNERS; `uf ci` checks against the project config |
 | Parallel changes | One directory per change and no shared mutable state; unique names; overlapping `Files` of open changes shown at grooming; a plan whose files changed on main returns for approval; no central lock |
 | Hook latency | `PreToolUse` within 100 ms at p95 as a release gate; matchers limited to write tools and `Skill`; a minimal import path deciding from a precomputed snapshot; no daemon unless measurement demands it |
+| Session outside the repository | Hooks at user level; the project is resolved from each action's target (`file_path`, hook `cwd`), never from the session start directory; `uf locate` and `uf use` find and activate a repository; `CwdChanged` switches projects; silent outside uf projects |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -605,6 +606,21 @@ Owner decision, 2026-12-31. Measured the same day on a Mac: Python 3.15 start-up
 3. **A fast path in `uf hook`.** The hook imports a minimal module (no tree-sitter, no packs) and decides from a compact snapshot `.ultra_flow/runs/hook-state.json` (allowed `Files`, approval status, mode), rebuilt only when the change state changes. Heavy checks (AST, B11, linters) stay at the end of the task.
 4. **No daemon for now.** A resident `uf serve` over a socket comes only if measurement shows the budget cannot be held without it.
 5. **`uf doctor --perf`** measures hook latency on the user's machine and names the cause when it is over budget (slow disk, antivirus on Windows, a network file system).
+
+### A session started outside the repository
+
+Owner decision, 2026-12-31: a user may open the agent in their home directory and say "find repo X, we work there"; uf must work exactly right. Checked in the Claude Code hooks docs the same day: the `cwd` field of hook input follows the agent after `cd` and into worktrees; a `CwdChanged` event carries `old_cwd` and `new_cwd`; `${CLAUDE_PROJECT_DIR}` stays the directory the session started in; `CLAUDE.md` in subdirectories loads on demand, but project settings (`.claude/settings.json`) come only from the start directory.
+
+1. **uf hooks are installed at user level**, in the runtime's user settings (a user scope plugin), so they work in any session wherever it was opened. Project-level runtime hooks are never the only path.
+2. **The project is resolved from the target of each action, not from where the session started.** For a file write uf walks up from `file_path` to `.ultra_flow/` and the git root; for Bash it uses `cwd` from the hook input; `${CLAUDE_PROJECT_DIR}` is never used for this. Every call resolves its own project, so one session can work in several repositories, each with its own approvals and state.
+3. **"Find repo X, we work there"** becomes commands through the uf skill:
+   - `uf locate X` searches the roots from the config (for example `~/IdeaProjects`) by directory name and git remote, and lists candidates when several match;
+   - `uf use <path>` makes the repository the session's active project, recorded in `~/.cache/ultra_flow/sessions/<session_id>.json`, and gives the agent the project's rules (`AGENTS.md` or `CLAUDE.md`) and uf knowledge that the runtime did not load when starting in the home directory;
+   - the Next block always names the active project: "working in `~/IdeaProjects/X`".
+4. **`CwdChanged` switches the project itself.** When the agent moves into another uf repository, uf loads its rules and says so in the Next block.
+5. **Outside a uf project uf is silent.** No gates in the home directory or in repositories without `.ultra_flow/`; uf never proposes `git init` or setup in the home directory; in a repository without uf it may offer setup without insisting.
+6. **`uf` commands always get an explicit project** (`uf -C <path> ...`), so nothing depends on the shell's current directory.
+7. **A separate E8 prototype scenario**: the session starts in the home directory, the agent finds the repository, a write outside `Files` is denied, and the project rules reach the model.
 
 ### One entry point: the uf skill
 
