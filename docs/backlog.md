@@ -313,6 +313,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Failures | A failing or timed-out hook blocks product writes only and says why, with an error id and log; `ULTRA_FLOW=off` is recorded and surfaced by `uf ci` in the PR; atomic state writes; `uf bug` drafts an issue the user may send |
 | Stuck and cancelled changes | Explicit change states; resume from the last commit in the next session; uncommitted work never discarded without the user; stuck detection hands the choice to the human; `uf park`, `uf cancel`, `uf revert` through a PR |
 | Approval in a team | The engineer approves the plan, the team approves the merge; a second plan reviewer can be required by class or path through a plan-only PR; team rules change only through a change guarded by CODEOWNERS; `uf ci` checks against the project config |
+| Parallel changes | One directory per change and no shared mutable state; unique names; overlapping `Files` of open changes shown at grooming; a plan whose files changed on main returns for approval; no central lock |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -580,6 +581,16 @@ Owner decision, 2026-12-31.
 3. **CODEOWNERS protects the team's rules.** Lowering a class floor or disabling a principle or module in `.ultra_flow/config.toml` is possible only through a change; setup proposes a CODEOWNERS line for `.ultra_flow/`, so the process owner approves such edits.
 4. **Personal relaxations never bypass the team gate.** They may live in `~/.config/ultra_flow/` but act only locally; `uf ci` in the PR always checks against the project config.
 5. **`uf ci` checks the approval itself**: the hash in `approval.json` matches the plan, the approver matches a commit author or PR reviewer, and a second reviewer is present where required.
+
+### Several developers and parallel changes
+
+Owner decision, 2026-12-31.
+
+1. **No shared mutable files in `.ultra_flow/`.** Each change has its own `changes/<id>/`, journals are per change, and the ratchet snapshot is computed per SHA and cached rather than committed. The only conflicts left in `.ultra_flow/` are real rule edits, which go through a change.
+2. **Change names are unique without coordination**: slug plus a short suffix (`add-export-k3f9`).
+3. **Overlaps are caught at grooming.** `uf groom` looks at other open changes (local branches and open PRs with `changes/*` through the API); when their `Files` intersect, the Next block names the author, the PR and the shared files and offers: add `Depends` on that change, agree and narrow `Files`, or proceed in parallel knowingly.
+4. **A stale plan.** Before the build and before the PR, uf compares the plan's base with the current main. If no file from `Files` changed there, a plain rebase is enough; if some did, the change returns for approval with the diff of those files.
+5. **No central lock.** Coordination goes through PRs and grooming warnings, so uf needs no infrastructure.
 
 ### One entry point: the uf skill
 
@@ -1345,7 +1356,7 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 3. **Telemetry**: decided on 2026-12-31: off by default, always; opt-in by the user; deferred.
 4. **Trust and security**: groomed on 2026-12-31 (repository trust, pinning and signing).
 5. **Failure and recovery**: groomed on 2026-12-31 (failing uf or hooks; stuck, interrupted, cancelled and reverted changes).
-6. **Team work**: approval and relaxing rules decided on 2026-12-31; several developers and parallel changes remain.
+6. **Team work**: groomed on 2026-12-31 (approval levels, relaxing rules, parallel changes).
 7. **Roles of the delivery process** (owner request, 2026-12-31): how each role uses uf and what it gains. The value is clear for system analysts and developers; it must be worked out for data engineers, ML engineers, data scientists, manual testers, test automation engineers, product owners, business analysts, designers, frontend markup developers, DevOps and SRE, technical writers, architects, and other roles. For each role: the typical tasks it brings to an agent; which profile and stack covers them (or which is missing: for example test design, product requirements, design tokens and mockups); the artifacts it approves or receives; which gates and principles protect its work and which would only get in its way; how it works with uf without writing code (the uf skill, the Next block, approval by phrase); and the measurable gain over working without uf. The result feeds the profiles, the user documentation and E0.
 8. **Performance**: hook latency (Python start-up on every tool call) and the token cost of a change.
 9. **Migration from the current ultra_flow** to the rebuild.
