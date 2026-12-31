@@ -14,6 +14,7 @@ from ultra_flow import (
     failures,
     lifecycle,
     packs,
+    release,
     render,
     revert,
     runtimes,
@@ -53,6 +54,7 @@ COMMANDS["lint"] = ("check changes before approval", lint.add, lint.run)
 COMMANDS["scope"] = ("check the working tree against a change after a builder returns", scope.add, scope.run)
 COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
 COMMANDS["bug"] = ("draft an issue for a uf internal error; uf sends nothing", failures.add_bug, failures.bug)
+COMMANDS["release"] = ("check that every manifest carries the package version", release.add, release.run)
 COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)
 COMMANDS["slot"] = ("show or list prompt slots", slot_cli.add, slot_cli.run)
 COMMANDS["next"] = ("show the next action for a change", status_cli.add_status, status_cli.next_step)

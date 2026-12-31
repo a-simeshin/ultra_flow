@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from conftest import fake_tool
 
 from ultra_flow import state
 from ultra_flow.contract.openspec import plan_hash
@@ -26,10 +27,7 @@ def repo(tmp_path, monkeypatch):
     (tmp_path / ".ultra_flow").mkdir()
     shutil.copytree(FIXTURES / "valid", tmp_path / CHANGE)
     (tmp_path / CHANGE / ".openspec.yaml").write_text("schema: spec-driven\n")
-    binary = tmp_path / "bin/openspec"
-    binary.parent.mkdir()
-    binary.write_text('#!/bin/sh\n[ "$*" = "validate demo --strict --no-interactive" ] && [ -d openspec/changes/demo ]\n')
-    binary.chmod(0o755)
+    binary = fake_tool(tmp_path / "bin/openspec", 'sys.exit(0 if sys.argv[1:] == ["validate", "demo", "--strict", "--no-interactive"] and os.path.isdir("openspec/changes/demo") else 1)')
     monkeypatch.setenv("PATH", str(binary.parent) + os.pathsep + os.environ["PATH"])
     return tmp_path
 
@@ -67,7 +65,7 @@ def test_plan_hash(repo):
 
 
 def test_failed_validation_writes_nothing(repo):
-    (repo / "bin/openspec").write_text("#!/bin/sh\necho invalid >&2\nexit 1\n")
+    fake_tool(repo / "bin/openspec", 'sys.exit("invalid")')
     before = tree(repo)
     result = convert(repo)
     assert result.returncode == 1 and "invalid" in result.stderr

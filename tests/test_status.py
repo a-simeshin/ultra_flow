@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import fake_tool
 
 from ultra_flow import journal
 
@@ -29,9 +30,7 @@ def repo(tmp_path, monkeypatch):
     shutil.copytree(FIXTURES / "valid", change)
     shutil.copytree(FIXTURES / "lint/clean", change, dirs_exist_ok=True)
     (change / "tasks.md").write_text(TASKS)
-    (tmp_path / "bin").mkdir()
-    (tmp_path / "bin/openspec").write_text("#!/bin/sh\nexit 0\n")
-    (tmp_path / "bin/openspec").chmod(0o755)
+    fake_tool(tmp_path / "bin/openspec", "sys.exit(0)")
     monkeypatch.setenv("PATH", str(tmp_path / "bin") + os.pathsep + os.environ["PATH"])
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     return tmp_path

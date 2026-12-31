@@ -38,7 +38,7 @@ def test_render_never_allows_or_rewrites_input(runtime, name):
 
 @pytest.mark.parametrize("path", RECORDED, ids=lambda p: f"{p.parent.name}/{p.stem}")
 def test_recorded_events_never_render_allow(path, tmp_path):
-    out = json.dumps(run(path.parent.name, path.stem.split("-")[1], path.read_text().replace("@TMP@", str(tmp_path))))
+    out = json.dumps(run(path.parent.name, path.stem.split("-")[1], path.read_text().replace("@TMP@", json.dumps(str(tmp_path))[1:-1])))
     assert '"allow"' not in out and "updatedInput" not in out
 
 

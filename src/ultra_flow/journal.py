@@ -23,7 +23,19 @@ def append(state_dir: Path, change: str, event: str, **data) -> dict:
     p.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(p, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o644)
     try:
-        os.write(fd, line)  # one write per line: O_APPEND keeps concurrent lines whole
+        if os.name == "nt":  # Windows emulates O_APPEND as seek then write, which races across processes
+            import msvcrt
+
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # byte 0 as the lock; retries for about 10 s
+            try:
+                os.lseek(fd, 0, os.SEEK_END)
+                os.write(fd, line)
+            finally:
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        else:
+            os.write(fd, line)  # one write per line: O_APPEND keeps concurrent lines whole
     finally:
         os.close(fd)
     return entry

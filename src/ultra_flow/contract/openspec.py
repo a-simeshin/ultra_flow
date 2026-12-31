@@ -1,6 +1,7 @@
 """Convert a validated OpenSpec change to a v1 contract."""
 
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -48,7 +49,7 @@ def validate(p: project.Project, name: str) -> None:
     check_name(name)
     try:
         validation = subprocess.run(
-            ["openspec", "validate", name, "--strict", "--no-interactive"],
+            [shutil.which("openspec") or "openspec", "validate", name, "--strict", "--no-interactive"],
             cwd=p.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False,
         )
     except FileNotFoundError:
