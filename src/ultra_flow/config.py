@@ -11,7 +11,7 @@ from ultra_flow import modules
 from ultra_flow.modules import testing
 
 RANK = {"off": 0, "warn": 1, "block": 2}
-TABLES = {"approval", "stuck", "locate", "language", "wait", "update"}
+TABLES = {"review", "approval", "stuck", "locate", "language", "wait", "update"}
 SCALARS = {"profile", "uf_version"}
 PROFILE_META = {"indicators", "product", "checks"}  # describe the profile; E12 reads them
 
