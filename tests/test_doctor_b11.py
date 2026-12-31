@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ultra_flow.principles import doctor
+from ultra_flow.principles import b11, doctor
 from ultra_flow.project import Project
 
 PROJECTS = Path(__file__).parent / "fixtures/projects"
@@ -47,7 +47,7 @@ def test_conflicts(tmp_path, language, clean):
     name = f"b11-conflict-{language}" + ("-clean" if clean else "")
     root = shutil.copytree(PROJECTS / name, tmp_path / "project")
     row, = run_doctor(root)
-    warning = doctor.published_library_warning(Project(root, root / ".ultra_flow"))
+    warning = b11.published_library_warning(Project(root, root / ".ultra_flow"))
     if clean:
         assert row["status"] == "ok"
         assert warning is None
@@ -79,9 +79,9 @@ def test_publish_workflow(tmp_path):
     workflows = tmp_path / ".github/workflows"
     workflows.mkdir(parents=True)
     (workflows / "release.yml").write_text("steps:\n  - uses: pypa/gh-action-pypi-publish@release/v1")
-    assert doctor.published_library_warning(project) is None
+    assert b11.published_library_warning(project) is None
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "sample"')
-    assert doctor.published_library_warning(project)
+    assert b11.published_library_warning(project)
 
 
 @pytest.mark.parametrize(("file", "content", "expected"), [
