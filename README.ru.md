@@ -1,7 +1,7 @@
-# Claude Code Hooks Mastery
+# Ultra Flow
 
-[![en](https://img.shields.io/badge/lang-en-blue.svg)](https://github.com/a-simeshin/claude-code-hooks-mastery/blob/main/README.md)
-[![ru](https://img.shields.io/badge/lang-ru-blue.svg)](https://github.com/a-simeshin/claude-code-hooks-mastery/blob/main/README.ru.md)
+[![en](https://img.shields.io/badge/lang-en-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.md)
+[![ru](https://img.shields.io/badge/lang-ru-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.ru.md)
 
 > Персональный форк [disler/claude-code-hooks-mastery](https://github.com/disler/claude-code-hooks-mastery) — мультиагентный фреймворк для проектов на **Java**, **React/TypeScript** и **Python**, построенный на хуках Claude Code.
 
@@ -21,7 +21,7 @@
 ## Быстрый старт
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
 ```
 
 Устанавливает директорию `.claude/` с refs, агентами, хуками и валидаторами в текущий проект.
@@ -34,7 +34,7 @@ bash install.sh --force
 
 
 # Удаление
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/uninstall.sh | bash
 ```
 
 ## Архитектура

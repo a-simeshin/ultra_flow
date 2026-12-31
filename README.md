@@ -1,7 +1,7 @@
-# Claude Code Hooks Mastery
+# Ultra Flow
 
-[![en](https://img.shields.io/badge/lang-en-blue.svg)](https://github.com/a-simeshin/claude-code-hooks-mastery/blob/main/README.md)
-[![ru](https://img.shields.io/badge/lang-ru-blue.svg)](https://github.com/a-simeshin/claude-code-hooks-mastery/blob/main/README.ru.md)
+[![en](https://img.shields.io/badge/lang-en-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.md)
+[![ru](https://img.shields.io/badge/lang-ru-blue.svg)](https://github.com/a-simeshin/ultra_flow/blob/main/README.ru.md)
 
 > Personal fork of [disler/claude-code-hooks-mastery](https://github.com/disler/claude-code-hooks-mastery) — a multi-agent framework for **Java**, **React/TypeScript**, and **Python** projects built on Claude Code hooks.
 
@@ -21,7 +21,7 @@ Make Claude Code agent work **independently and consistently** — you describe 
 ## Quick Start
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/install.sh | bash
 ```
 
 Installs `.claude/` directory with refs, agents, hooks, and validators into the current project.
@@ -34,7 +34,7 @@ bash install.sh --force
 
 
 # Uninstall
-curl -fsSL https://raw.githubusercontent.com/a-simeshin/claude-code-hooks-mastery/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a-simeshin/ultra_flow/main/uninstall.sh | bash
 ```
 
 ## Architecture
