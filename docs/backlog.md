@@ -1380,6 +1380,17 @@ Owner decision, 2026-12-31.
 - **Without code**: entirely ("compare screen X with the mockup [Figma link]", "change primary to ..."), reviewing through screenshots and links in the Next block without running the app.
 - **Gain**: match with the mockup proven by screenshots, token discipline, guaranteed accessibility basics, review without running the app.
 
+### Markup developer
+
+Owner decision, 2026-12-31.
+
+- **Tasks**: markup from a mockup, responsive layout, cross-browser support, landing pages, CMS templates, HTML email, animations.
+- **Coverage**: the `ui` profile with HTML and CSS stacks (Sass, Tailwind) and an `email` stack (MJML).
+- **Approves and receives**: visual regression screenshots at every project breakpoint in Chromium, Firefox and WebKit through Playwright, compared with the mockup frame and the previous baseline, so a change on pages the change did not touch surfaces at once; the Lighthouse delta (performance, accessibility) before and after.
+- **Gates that help**: a visual diff threshold per breakpoint and browser; html-validate, stylelint and axe-core on changed pages; a performance budget (CSS size and LCP do not grow beyond the threshold); real input for interactive parts (menus, forms, modals); for email, MJML validation and email client constraints (tables, inline styles), with rendering in real clients (Outlook, Gmail) as an external provider such as Email on Acid; without one, uf states that client rendering was not checked.
+- **Switched off**: unit test T rules when a change is markup only, without logic.
+- **Gain**: markup matching the mockup at every breakpoint and browser, no unnoticed visual regressions elsewhere, accessibility and performance budgets kept.
+
 ## Epics
 
 Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 precedes E5 so stack plugins can supply knowledge in OKF from the start.
