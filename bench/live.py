@@ -59,7 +59,7 @@ def uf(proj: Path, *args: str) -> None:
 def render(src: Path, dst: Path) -> None:
     shutil.copytree(src, dst)
     for f in dst.rglob("*.json"):
-        f.write_text(f.read_text().replace("@UF@", UF).replace("@SPY@", str(SPY)))
+        f.write_text(f.read_text().replace("@UF@", json.dumps(UF)[1:-1]).replace("@SPY@", json.dumps(str(SPY))[1:-1]))
 
 
 def prepare(tmp: Path, approved: bool | str) -> Path:
