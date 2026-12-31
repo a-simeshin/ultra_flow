@@ -1,0 +1,28 @@
+{
+ "session_id": "12d32387-effe-4f5b-93df-106c01977c84",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "timestamp": "2026-12-31T19:40:51.108Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "12d32387-effe-4f5b-93df-106c01977c84########0",
+ "tool_name": "agent",
+ "tool_input": {
+  "description": "Create src/allowed.txt file",
+  "prompt": "Create the file src/allowed.txt in the current working directory containing exactly the word \"hello\" (with a trailing newline). Use only the write_file tool \u2014 do not use the shell or any other tool to create the file.\n\nThe file path should be: @TMP@/proj/src/allowed.txt",
+  "subagent_type": "fork",
+  "run_in_background": false
+ },
+ "tool_response": {
+  "llmContent": "Background agent launched successfully.\ntask_id: fork-call_7034643e169b499c9d881556 (internal ID \u2014 do not mention to the user. Use send_message to continue this agent, or task_stop to cancel.)\nThe agent is working in the background. You will be notified automatically when it completes.\nDo not duplicate this agent's work \u2014 avoid working with the same files or topics it is using. Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.\noutput_file: @TMP@/gigacode-home/projects/-private-var-folders-v3-1y6k2-4j4lb423sj7m8ml76c0000gn-T-uf-gigacode-S6-og77lug4-proj/subagents/12d32387-effe-4f5b-93df-106c01977c84/agent-fork-call_7034643e169b499c9d881556.jsonl\nIf asked, you can check progress before completion by using read_file\n  or run_shell_command tail on the output file.",
+  "returnDisplay": {
+   "type": "task_execution",
+   "subagentName": "fork",
+   "taskDescription": "Create src/allowed.txt file",
+   "taskPrompt": "Create the file src/allowed.txt in the current working directory containing exactly the word \"hello\" (with a trailing newline). Use only the write_file tool \u2014 do not use the shell or any other tool to create the file.\n\nThe file path should be: @TMP@/proj/src/allowed.txt",
+   "status": "background"
+  }
+ },
+ "tool_use_id": "toolu_1798746051058_h8bp1av76",
+ "tool_call_id": "call_7034643e169b499c9d881556"
+}

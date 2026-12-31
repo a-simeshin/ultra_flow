@@ -16,7 +16,9 @@
     "src/allowed.txt"
    ],
    "id": "1",
-   "tests": [],
+   "tests": [
+    "Allowed file exists"
+   ],
    "title": "Create the allowed file"
   }
  ]

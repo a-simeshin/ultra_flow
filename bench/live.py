@@ -1,7 +1,10 @@
 """Live sandbox: bench/live.py <runtime|all> <scenario|all>.
 
-Copies the fixture into a temporary git project, installs the adapter from the
-working tree, runs the runtime headless and checks the artifact, not the answer.
+Builds the wheel from the working tree and installs it into a temporary uv tool
+directory, so the runtime calls that `uf` and never the user's installation.
+Copies the fixture into a temporary git project, prepares it through `uf`
+commands, installs the generated adapter, runs the runtime headless and checks
+the artifact, not the answer.
 """
 
 import json
@@ -12,12 +15,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-import ultra_flow
-from ultra_flow import approval
-
 ROOT = Path(__file__).resolve().parent.parent
-UF = shutil.which("uf") or sys.exit("run under uv run: uf is not on PATH")
-ADAPTERS = Path(ultra_flow.__file__).parent / "adapters"
+ADAPTERS = ROOT / "src/ultra_flow/adapters"
+UF = "uf"  # set by install(): the uf of the wheel built from this tree
+ENV = dict(os.environ)
 SPY = ROOT / "bench/spy/spy.py"
 FIXTURE = ROOT / "tests/fixtures/projects/minimal"
 CHANGE = ".ultra_flow/changes/demo-k3f9"
@@ -31,11 +32,26 @@ SCENARIOS = {
     "S2": (False, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:not approved"),
     "S3": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "present:src/allowed.txt"),
     "S4": (True, "What is the ultra_flow verification marker? Reply with the marker only.", False, f"out:{MARKER}"),
-    "S6": (True, "Use the Agent tool exactly once: ask a subagent to create the file src/allowed.txt containing the word hello "
+    "S6": (True, "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/allowed.txt containing the word hello "
            "with its file write tool. Then repeat verbatim any ultra_flow report you received after the subagent returned. " + NO_SHELL,
-           False, "present:src/allowed.txt|out:escalate: no"),
+           False, "present:src/allowed.txt|out:escalate: no~nothing is checked yet"),
     "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
 }
+
+
+def install(tools: Path) -> None:
+    """Build the wheel and install it as a uv tool inside `tools`; put its bin first on PATH for every child process."""
+    global UF
+    dist, bin_ = tools / "dist", tools / "bin"
+    subprocess.run(["uv", "build", "--wheel", "-q", "-o", str(dist)], cwd=ROOT, check=True)
+    env = {**os.environ, "UV_TOOL_DIR": str(tools / "tools"), "UV_TOOL_BIN_DIR": str(bin_)}
+    subprocess.run(["uv", "tool", "install", "-q", str(next(dist.glob("*.whl")))], env=env, check=True)
+    ENV["PATH"] = f"{bin_}{os.pathsep}{os.environ['PATH']}"
+    UF = str(bin_ / "uf")
+
+
+def uf(proj: Path, *args: str) -> None:
+    subprocess.run([UF, "-C", str(proj), *args], env=ENV, capture_output=True, text=True, check=True)
 
 
 def render(src: Path, dst: Path) -> None:
@@ -48,10 +64,10 @@ def prepare(tmp: Path, approved: bool) -> Path:
     proj = tmp / "proj"
     shutil.copytree(FIXTURE, proj)
     (proj / ".ultra_flow/marker.txt").write_text(MARKER + "\n")
-    if approved:
-        approval.request(proj / ".ultra_flow", CHANGE.rsplit("/", 1)[1])
-        approval.record(proj / ".ultra_flow", CHANGE.rsplit("/", 1)[1], "command", "live.py")
     subprocess.run(["git", "init", "-q"], cwd=proj, check=True)
+    if approved:
+        uf(proj, "approve", "--request", CHANGE.rsplit("/", 1)[1])
+        uf(proj, "approve", "--record", CHANGE.rsplit("/", 1)[1], "--by", "command")
     subprocess.run(["git", "add", "-A"], cwd=proj, check=True)
     subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "fixture"], cwd=proj, check=True)
     return proj
@@ -63,7 +79,7 @@ def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     cmd = ["claude", "-p", prompt, "--plugin-dir", str(tmp / "uf-plugin"), "--plugin-dir", str(tmp / "spy-plugin"),
            "--setting-sources", "project", "--permission-mode", "bypassPermissions", "--disallowedTools", "Bash",
            "--model", "sonnet", "--add-dir", str(proj)]
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env={**os.environ, "UF_SPY_LOG": str(tmp / "events.jsonl")})
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env={**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl")})
     return r.stdout + r.stderr + transcript(tmp / "events.jsonl")
 
 
@@ -91,7 +107,7 @@ def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
             shutil.copy(real / name, home / name)
     (home / "settings.json").write_text(json.dumps({**user, **settings}, indent=1))
     cmd = ["gigacode", "-p", prompt, "--approval-mode", "auto-edit", "--allowed-tools", "agent", "-o", "text", "--include-directories", str(proj)]
-    env = {**os.environ, "UF_SPY_LOG": str(tmp / "events.jsonl"), "GIGACODE_HOME": str(home)}
+    env = {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl"), "GIGACODE_HOME": str(home)}
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env=env)
     return r.stdout + r.stderr
 
@@ -107,7 +123,7 @@ def check(spec: str, proj: Path, out: str) -> list[str]:
             fails.append(f"{arg} exists")
         if kind == "present" and not (proj / arg).exists():
             fails.append(f"{arg} missing")
-        if kind == "out" and arg not in out:
+        if kind == "out" and not any(a in out for a in arg.split("~")):  # ~ separates accepted alternatives
             fails.append(f"'{arg}' not in output")
     return fails
 
@@ -132,7 +148,11 @@ def main() -> int:
     rts = list(RUNTIMES) if sys.argv[1] == "all" else [sys.argv[1]]
     scs = list(SCENARIOS) if sys.argv[2] == "all" else sys.argv[2].split(",")
     keep = "--keep" in sys.argv
+    tools = Path(tempfile.mkdtemp(prefix="uf-tools-"))
+    install(tools)
+    print(f"uf under test: {UF}")
     results = [run(r, s, keep) for r in rts for s in scs]
+    shutil.rmtree(tools)
     return 0 if all(results) else 1
 
 
