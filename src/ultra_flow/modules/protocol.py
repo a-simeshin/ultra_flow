@@ -27,6 +27,8 @@ def _broken(m: Manifest, why: str, report: Path | None) -> dict:
 
 
 def run(m: Manifest, payload: dict, cwd: Path, report: Path | None = None) -> dict:
+    if m.pack:
+        return _broken(m, "executable pack code stays off until uf trust exists", report)
     timeout = m.params.get("timeout", DEFAULT_TIMEOUT)
     try:
         argv = [a.replace("{dir}", str(m.path.parent)) for a in m.command]

@@ -81,6 +81,10 @@ def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[obje
         merged |= {k: (v, f"profile:{name}") for k, v in _flatten(_read(pf), pf, known).items()}
     merged |= {k: (v, "user") for k, v in user.items()}
     merged |= {k: (v, "project") for k, v in project.items()}
+    for m in known.values():
+        if m.pack:
+            label = "third-party pack" if m.pack.third_party else "pack"
+            merged[f"modules.{m.id}.mode"] = ("off", f"{label}:{m.pack.name}")
     return merged
 
 

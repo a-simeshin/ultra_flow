@@ -14,6 +14,25 @@ uf reads `module.toml` files from, in order:
 Two modules with the same `id` are an error that names both paths: a project
 module cannot silently replace a built-in one.
 
+## Packs
+
+Run `uf pack add ./acme-rules`, `uf pack add git+https://example.org/acme-rules.git@v1.0`
+or `uf pack add acme-rules==1.0`. PyPI installs require a wheel and pip.
+Put manifests under `modules/<id>/module.toml`. A local or Git pack can set
+`name` and `version` in a top-level `pack.toml`. Otherwise uf uses the
+directory or repository name and the local tree hash or Git ref.
+
+Commit `.ultra_flow/uf.lock` with the project. Each entry pins the name,
+source, version, SHA-256 and third-party status. uf checks the cached tree
+under `$XDG_CACHE_HOME/ultra_flow/packs/<name>/<version>` (default cache
+root `~/.cache`) before loading modules and reports both hashes on mismatch.
+`uf pack list` shows installed packs. `uf pack remove <name>` removes the
+project pin and leaves the shared cache intact.
+
+`uf config list` marks third-party modules. Only `uf-*` packs from PyPI or
+`github.com/a-simeshin/ultra_flow` qualify as official. Adding a pack runs
+none of its code. Pack commands stay off until `uf trust` is available.
+
 ## Manifest
 
 ```toml
