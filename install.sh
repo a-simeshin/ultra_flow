@@ -54,11 +54,11 @@ trap "rm -rf $TMP_DIR" EXIT
 
 # Download and extract
 echo "Downloading from github.com/${REPO}..."
-curl -fsSL "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" | tar -xz -C "$TMP_DIR"
+curl -fsSL "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" | tar -xz --strip-components=1 -C "$TMP_DIR"
 
 # Copy .claude folder (merge if exists). An existing settings.json is the user's: keep it,
 # put ours next to it for a manual merge.
-SRC="$TMP_DIR/ultra_flow-${BRANCH}/.claude"
+SRC="$TMP_DIR/.claude"
 mkdir -p .claude
 SETTINGS_FILE=".claude/settings.json"
 if [ -f "$SETTINGS_FILE" ]; then
