@@ -9,6 +9,14 @@ from ultra_flow import runtimes
 from ultra_flow.hooks.event import Event
 
 STATE = ".ultra_flow"
+GITATTRIBUTES = ".ultra_flow/** text eol=lf"
+
+
+def gitattributes_fragment(root: Path) -> str | None:
+    """The .gitattributes line setup proposes so uf state stays LF, or None when the repository has it."""
+    path = root / ".gitattributes"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    return None if GITATTRIBUTES in (line.strip() for line in lines) else GITATTRIBUTES
 
 
 @dataclass(frozen=True)
@@ -20,8 +28,13 @@ class Project:
         return path.resolve().relative_to(self.root.resolve()).as_posix()
 
 
+def fold(path: str) -> str:
+    """The form paths are compared in: case-insensitive on Windows and macOS, as their file systems are."""
+    return path.casefold() if sys.platform in ("win32", "darwin") else path
+
+
 def same_path(a: str, b: str) -> bool:
-    return a.casefold() == b.casefold() if sys.platform in ("win32", "darwin") else a == b
+    return fold(a) == fold(b)
 
 
 def _main_checkout_state(worktree: Path) -> Path | None:

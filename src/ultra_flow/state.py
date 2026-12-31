@@ -43,7 +43,7 @@ def content_hash(
     h = hashlib.sha256()
     for p in sorted(paths):
         name = p.relative_to(root).as_posix() if root else p.name
-        data = p.read_bytes().replace(b"\r\n", b"\n")
+        data = p.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")  # autocrlf never moves a hash
         h.update(name.encode() + b"\0")
         h.update(normalize(p, data) if normalize else data)
         if root:  # v1 directory hashes delimit each file's content as well as its path
