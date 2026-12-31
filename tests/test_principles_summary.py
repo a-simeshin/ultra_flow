@@ -19,8 +19,8 @@ def select(repo, **modes):
 
 
 def test_summary_at_handoff(repo):
-    select(repo, B8="off", A1="block", B5="off")
-    line = "Principles: 1 enabled, B5 and B8 disabled"
+    select(repo, B8="off", A1="block", B5="off", B11="block", T11="block", T12="block", T13="block")
+    line = "Principles: 29 enabled, A3, B5 and B8 disabled"  # unlisted principles keep their defaults
     assert subprocess.check_output(["uf", "principles", "summary", "-C", repo], text=True) == line + "\n"
     uf(repo, "contract", "demo")
     assert line in uf(repo, "approve", "--request", "demo").splitlines()
@@ -28,8 +28,8 @@ def test_summary_at_handoff(repo):
 
 
 def test_warn_counts_as_enabled(repo):
-    select(repo, A1="warn", B5="warn", B8="warn")
-    assert uf(repo, "principles", "summary") == "Principles: 3 enabled, none disabled, A1, B5 and B8 warn\n"
+    select(repo, A1="warn", B5="warn", B8="warn", A3="block", T11="block", T12="block", T13="block")
+    assert uf(repo, "principles", "summary") == "Principles: 32 enabled, none disabled, A1, B5, B8 and B11 warn\n"
 
 
 def test_registry_defaults(repo):

@@ -64,13 +64,12 @@ def _ids(ids: list[str]) -> str:
 
 
 def summary(state_dir: Path) -> str:
+    """`Principles: <n> enabled, <ids> disabled[, <ids> warn]`; a principle the file does not list keeps its default."""
     defaults = not path(state_dir).is_file()
     entries = read(state_dir).get("principles", {})
     disabled, warn = [], []
     enabled = 0
     for p in PRINCIPLES:
-        if not defaults and p.id not in entries:
-            continue
         entry = entries.get(p.id, {})
         if not entry.get("enabled", p.default_mode != "off"):
             disabled.append(p.id)
