@@ -41,7 +41,7 @@ def record(state_dir: Path, m: Manifest, ok: bool) -> None:
     path = _cache(state_dir)
     data = state.read_json(path) if path.exists() else {"schema_version": state.SCHEMA_VERSION}
     data[m.id] = {"hash": dir_hash(m), "passed": ok}
-    path.parent.mkdir(parents=True, exist_ok=True)
+    state.ensure_runs_dir(path.parent)
     state.write_json(path, data)
 
 

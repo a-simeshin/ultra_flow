@@ -41,7 +41,7 @@ COMMANDS["scope"] = ("check the working tree against a change after a builder re
 COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
 COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)
 COMMANDS["slot"] = ("show or list prompt slots", slot_cli.add, slot_cli.run)
-COMMANDS["next"] = ("show the next action for a change", status_cli.add_change, status_cli.next_step)
+COMMANDS["next"] = ("show the next action for a change", status_cli.add_status, status_cli.next_step)
 COMMANDS["status"] = ("show open changes with state and last event", status_cli.add_status, status_cli.status)
 COMMANDS["task"] = ("record a task start or result in the change journal", status_cli.add_task, status_cli.task)
 COMMANDS["pack"] = ("add, list or remove installed packs", packs.add, packs.run)
@@ -56,7 +56,7 @@ def _module(args: argparse.Namespace) -> int:
 
     if args.action == "run":
         return builtins.main(args.id)
-    from ultra_flow import modules, project
+    from ultra_flow import modules, project, wait
 
     p = project.find(Path(args.project))
     try:
@@ -67,8 +67,12 @@ def _module(args: argparse.Namespace) -> int:
     if m is None:
         print(f"uf: no module {args.id!r}", file=sys.stderr)
         return 1
-    problems = testing.run(m)
-    if p is not None:
+    if p is None:
+        problems = testing.run(m)
+    else:
+        cls, _ = size.classify(m.path.parent, list(m.fixtures))
+        with wait.timed("module_test", cls, state_dir=p.state):
+            problems = testing.run(m)
         testing.record(p.state, m, not problems)
     print("\n".join(f"uf: {x}" for x in problems) if problems else f"{args.id}: fail and pass fixtures give the expected verdicts")
     return int(bool(problems))

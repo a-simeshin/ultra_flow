@@ -95,7 +95,7 @@ def evaluate(m: Manifest, mode: str, run: Callable[[], dict], report: Path | Non
     if mode == "block":
         return verdict
     if report is not None:
-        report.parent.mkdir(parents=True, exist_ok=True)
+        state.ensure_runs_dir(report.parent)
         with report.open("a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps({"module": m.id, "mode": "warn", **verdict}, ensure_ascii=False) + "\n")
     return None

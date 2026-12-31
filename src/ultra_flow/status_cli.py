@@ -1,4 +1,4 @@
-"""uf next [<change>], uf status [<change>] [--json], uf task <change> <task> start|pass|fail [--message]."""
+"""uf next [<change>] [--json], uf status [<change>] [--json], uf task <change> <task> start|pass|fail [--message]."""
 
 import argparse
 import json
@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from ultra_flow import journal, project, state
-from ultra_flow.next import render
+from ultra_flow.next import describe, render
 
 
 def _project(args: argparse.Namespace) -> project.Project | None:
@@ -25,7 +25,8 @@ def next_step(args: argparse.Namespace) -> int:
     if p is None:
         return 2
     try:
-        print(render(p, args.change))
+        result = describe(p, args.change)
+        print(json.dumps(result, ensure_ascii=False) if args.json else result["next"])
     except (OSError, ValueError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1

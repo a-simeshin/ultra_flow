@@ -3,10 +3,9 @@
 from collections.abc import Iterable
 from pathlib import Path
 
-from ultra_flow import approval, config, journal
+from ultra_flow import approval, config, journal, state, wait
 from ultra_flow.project import Project
 
-CI_MINUTES = 8
 MESSAGES = {
     "en": {
         "heading": "**Next**\nworking in `{root}`",
@@ -16,7 +15,7 @@ MESSAGES = {
             "Type `approve {nonce}` or `/ultra_flow:approve {change}` to approve {change} and let me start building.\n"
             "Reply with remarks instead and I will revise the plan before requesting approval again."
         ),
-        "wait": "Wait for CI on {change}, about {minutes} minutes (first guess). I will watch it and report back.",
+        "wait": "Wait for CI on {change}{duration}. I will watch it and report back.",
         "look": "Look at [{path}]({url}) and check that the changes match the planned scope.",
         "grooming": "Run `uf approve --request {change}` to check the plan and request approval.",
         "approved": "Nothing needed. I continue with the build for {change}.",
@@ -30,16 +29,22 @@ MESSAGES = {
 }
 
 
-def render(project: Project, change: str | None = None, files: Iterable[str | Path] = ()) -> str:
+def render(project: Project, change: str | None = None, files: Iterable[str | Path] = (), *, runtime: str = "claude-code") -> str:
+    return describe(project, change, files, runtime=runtime)["next"]
+
+
+def describe(project: Project, change: str | None = None, files: Iterable[str | Path] = (), *, runtime: str = "claude-code") -> dict:
+    estimate = None
     language = config.load(project.state).get("language.chat", ("en", None))[0]
     messages = MESSAGES.get(str(language), MESSAGES["en"])
     heading = messages["heading"].format(root=project.root)
     if change is None:
         changes = journal.open_changes(project.state)
         if not changes:
-            return f"{heading}\n{messages['start']}"
+            return {"next": f"{heading}\n{messages['start']}", "estimate": None}
         if len(changes) > 1:
-            return "\n".join([heading, *(messages["choose"].format(change=c) for c in changes)])
+            choices = "\n".join([heading, *(messages["choose"].format(change=c) for c in changes)])
+            return {"next": choices, "estimate": None}
         change = changes[0]
 
     status = journal.status(project.state, change)
@@ -51,7 +56,16 @@ def render(project: Project, change: str | None = None, files: Iterable[str | Pa
     elif request.get("status") == "pending":
         action = messages["pending"].format(change=change, nonce=request["nonce"])
     elif last.get("event") == "verify":
-        action = messages["wait"].format(change=change, minutes=CI_MINUTES)
+        contract = state.read_json(project.state / "changes" / change / "contract.json")
+        seconds, measured = wait.estimate("ci", contract.get("class", "XS"), state_dir=project.state, runtime=runtime)
+        duration = ""
+        if seconds is not None:
+            estimate = {"seconds": seconds, "source": "history" if measured else "wait_defaults"}
+            minutes = max(1, round(seconds / 60))
+            duration = f", about {minutes} minute{'s' if minutes != 1 else ''}"
+            if not measured:
+                duration += " (first guess)"
+        action = messages["wait"].format(change=change, duration=duration)
     elif paths := list(files):
         action = "\n".join(messages["look"].format(path=p, url=(project.root / p).as_uri()) for p in paths)
     elif last.get("event") == "task_result":
@@ -62,4 +76,4 @@ def render(project: Project, change: str | None = None, files: Iterable[str | Pa
             action = messages[step].format(change=change)
     else:
         action = messages[stage].format(**status)
-    return f"{heading}\n{action}"
+    return {"next": f"{heading}\n{action}", "estimate": estimate}
