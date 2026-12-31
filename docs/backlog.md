@@ -297,6 +297,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Live e2e across runtimes | Run locally for now and move to CI later |
 | Applicability | Any repository task, including code, data marts, analytics, architecture, and documentation. The profile defines the discipline |
 | Setup | The agent installs `uf`, connects the runtime, inspects the project, and proposes settings. They take effect only after a human approves them with a phrase in chat |
+| Execution per runtime | `uf plan-exec` produces an engine-neutral plan, rendered as a native engine script (tier 1), managed subagents driven by `uf next-task` (tier 2), or the external orchestrator `uf run` over headless mode (tier 3). `uf` checks every task artifact in every tier. Parallel builders only with isolation |
 | Class and decomposition rules | Recommendations live in a preinstalled OKF bundle, teams override them with their own OKF pages and hard floors in `.ultra_flow/classes.toml`. B1 (200 production lines per change) stays a separate gate that class rules cannot raise. S runs without subagents, M may use them, L and above decompose into M |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
@@ -633,11 +634,43 @@ For human PRs, the T14 checklist goes into the PR description template that setu
 
 ultra_flow defines the contract, including the change, tasks with `Files` and `Tests`, gates, and approval. The engine adapter decides how to execute tasks using the engine's own capabilities. This follows the rule “look for native features first when building on another system.”
 
-| Engine | Task execution | Decomposition |
+### Execution plan, rendered per engine
+
+`uf plan-exec <change>` turns an approved change into an engine-neutral execution plan (JSON): tasks with `Files`, `Tests` and `Depends`, which tasks may run in parallel (disjoint `Files`, no dependency), the isolation each needs, and the check after each task. The runtime adapter renders the plan in one of three tiers, the highest the runtime supports. In every tier `uf` checks the artifact itself after each task (the commit range of the task's branch, `git status --porcelain`, the task's tests), so no engine is trusted on its word.
+
+| Tier | How it runs | Control flow |
 |---|---|---|
-| Any runtime without orchestration | One builder at a time, as today | Child changes run sequentially |
-| Claude Code with the Workflow tool | A workflow script that `uf` generates from `tasks.md` runs independent tasks in parallel in separate worktrees and checks `uf scope` in each task's worktree afterward | Child changes are drafted in parallel, and a human approves each one |
-| Hermes | Kanban cards represent tasks or child changes, with links between cards representing dependencies | The parent change becomes an epic card with child cards |
+| 1. Native engine | the adapter generates a script for the runtime's own code-driven engine | code |
+| 2. Managed subagents | the agent spawns builders with the runtime's subagent tool, but asks `uf next-task` for each next task and reports through `uf task-done`, which runs the check | `uf` state machine, the model only dispatches |
+| 3. External orchestrator | `uf run <change>` starts builders through the runtime's headless mode with JSON output, creates their worktrees itself, and checks each result | `uf`, outside the runtime |
+
+Facts as of 2026-12-31 from official docs (E7 verifies each row live; UNVERIFIED means no documented source):
+
+| Runtime | Subagents | Isolation for parallel builders | Code-driven engine | Headless for tier 3 | Tier for M |
+|---|---|---|---|---|---|
+| Claude Code | `Agent`, parallel, background | `isolation: worktree` | `Workflow` (`agent()`, `parallel()`, `pipeline()`), also the `ultracode` keyword | `claude -p --output-format json --resume` | 1 |
+| Copilot CLI | `.agent.md`, `/fleet` (model-driven) | session-level only | dynamic workflows, `copilot workflow run` (preview, defined in code) | `-p --output-format json --resume` | 1 |
+| dsh | `subagent` tool | none | `workflow` tool (JS script, the model writes it, code runs it) | `--profile headless --json --session-id` | 1 |
+| OpenHands | `TaskToolSet` | none (shared workspace) | `WorkflowToolSet` (Python `main(wf)`) | `--headless --json --resume` | 1, sequential unless Docker workspaces |
+| Qwen Code | `agent` tool, forks | `isolation: "worktree"` per call | workflow scripts behind `QWEN_CODE_ENABLE_WORKFLOWS=1` (no official page yet) | `-p --output-format json --resume` | 1 if enabled, else 2 |
+| Hermes | `delegate_task`, up to 10 in parallel | `delegation.worktree_isolation` | kanban, code dispatcher | `chat -q --format stream-json --resume` | 1 |
+| ZCode | `.zcode/agents/*.md` | UNVERIFIED | `/workflow`, agent-written, opt-in | `-p --output-format json --resume` | 2 |
+| oh-my-pi | `task`, batch, up to 32 | `isolated: true` | none | `-p --mode json --output-schema --resume` | 2 |
+| Cursor | `.cursor/agents/*.md`, background | worktree on request | none found | `-p --output-format json --resume` | 2 |
+| Antigravity CLI | `agents/<name>.md`, background | `branch` workspace mode | none found | `agy -p --output-format json --json-schema --conversation` | 2 |
+| OpenCode | `subagent`, always background | plugin only | none | `opencode run --format json -s` | 2, sequential |
+| Codex CLI | `spawn_agent`, `.codex/agents/*.toml` | none for subagents (shared directory) | none | `codex exec --json --output-schema`, `exec resume` | 2 sequential, or 3 for parallel |
+| Gemini CLI | `.gemini/agents/*.md` | session-level `-w`, experimental | none | `-p -o json`, resume with `-p` UNVERIFIED | 2, sequential |
+| pi | none by design (an example extension spawns processes) | none | none | `-p --mode json --session` | 3 |
+| GigaCode CLI | `.gigacode/agents/*.md`, forks | UNVERIFIED | UNVERIFIED | UNVERIFIED | 2, sequential, until E7 |
+
+Rules that follow:
+
+- **S never uses this machinery.** The main agent builds the change; `uf` checks the result once.
+- **Parallel only with isolation.** Builders run in parallel only where each gets its own worktree, from the runtime or from `uf run`. Otherwise tasks of M run sequentially, which is slower but equally checked.
+- **Hook identity is not relied on.** Only Claude Code, Copilot, Qwen and oh-my-pi identify the subagent in tool hooks. The per-task artifact check is the guarantee everywhere; hooks inside subagents are an extra layer where they work.
+- **L and above decompose the same way on every runtime.** Child changes are drafted (in parallel where tier 1 or 2 allows), each is approved by the human outside any engine, and each approved child gets its own execution plan.
+- **`ultracode` and similar opt-ins** (Claude Code's keyword, an explicit ask in dsh) are recorded in the change as `orchestration: ultracode`. They do not change the class rules; they widen verification: parallel readers in grooming, a judge panel of design alternatives for L, plan review by several reviewers with distinct lenses kept by majority, and adversarial review of the final diff with a completeness critic. The token budget directive, where the runtime has one, scales the number of reviewers.
 
 Workflow control flow is deterministic. The script generated by `uf` defines loops, branches, and retries independently of the model.
 
@@ -881,10 +914,10 @@ Execution order is E8, E9, E10, E1, E2, E3, E5, E12, E13, E11, E0, E7. E3 preced
 | E5 | Plugin packaging and marketplace | High | S | Turn the repository into a marketplace with plugins `ultra_flow` (core), `okf-wiki`, `uf-java`, `uf-python`, `uf-react`. Move references and linter packages into stack plugins. Require `delta.html` only for classes M and L. Make diagram-design optional for XS and S. Remove claude-hud from the README. Prefix plugin commands, for example `/ultra_flow:approve` |
 | E3 | okf-wiki plugin, tags, and injector | High | L | Implement “Knowledge: OKF tags and the context injector” with a tag dictionary and validation in `okf_reindex.py`, tagging in the write skill, `uf context` over the local OKF knowledge base, conversion of references to OKF, and wiki note migration if needed. Replace the hardcoded path `~/IdeaProjects/wiki` in the read and write skills with a configured path. The analyst reads knowledge during research, and the orchestrator records lessons after the build and after `DIVERGENCE`. Skip these steps if the plugin is absent |
 | E12 | Discipline profiles | High | M | Implement “All task types and agent-led setup” with profile packages for `data` (dbt, SQL, Airflow), `analytics` (notebooks and reports), `ui` (impeccable detector, state screenshots, e2e with real input), `architecture` (ADR, C4), and `docs`. Include discovery indicators, default check commands, profile-specific rules, and a B1 counting rule based on each profile's product. Assemble `software` from the principles already described |
-| E11 | Execution on the native engine | High | L | Implement “Execution on the native engine” with a `Depends:` field in `tasks.md`, workflow script generation for Claude Code, and a Hermes kanban adapter. Start with a spike on hooks inside workflows and the Hermes kanban API |
+| E11 | Execution on the native engine | High | L | Implement “Execution on the native engine” with a `Depends:` field in `tasks.md`, workflow script generation for Claude Code, and a Hermes kanban adapter. Start with a spike on hooks inside workflows and the Hermes kanban API. Implement `uf plan-exec`, renderers for Claude Code Workflow, Copilot workflows, dsh workflow, OpenHands WorkflowToolSet, Qwen workflow scripts and Hermes kanban, tier 2 commands `uf next-task` and `uf task-done`, and the tier 3 orchestrator `uf run` |
 | E13 | Coexistence and technique integrations | High | L | Implement "Coexistence in a crowded ecosystem": descriptors in `coexist/` for Superpowers, Matt Pocock skills, GSD Core, OpenSpec, ponytail and impeccable; routing at entry through `Skill` and `UserPromptExpansion` hooks; approval with nonce when question-asking frameworks are present; write gating for `NotebookEdit` and MCP edit tools; per-builder scope by commit range; modes `owner` and `gates` per change; the tracker module (`gh`, `glab`, local markdown); the `ponytail`, `ui` and `visual` modules; the coexistence matrix as a release gate |
 | E0 | Benchmark | High | M | Run 8-10 tasks with hidden tests across 2-3 repositories, including tasks for the `data`, `analytics`, and `architecture` profiles. Run `claude -p` with plain Claude Code, Superpowers, Matt Pocock skills, GSD Core, and ultra_flow, and ultra_flow with and without ponytail (lines added, B1 decompositions, hidden-test pass rate), plus UI tasks with and without impeccable (automatic approval for the run). Separately run with each principle enabled and disabled. Measure the hidden test pass rate, tokens and cost, time, scope violations, and number of questions asked of the human. Keep the task set identical. Move any principle that fails to improve metrics to the strict group or remove it |
-| E7 | Multiple runtimes | Medium | L | Build twelve adapters for the fifteen agents in “Supported runtimes”. Run a live test of all three requirements for each agent. Start with the Qwen family (Qwen Code and GigaCode CLI), whose design is already documented in the project notes. ZCode and dsh remain conditional pending live testing. For each runtime, confirm that the `Skill` tool and command expansion are hookable, record how parallel hooks compose, and record which events loop and scheduled prompts fire |
+| E7 | Multiple runtimes | Medium | L | Build twelve adapters for the fifteen agents in “Supported runtimes”. Run a live test of all three requirements for each agent. Start with the Qwen family (Qwen Code and GigaCode CLI), whose design is already documented in the project notes. ZCode and dsh remain conditional pending live testing. For each runtime, confirm that the `Skill` tool and command expansion are hookable, record how parallel hooks compose, and record which events loop and scheduled prompts fire. Verify each row of the execution table live, starting with the UNVERIFIED cells |
 
 ### Supported runtimes
 
