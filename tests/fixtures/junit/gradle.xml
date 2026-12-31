@@ -1,0 +1,5 @@
+<testsuite name="app.PriceTest" tests="2" skipped="1" failures="0" errors="0" time="0.034">
+  <testcase name="formats price()" classname="app.PriceTest" time="0.032"/>
+  <testcase name="rounds price()" classname="app.PriceTest" time="0"><skipped/></testcase>
+  <system-out><![CDATA[done]]></system-out>
+</testsuite>

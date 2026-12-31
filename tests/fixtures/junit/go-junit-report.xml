@@ -1,0 +1,6 @@
+<testsuites tests="2" failures="1">
+  <testsuite name="example.org/cart" tests="2" failures="1" time="0.07">
+    <testcase classname="cart" name="TestAdd" time="0.01"/>
+    <testcase classname="cart" name="TestAdd/empty" time="0.03"><failure message="Failed">empty cart</failure></testcase>
+  </testsuite>
+</testsuites>
