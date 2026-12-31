@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import tempfile
 import tomllib
 from datetime import UTC, datetime
@@ -51,12 +52,15 @@ def _merge(base: dict, extra: dict) -> dict:
 
 def _toml(data: dict, prefix: tuple[str, ...] = ()) -> str:
     # ponytail: rewrites the layer from its parsed values, so hand-written comments in it are lost
-    lines = [f"{k} = {json.dumps(v, ensure_ascii=False)}" for k, v in data.items() if not isinstance(v, dict)]
+    def key(k: str) -> str:
+        return k if re.fullmatch(r"[A-Za-z0-9_-]+", k) else json.dumps(k, ensure_ascii=False)
+
+    lines = [f"{key(k)} = {json.dumps(v, ensure_ascii=False)}" for k, v in data.items() if not isinstance(v, dict)]
     out = f"[{'.'.join(prefix)}]\n" if prefix and lines else ""
     out += "".join(f"{line}\n" for line in lines)
     for k, v in data.items():
         if isinstance(v, dict):
-            out += ("\n" if out else "") + _toml(v, (*prefix, k))
+            out += ("\n" if out else "") + _toml(v, (*prefix, key(k)))
     return out
 
 
@@ -88,7 +92,13 @@ def tightens(state_dir: Path, key: str, old: object, new: object) -> bool:
     return False  # ponytail: a key with no declared direction counts as a relaxation
 
 
+def _check_key(key: str) -> None:
+    if key.split(".")[0] == "network" and key not in ("network.context7", "network.update_check"):
+        raise config.ConfigError("use uf profile set network.telemetry true or false")
+
+
 def _apply(state_dir: Path, key: str, value: object, user: bool) -> Path:
+    _check_key(key)
     path = _layer(state_dir, user)
     data = _merge(config._read(path), _nest(key, value))
     config._flatten(data, path, modules.discover(state_dir))  # raises ConfigError on an unknown key or a bad mode
@@ -98,6 +108,7 @@ def _apply(state_dir: Path, key: str, value: object, user: bool) -> Path:
 
 def set_value(state_dir: Path, key: str, raw: str, user: bool = False) -> str:
     """Write a tightening, or record a relaxation for approval; the line to print."""
+    _check_key(key)
     cfg = config.load(state_dir)
     if key not in cfg and key.split(".")[0] not in config.TABLES | config.SCALARS:
         raise config.ConfigError(f"{key}: unknown key")

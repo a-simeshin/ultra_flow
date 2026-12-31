@@ -10,8 +10,8 @@ from pathlib import Path
 from ultra_flow import modules
 from ultra_flow.modules import testing
 
-TABLES = {"approval", "stuck", "locate", "language", "wait", "update"}
-SCALARS = {"profile", "uf_version"}
+TABLES = {"approval", "stuck", "locate", "language", "wait", "update", "sources", "env", "network", "preset", "team"}
+SCALARS = {"profile", "uf_version", "shell"}
 PROFILE_META = {"indicators", "product", "checks"}  # describe the profile; E12 reads them
 
 
@@ -86,6 +86,8 @@ def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[obje
         merged |= {k: (v, f"profile:{name}") for k, v in _flatten(data, pf, known).items()}
     merged |= {k: (v, "user") for k, v in user.items()}
     merged |= {k: (v, "project") for k, v in project.items()}
+    # Only an explicit user answer counts as consent, even inside a project.
+    merged["network.telemetry"] = (user["network.telemetry"] is True, "user") if "network.telemetry" in user else (False, "default")
     for m in known.values():
         key = f"modules.{m.id}.mode"
         if merged[key][0] == "block" and state and not m.path.is_relative_to(modules.builtin_dir()) and not testing.passed(state, m):

@@ -16,6 +16,7 @@ from ultra_flow import (
     lifecycle,
     locate,
     packs,
+    profile_cli,
     release,
     render,
     revert,
@@ -108,6 +109,7 @@ COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures",
 COMMANDS["new"] = ("scaffold a module or profile with a failing and a passing example", scaffold.add, scaffold.run)
 COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
+COMMANDS["profile"] = ("review or resume the setup interview", profile_cli.add, profile_cli.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("diagnose hook performance", doctor.add, doctor.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
