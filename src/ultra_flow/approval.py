@@ -7,7 +7,7 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ultra_flow import config, state
+from ultra_flow import config, journal, state
 from ultra_flow.contract import model
 
 BY = {"phrase", "command", "auto"}
@@ -38,6 +38,7 @@ def mark_stale(state_dir: Path, change: str, base: str, files: list[str]) -> Non
     data = read(state_dir, change) or {"schema_version": state.SCHEMA_VERSION}
     data.update(status="stale", stale_base=base, stale_files=files)
     state.write_json(_change(state_dir, change) / "approval.json", data)
+    journal.append(state_dir, change, "stale", base=base, files=files)
 
 
 def request(state_dir: Path, change: str) -> dict:
@@ -48,6 +49,7 @@ def request(state_dir: Path, change: str) -> dict:
     data = {"schema_version": state.SCHEMA_VERSION, "status": "pending", "hash": h, "config_hash": cfg,
             "nonce": os.urandom(2).hex(), "requested_at": datetime.now(UTC).isoformat(timespec="seconds")}
     state.write_json(_change(state_dir, change) / "approval.json", data)
+    journal.append(state_dir, change, "approval_requested", hash=h)
     return data
 
 
@@ -69,6 +71,7 @@ def record(state_dir: Path, change: str, by: str, message: str, session: str | N
             "approver": _git_user(state_dir.parent), "message": message, "session": session, "prompt": prompt,
             "requested_at": pending.get("requested_at"), "at": datetime.now(UTC).isoformat(timespec="seconds")}
     state.write_json(_change(state_dir, change) / "approval.json", data)
+    journal.append(state_dir, change, "approved", by=by, approver=data["approver"], hash=h)
     return data
 
 
