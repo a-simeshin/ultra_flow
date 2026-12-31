@@ -33,7 +33,7 @@ def _hook(args: argparse.Namespace) -> int:
 
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
 COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
-COMMANDS["contract"] = ("show or check a change contract", contract_cli.add_contract, contract_cli.contract)
+COMMANDS["contract"] = ("convert an OpenSpec change, show or check its contract", contract_cli.add_contract, contract_cli.contract)
 COMMANDS["modules"] = ("list modules with mode, events and source", modules_cli.add, modules_cli.run)
 def _module_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("action", choices=["run"])
