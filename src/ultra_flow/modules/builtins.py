@@ -187,7 +187,19 @@ def b1(req: dict) -> dict:
     return check(root, req["contract"], settings, req.get("phase", "build"))
 
 
-BUILTINS = {"b1": b1, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
+def b8(req: dict) -> dict:
+    from pathlib import Path
+
+    from ultra_flow import project
+    from ultra_flow.gates.b8 import check
+    from ultra_flow.principles import config
+
+    root = Path(req["project"])
+    p = project.find(root)
+    return check(root, req.get("contract") or {}, config.read(p.state if p else root / project.STATE))
+
+
+BUILTINS = {"b1": b1, "b8": b8, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact}
 
 
 def main(module_id: str) -> int:

@@ -23,7 +23,7 @@ JS = re.compile(
 DIRECTIVES = {"go": GO, "rust": re.compile(r"// SAFETY:"), "javascript": JS, "typescript": JS}
 
 
-def _nodes(source, suffix):
+def parse(source, suffix):
     from tree_sitter import Language, Parser
 
     lang = LANGUAGES[suffix]
@@ -32,8 +32,11 @@ def _nodes(source, suffix):
         capsule = grammar.language_tsx() if suffix == ".tsx" else grammar.language_typescript()
     else:
         capsule = grammar.language()
-    tree = Parser(Language(capsule)).parse(source)
-    stack = [tree.root_node]
+    return Parser(Language(capsule)).parse(source).root_node
+
+
+def _nodes(source, suffix):
+    stack = [parse(source, suffix)]
     while stack:
         node = stack.pop()
         if node.type in {"comment", "line_comment", "block_comment"}:
