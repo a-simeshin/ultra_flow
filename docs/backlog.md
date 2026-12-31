@@ -678,6 +678,19 @@ To support parallel execution, `tasks.md` gains a `Depends:` field listing tasks
 
 Human approval stays outside the workflow because the script cannot pause to wait for a human response. The workflow therefore runs only for an already approved change or in autonomous mode.
 
+### Worktrees
+
+Parallel builders need worktrees, and so do the other frameworks, so the rules are explicit.
+
+- **Who creates them.** On tier 1 and 2 runtimes with native isolation, the runtime creates the worktree; with tier 3, or where the runtime has none, `uf run` creates it with `git worktree add`. Builders never create worktrees themselves.
+- **The base is checked, not assumed.** Claude Code worktree subagents branch from the default branch, not from the parent's `HEAD`; other runtimes differ. Every task branch must start at the change branch `uf/<change>` (or at the merge of its `Depends` tasks). The first step of each task checks the base with `git merge-base --is-ancestor`; a wrong base is rebased before the builder writes anything, or the task is rejected.
+- **Naming.** The change branch is `uf/<change>`, task branches `uf/<change>/<task>`, `uf` worktrees live under `.ultra_flow/worktrees/` (gitignored). Native worktrees keep the runtime's own names and paths; GSD's guards key on `agent-*` branch names, and `uf doctor` reports this when GSD is present.
+- **State is visible everywhere.** `.ultra_flow/` is resolved through `git rev-parse --git-common-dir`, and the contract and approval are committed, so every worktree sees the same approved change.
+- **Integration.** After a task passes its check, `uf` merges its branch into `uf/<change>` in `Depends` order. A merge conflict means the tasks were not independent: the later task is rerun sequentially on the merged branch, and the planner's `Files` overlap check gets the case as a regression fixture.
+- **Environment.** A fresh worktree has no ignored files: no dependencies, no build cache, no `.env`. Setup records the project's bootstrap command (for example `uv sync`, `npm ci`), and `uf` runs it in each new worktree. Ignored files that tests need are listed in `worktree.copy` in `.ultra_flow/config.toml`; secrets are never copied by default, and adding one is a human decision.
+- **Limits.** `execution.max_parallel` caps concurrent builders (default 4) because each worktree costs disk and a dependency install. Ports and other shared resources are the project's concern; setup asks whether tests can run in parallel at all, and if not, M runs sequentially.
+- **Cleanup.** `uf` removes only its own worktrees (`git worktree remove`) and deletes merged task branches with `git branch -d`, never `-D`, so guards like Pocock's are never triggered. A failed task keeps its worktree for inspection, and the Next block names its path.
+
 ### Choosing the class and decomposition
 
 The class of a change decides how it is executed:
