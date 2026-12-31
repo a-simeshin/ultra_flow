@@ -316,6 +316,7 @@ The ultra_flow prompts are written in English and receive the language through t
 | Parallel changes | One directory per change and no shared mutable state; unique names; overlapping `Files` of open changes shown at grooming; a plan whose files changed on main returns for approval; no central lock |
 | Hook latency | `PreToolUse` within 100 ms at p95 as a release gate; matchers limited to write tools and `Skill`; a minimal import path deciding from a precomputed snapshot; no daemon unless measurement demands it |
 | Session outside the repository | Hooks at user level; the project is resolved from each action's target (`file_path`, hook `cwd`), never from the session start directory; `uf locate` and `uf use` find and activate a repository; `CwdChanged` switches projects; silent outside uf projects |
+| Token cost | Measured locally per stage from a per-runtime usage source in the descriptor (transcript, headless JSON, OpenTelemetry, a gateway log, or a marked estimate); budgets per class; savings levers used where the runtime supports them; compared in E0 at an unchanged result |
 | Guiding the human | Every stage ends with a Next block rendered by `uf` from the change state: wait with an estimate, files to look at with links, or the exact command or phrase to type. `uf next` and `/ultra_flow:next` show it on demand, a `Stop` hook checks it is present |
 | Languages | Repository documentation, commits, and PRs in English only. README in English, Russian, and Chinese. Users choose their language during installation, with English as the default |
 
@@ -621,6 +622,17 @@ Owner decision, 2026-12-31: a user may open the agent in their home directory an
 5. **Outside a uf project uf is silent.** No gates in the home directory or in repositories without `.ultra_flow/`; uf never proposes `git init` or setup in the home directory; in a repository without uf it may offer setup without insisting.
 6. **`uf` commands always get an explicit project** (`uf -C <path> ...`), so nothing depends on the shell's current directory.
 7. **A separate E8 prototype scenario**: the session starts in the home directory, the agent finds the repository, a write outside `Files` is denied, and the project rules reach the model.
+
+### Token cost of a change
+
+Owner decision, 2026-12-31. uf supports many runtimes, so every item below works through the runtime descriptor, not through Claude Code specifics.
+
+1. **Measured by stage** (grooming, review, each build task, verification), stored locally in `.ultra_flow/runs/` (not telemetry), reported by `uf report cost <change>`.
+2. **Where the numbers come from is a descriptor fact per runtime**: `usage = "transcript" | "headless-json" | "otel" | "gateway" | "none"`. A runtime that writes usage into its transcript (Claude Code, Codex) is read from there; one that returns usage in headless JSON output is read from the run (tier 3); one with OpenTelemetry export is read from a local collector file; a team that routes all calls through a gateway (LiteLLM or a corporate proxy) can point uf at the gateway's per-session log, which then works for any runtime. With `none` uf estimates from the prompts and outputs it can see with a tokenizer and marks every figure as an estimate. Which source each runtime offers is verified live when its descriptor is written (E7), not assumed.
+3. **A budget per class.** Defaults for XS, S and M live in the OKF bundle and teams override them. Over budget, the Next block warns; at twice the budget the agent stops and hands the choice to the human, as when stuck.
+4. **Savings levers built into uf**, each used only where the runtime supports it, as recorded in its descriptor: a builder gets only its task's knowledge and plan sections; subagents only from class M; the model per stage from config (a strong model for grooming and review, a cheaper one for mechanical tasks and search) where the runtime can choose models per agent or run; prompts ordered for prompt caching (stable rules first, the variable part last) where the provider caches.
+5. **Cost in the final Next block**: tokens per stage and an approximate price from a price table in the config, without network; without the table, tokens only; with estimates, marked as such.
+6. **Compared with competitors in E0 together with the invariant**: tokens per change at the same result (the same tasks, the same share of tasks accepted by the checks), per runtime. Savings that come from work no longer being done count as a regression.
 
 ### One entry point: the uf skill
 
@@ -1535,7 +1547,7 @@ Gaps found on 2026-12-31, in the order they will be groomed:
 5. **Failure and recovery**: groomed on 2026-12-31 (failing uf or hooks; stuck, interrupted, cancelled and reverted changes).
 6. **Team work**: groomed on 2026-12-31 (approval levels, relaxing rules, parallel changes).
 7. **Roles of the delivery process**: groomed on 2026-12-31 (see "Roles of the delivery process"): data engineer, ML engineer, data scientist, manual tester, test automation engineer, product owner, business analyst, designer, markup developer, DevOps and SRE, technical writer, architect; new profiles `ml`, `qa`, `product`; every default customisable.
-8. **Performance**: hook latency (Python start-up on every tool call) and the token cost of a change.
+8. **Performance**: groomed on 2026-12-31 (hook latency, token cost per runtime).
 9. **Migration from the current ultra_flow** to the rebuild.
 10. **User documentation**: site, tutorial, `/ultra_flow:help`.
 11. **Principles B and T in substance**: level A was discussed on 2026-12-31.
