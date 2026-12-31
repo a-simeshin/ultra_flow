@@ -1,0 +1,67 @@
+"""uf hook entry: decide PreToolUse from the snapshot on a minimal import path; everything else takes the full runner.
+
+Imports here stay light (stdlib, descriptors, the dialect, project resolution, built-in pre_tool checks). The full
+runner (config, modules, approval, next) loads only when the snapshot is stale, a module is custom or in warn mode,
+the input is malformed, or the event is not PreToolUse.
+"""
+
+import json
+import os
+import sys
+
+from ultra_flow import project as project_
+from ultra_flow.hooks import dialects, session, snapshot
+from ultra_flow.hooks.event import WRITES, Verdict, say
+
+SLOW = object()
+
+
+def decide(runtime: str, name: str, stdin: str):
+    """The rendered output, None for silence, or SLOW when the full runner must decide."""
+    if name != "PreToolUse" or os.environ.get("ULTRA_FLOW") == "off":
+        return SLOW
+    try:
+        dialect = dialects.get(runtime)
+        payload = json.loads(stdin or "{}")
+    except (KeyError, ValueError):
+        return SLOW
+    if not isinstance(payload, dict) or any(not isinstance(payload.get(k), t) for k, t in dialect.REQUIRED.get(name, {}).items()):
+        return SLOW  # the runner names the format change and fails closed
+    event = dialect.parse(name, payload)
+    if event.tool not in WRITES:
+        session.count(event)
+        return None  # reads, shell and the rest are not gated here: exit before resolving any project
+    target = project_.target(event)
+    if target is None:
+        return SLOW
+    project = project_.find(target.parent)
+    if project is None:
+        session.count(event)
+        return None
+    snap = snapshot.load(project.state)
+    if snap is None or not snap["fast"]:
+        return SLOW
+    from ultra_flow.modules import builtins
+
+    session.count(event)
+    req = {"project": str(project.root), "changes": snap["changes"], "paths": [project.rel(target)]}
+    for module_id, mode in snap["modules"]:
+        verdict = {"reason": "", **builtins.BUILTINS[module_id](req)}
+        if mode == "block" and verdict.get("verdict") == "fail":
+            return dialect.render(name, [Verdict("deny", say(verdict, event.agent))])
+    return None
+
+
+def main(runtime: str, name: str) -> int:
+    stdin = sys.stdin.read()
+    try:
+        out = decide(runtime, name, stdin)
+    except Exception:  # noqa: BLE001  the full runner fails closed with an error id and a log
+        out = SLOW
+    if out is SLOW:
+        from ultra_flow.hooks import runner
+
+        out = runner.run(runtime, name, stdin)
+    if out is not None:
+        print(json.dumps(out))
+    return 0

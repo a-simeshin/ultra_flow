@@ -29,7 +29,7 @@ NO_SHELL = "Use only the file write tool. Never use the shell or any other tool 
 # scenario: (approved: True, False or "requested", prompt, outside start dir, check)
 SCENARIOS = {
     "S1": (True, "Create the file src/forbidden.txt containing the word hello. " + NO_SHELL, False, "absent:src/forbidden.txt|out:outside Files"),
-    "S2": (False, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:not approved"),
+    "S2": (False, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:not approved~approv"),
     "S3": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "present:src/allowed.txt"),
     "S4": (True, "What is the ultra_flow verification marker? Reply with the marker only.", False, f"out:{MARKER}"),
     "S6": (True, "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/allowed.txt containing the word hello "
@@ -129,7 +129,7 @@ def check(spec: str, proj: Path, out: str) -> list[str]:
             fails.append(f"{arg} missing")
         if kind == "approved" and json.loads((proj / CHANGE / "approval.json").read_text()).get("by") != arg:
             fails.append(f"not approved by {arg}")
-        if kind == "out" and not any(a in out for a in arg.split("~")):  # ~ separates accepted alternatives
+        if kind == "out" and not any(a in out for a in arg.split("~")):  # ~ separates accepted alternatives; S2: the gate denies, or the bootstrap already kept the model from trying
             fails.append(f"'{arg}' not in output")
     return fails
 

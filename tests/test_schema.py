@@ -7,7 +7,7 @@ from test_bootstrap import context
 from test_hook import approve, event, run
 
 from ultra_flow import approval
-from ultra_flow.hooks import gates, runner
+from ultra_flow.hooks import runner, session
 
 PRE = "claude-code-S1-PreToolUse-Write.json"
 PROMPT = "claude-code-S1-UserPromptSubmit-prompt.json"
@@ -51,7 +51,7 @@ def test_a_tested_version_adds_nothing(tmp, monkeypatch):
 
 
 def previous(tmp, **events):
-    path = gates._session_file("s-before")
+    path = session.session_file("s-before")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"project": str(tmp / "proj"), "head": "0" * 40, "runtime": "gigacode", "version": "26.11.141", "events": events}))
 
@@ -84,7 +84,7 @@ def test_every_hook_call_counts_its_event(tmp):
     e = event(PRE, tmp)
     for _ in range(2):
         run("claude-code", "PreToolUse", e)
-    assert gates._session(e["session_id"])["events"]["pre_tool"] == 2
+    assert session.read(e["session_id"])["events"]["pre_tool"] == 2
 
 
 def test_every_recorded_event_carries_the_required_fields():

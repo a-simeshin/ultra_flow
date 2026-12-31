@@ -1,0 +1,131 @@
+"""Every uf command but the hook fast path (see cli.py)."""
+
+import argparse
+import json
+import os
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+from ultra_flow import (
+    __version__,
+    approval_cli,
+    config_cli,
+    failures,
+    lifecycle,
+    packs,
+    release,
+    render,
+    revert,
+    runtimes,
+    scaffold,
+    slot_cli,
+    status_cli,
+)
+from ultra_flow.contract import cli as contract_cli
+from ultra_flow.gates import lint, scope, size
+from ultra_flow.modules import cli as modules_cli
+
+# name -> (help, add_arguments, run). Later commands register here in one line.
+COMMANDS: dict[str, tuple[str, Callable[[argparse.ArgumentParser], None], Callable[[argparse.Namespace], int]]] = {}
+
+
+def _runtimes(args: argparse.Namespace) -> int:
+    rows = [{"id": d["id"], "tested": d["tested"], "dialect": d["dialect"]} for d in runtimes.load_all().values()]
+    print(json.dumps(rows, indent=1) if args.json else "\n".join(f"{r['id']}\t{r['tested']}\t{r['dialect']}" for r in rows))
+    return 0
+
+
+def _hook_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("runtime")
+    p.add_argument("event")
+
+
+def _hook(args: argparse.Namespace) -> int:
+    from ultra_flow.hooks import fast
+
+    return fast.main(args.runtime, args.event)
+
+
+COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
+COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
+COMMANDS["contract"] = ("convert an OpenSpec change, show or check its contract", contract_cli.add_contract, contract_cli.contract)
+COMMANDS["lint"] = ("check changes before approval", lint.add, lint.run)
+COMMANDS["scope"] = ("check the working tree against a change after a builder returns", scope.add, scope.run)
+COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
+COMMANDS["bug"] = ("draft an issue for a uf internal error; uf sends nothing", failures.add_bug, failures.bug)
+COMMANDS["release"] = ("check that every manifest carries the package version", release.add, release.run)
+COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)
+COMMANDS["slot"] = ("show or list prompt slots", slot_cli.add, slot_cli.run)
+COMMANDS["next"] = ("show the next action for a change", status_cli.add_status, status_cli.next_step)
+COMMANDS["status"] = ("show open changes with state and last event", status_cli.add_status, status_cli.status)
+COMMANDS["task"] = ("record a task start or result in the change journal", status_cli.add_task, status_cli.task)
+COMMANDS["revert"] = ("revert a merged change on a new branch", revert.add, revert.run)
+COMMANDS["park"] = ("park a change: keep its branches, free its clean worktrees", lifecycle.add, lifecycle.run_park)
+COMMANDS["resume"] = ("resume a parked change", lifecycle.add, lifecycle.run_resume)
+COMMANDS["cancel"] = ("cancel a change and archive it; uf never discards unmerged work", lifecycle.add_cancel, lifecycle.run_cancel)
+COMMANDS["pack"] = ("add, list or remove installed packs", packs.add, packs.run)
+COMMANDS["modules"] = ("list modules with mode, events and source", modules_cli.add, modules_cli.run)
+def _module_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("action", choices=["run", "test"])
+    p.add_argument("id")
+
+
+def _module(args: argparse.Namespace) -> int:
+    from ultra_flow.modules import builtins, testing
+
+    if args.action == "run":
+        return builtins.main(args.id)
+    from ultra_flow import modules, project, wait
+
+    p = project.find(Path(args.project))
+    try:
+        m = modules.discover(p.state if p else None).get(args.id)
+    except (OSError, ValueError) as exc:
+        print(f"uf: {exc}", file=sys.stderr)
+        return 1
+    if m is None:
+        print(f"uf: no module {args.id!r}", file=sys.stderr)
+        return 1
+    if p is None:
+        problems = testing.run(m)
+    else:
+        cls, _ = size.classify(m.path.parent, list(m.fixtures))
+        with wait.timed("module_test", cls, state_dir=p.state):
+            problems = testing.run(m)
+        testing.record(p.state, m, not problems)
+    print("\n".join(f"uf: {x}" for x in problems) if problems else f"{args.id}: fail and pass fixtures give the expected verdicts")
+    return int(bool(problems))
+
+
+COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures", _module_args, _module)
+COMMANDS["new"] = ("scaffold a module or profile with a failing and a passing example", scaffold.add, scaffold.run)
+COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
+COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
+COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
+COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="uf")
+    p.add_argument("--version", action="version", version=f"uf {__version__}")
+    p.add_argument("-C", dest="project", metavar="PATH", default=".", help="act on this project (default: current directory)")
+    sub = p.add_subparsers(dest="command")
+    for name, (help_, add, _) in COMMANDS.items():
+        add(sub.add_parser(name, help=help_))
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    if not os.path.isdir(args.project):
+        print(f"uf: no such directory: {args.project}", file=sys.stderr)
+        return 2
+    if not args.command:
+        parser().print_help()
+        return 0
+    return COMMANDS[args.command][2](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
