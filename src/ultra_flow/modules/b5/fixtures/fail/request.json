@@ -1,0 +1,1 @@
+{"phase":"plan","contract":{"name":"demo","skip_specs":true,"scenarios":[{"name":"Changed behavior","source":"specs/demo/spec.md"}]}}

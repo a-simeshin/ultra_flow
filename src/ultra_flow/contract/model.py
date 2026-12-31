@@ -19,6 +19,8 @@ def validate(c: dict) -> list[str]:
     for key, allowed in (("mode", MODES), ("class", CLASSES), ("source", SOURCES)):
         if c.get(key) not in allowed:
             problems.append(f"{key}: {c.get(key)!r} not in {sorted(allowed)}")
+    if "skip_specs" in c:
+        need("skip_specs", bool)
     need("limits", dict)
     need("plan_hash", (str, type(None)))
     need("base_sha", (str, type(None)))

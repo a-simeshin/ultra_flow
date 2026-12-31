@@ -4,6 +4,7 @@ tested = ">=26.11.141,<26.12"
 config_dir = "~/.gigacode"
 config_env = "GIGACODE_HOME"
 local_dir = ".gigacode"
+namespace = "flat"
 command_style = "/x"
 hooks = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"]
 dialect = "gigacode"

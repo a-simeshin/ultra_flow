@@ -4,6 +4,7 @@ tested = ">=2.1.330,<2.2"
 config_dir = "~/.claude"
 config_env = "CLAUDE_CONFIG_DIR"
 local_dir = ".claude"
+namespace = "plugin"
 command_style = "/x"
 hooks = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "SubagentStop", "PreCompact", "CwdChanged", "UserPromptExpansion"]
 dialect = "claude-code"
