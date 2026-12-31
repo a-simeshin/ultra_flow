@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 SCHEMA_VERSION = 1
@@ -36,11 +37,17 @@ def read_json(path: Path) -> dict:
     return data
 
 
-def content_hash(paths: list[Path]) -> str:
+def content_hash(
+    paths: list[Path], *, root: Path | None = None, normalize: Callable[[Path, bytes], bytes] | None = None
+) -> str:
     h = hashlib.sha256()
     for p in sorted(paths):
-        h.update(p.name.encode() + b"\0")
-        h.update(p.read_bytes().replace(b"\r\n", b"\n"))
+        name = p.relative_to(root).as_posix() if root else p.name
+        data = p.read_bytes().replace(b"\r\n", b"\n")
+        h.update(name.encode() + b"\0")
+        h.update(normalize(p, data) if normalize else data)
+        if root:  # v1 directory hashes delimit each file's content as well as its path
+            h.update(b"\0")
     return h.hexdigest()
 
 

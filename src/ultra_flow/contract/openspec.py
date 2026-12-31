@@ -1,0 +1,78 @@
+"""Convert a validated OpenSpec change to a v1 contract."""
+
+import re
+import subprocess
+from pathlib import Path
+
+from ultra_flow import project, state
+from ultra_flow.contract import model
+
+TASK = re.compile(r"^- \[[ xX]\] (\d+(?:\.\d+)*)\b(.*)$")
+FIELD = re.compile(r"^\s+- (Files|Tests|Depends):(.*)$")
+SCENARIO = re.compile(r"^#### Scenario:[ \t]*(.+?)\s*$", re.MULTILINE)
+
+
+def tasks(path: Path) -> list[dict]:
+    result = []
+    current = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("- ["):
+            current = None
+            if match := TASK.match(line):
+                current = {"id": match[1], "title": match[2].strip(), "files": [], "tests": [], "depends": []}
+                result.append(current)
+        elif current and (field := FIELD.match(line)):
+            current[field[1].lower()].extend(v.strip().strip("`") for v in field[2].split(",") if v.strip())
+    for task in result:
+        task["files"] = model.files({"tasks": [task]})
+    return result
+
+
+def _normalize(path: Path, data: bytes) -> bytes:
+    if path.name == "tasks.md":
+        return re.sub(rb"- \[[xX]\]", b"- [ ]", data)
+    return data
+
+
+def plan_hash(change: Path) -> str:
+    paths = [p for p in change.rglob("*") if p.name != ".openspec.yaml" and p.is_file()]
+    return state.content_hash(paths, root=change, normalize=_normalize)
+
+
+def convert(p: project.Project, name: str) -> None:
+    if not name or name in (".", "..") or Path(name).name != name or name.startswith("-"):
+        raise state.StateError(f"invalid change name: {name!r}")
+    try:
+        validation = subprocess.run(
+            ["openspec", "validate", name, "--strict", "--no-interactive"],
+            cwd=p.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False,
+        )
+    except FileNotFoundError:
+        raise state.StateError("openspec not found. Install with npm i -g @fission-ai/openspec") from None
+    if validation.returncode:
+        raise state.StateError(validation.stdout.strip() or "openspec validate failed")
+
+    change = p.root / "openspec" / "changes" / name
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=p.root, capture_output=True, text=True, check=False)
+    if head.returncode:
+        raise state.StateError(head.stderr.strip())
+    contract = {
+        "schema_version": state.SCHEMA_VERSION,
+        "name": name,
+        "source": "openspec",
+        "mode": "owner",
+        "class": "XS",
+        "limits": {},
+        "issue": None,
+        "base_sha": head.stdout.strip(),
+        "plan_hash": plan_hash(change),
+        "tasks": tasks(change / "tasks.md"),
+        "scenarios": [
+            {"name": scenario, "source": spec.relative_to(change).as_posix()}
+            for spec in sorted(change.glob("specs/**/*.md"))
+            for scenario in SCENARIO.findall(spec.read_text(encoding="utf-8"))
+        ],
+    }
+    if problems := model.validate(contract):
+        raise state.StateError("\n".join(problems))
+    state.write_json(p.state / "changes" / name / "contract.json", contract)

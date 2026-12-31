@@ -1,0 +1,31 @@
+{
+ "schema_version": 1,
+ "name": "demo",
+ "source": "openspec",
+ "mode": "owner",
+ "class": "XS",
+ "limits": {},
+ "issue": null,
+ "base_sha": null,
+ "plan_hash": "91f193c35553485d09d360490f36f7c3f45cc8a0b19220092ec35ef9461e6822",
+ "tasks": [
+  {
+   "id": "1.1",
+   "title": "Write the exporter",
+   "files": ["src/export.py", "tests/test_export.py"],
+   "tests": ["Export rows", "Empty input"],
+   "depends": []
+  },
+  {
+   "id": "1.2",
+   "title": "Document the command",
+   "files": ["README.md"],
+   "tests": ["Export rows"],
+   "depends": ["1.1"]
+  }
+ ],
+ "scenarios": [
+  {"name": "Export rows", "source": "specs/export/spec.md"},
+  {"name": "Empty input", "source": "specs/export/spec.md"}
+ ]
+}
