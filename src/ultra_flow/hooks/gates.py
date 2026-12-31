@@ -1,20 +1,15 @@
 """Built-in gates of the prototype, behind the canonical event."""
 
-import hashlib
 import json
 from pathlib import Path
 
+from ultra_flow import approval
 from ultra_flow import project as project_
 from ultra_flow.contract import model
 from ultra_flow.hooks.event import WRITES, Event, Verdict
 from ultra_flow.project import Project
 
 MARKER_FILE = "marker.txt"
-
-
-def contract_hash(contract: Path) -> str:
-    data = json.loads(contract.read_text(encoding="utf-8"))
-    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
 def active_change(project: Project) -> Path | None:
@@ -34,9 +29,10 @@ def write_gate(event: Event) -> Verdict | None:
     change = active_change(project)
     if change is None:
         return Verdict("deny", "uf: no approved change in this project; groom and approve a change before editing")
-    contract, approval = change / "contract.json", change / "approval.json"
-    if not approval.exists() or json.loads(approval.read_text(encoding="utf-8")).get("hash") != contract_hash(contract):
-        return Verdict("deny", f"uf: change {change.name} is not approved; approve the plan before editing")
+    contract = change / "contract.json"
+    reason = approval.check(project.state, change.name)
+    if reason:
+        return Verdict("deny", f"uf: {reason}; approve the plan before editing")
     rel = project.rel(target)
     files = model.files(json.loads(contract.read_text(encoding="utf-8")))
     if not any(project_.same_path(rel, f) for f in files):
@@ -58,12 +54,10 @@ def approve_by_phrase(event: Event) -> Verdict | None:
         return None
     project = project_.find(Path(event.cwd))
     change = active_change(project) if project else None
-    pending = change / "pending.json" if change else None
-    if pending is None or not pending.exists():
+    pending = approval.read(project.state, change.name) if change else None
+    if not pending or pending.get("status") != "pending":
         return None
-    if prompt.lower() != f"approve {json.loads(pending.read_text(encoding='utf-8'))['nonce']}".lower():
+    if prompt.lower() != f"approve {pending['nonce']}".lower():
         return None
-    approval = {"hash": contract_hash(change / "contract.json"), "by": "phrase", "session_id": event.session_id, "prompt_id": event.prompt_id}
-    (change / "approval.json").write_text(json.dumps(approval) + "\n", encoding="utf-8")
-    pending.unlink()
+    approval.record(project.state, change.name, "phrase", prompt, event.session_id, event.prompt_id)
     return Verdict("context", context=f"uf: change {change.name} is approved by the human; building may start.")

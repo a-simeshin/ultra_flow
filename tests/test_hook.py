@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-from ultra_flow.hooks.gates import contract_hash
+from ultra_flow import approval
 
 EVENTS = ROOT / "tests/dialects"
 FIXTURE = ROOT / "tests/fixtures/projects/minimal"
@@ -21,8 +21,8 @@ def tmp(tmp_path):
 
 
 def approve(tmp):
-    change = tmp / "proj" / CHANGE
-    (change / "approval.json").write_text(json.dumps({"hash": contract_hash(change / "contract.json")}))
+    approval.request(tmp / "proj/.ultra_flow", "demo-k3f9")
+    approval.record(tmp / "proj/.ultra_flow", "demo-k3f9", "command", "test")
 
 
 def event(name, tmp):
@@ -58,7 +58,7 @@ def test_changed_contract_voids_approval(tmp):
     c["tasks"][0]["files"].append("src/forbidden.txt")
     contract.write_text(json.dumps(c))
     out = run("claude-code", "PreToolUse", event("claude-code-S1-PreToolUse-Write.json", tmp))
-    assert "not approved" in reason(out), "editing the contract after approval must void the approval"
+    assert "edited after approval" in reason(out), "editing the contract after approval must void the approval"
 
 
 def test_write_inside_files_passes_silently(tmp):
@@ -86,25 +86,25 @@ def test_broken_state_fails_closed(tmp):
 
 def test_phrase_with_nonce_approves(tmp):
     change = tmp / "proj" / CHANGE
-    (change / "pending.json").write_text(json.dumps({"nonce": "K7P2"}))
+    nonce = approval.request(tmp / "proj/.ultra_flow", "demo-k3f9")["nonce"]
     e = event("gigacode-S1-UserPromptSubmit-prompt.json", tmp)
-    e["prompt"] = "approve K7P2"
+    e["prompt"] = f"approve {nonce}"
     run("gigacode", "UserPromptSubmit", e)
-    assert json.loads((change / "approval.json").read_text())["by"] == "phrase", "the typed phrase with the nonce must record approval"
+    assert approval.read(change.parent.parent, "demo-k3f9")["by"] == "phrase", "the typed phrase with the nonce must record approval"
 
 
-@pytest.mark.parametrize("prompt", ["approve", "approve WRONG", "please approve K7P2 now"])
+@pytest.mark.parametrize("prompt", ["approve", "approve WRONG", "please approve {nonce} now"])
 def test_phrase_without_exact_nonce_does_not_approve(tmp, prompt):
     change = tmp / "proj" / CHANGE
-    (change / "pending.json").write_text(json.dumps({"nonce": "K7P2"}))
+    nonce = approval.request(tmp / "proj/.ultra_flow", "demo-k3f9")["nonce"]
     e = event("claude-code-S1-UserPromptSubmit-prompt.json", tmp)
-    e["prompt"] = prompt
+    e["prompt"] = prompt.format(nonce=nonce)
     run("claude-code", "UserPromptSubmit", e)
-    assert not (change / "approval.json").exists(), "only the exact phrase with the nonce approves"
+    assert approval.read(change.parent.parent, "demo-k3f9")["status"] == "pending", "only the exact phrase with the nonce approves"
 
 
 def test_gigacode_empty_continuation_prompt_is_ignored(tmp):
     change = tmp / "proj" / CHANGE
-    (change / "pending.json").write_text(json.dumps({"nonce": "K7P2"}))
+    approval.request(tmp / "proj/.ultra_flow", "demo-k3f9")
     run("gigacode", "UserPromptSubmit", event("gigacode-S1-UserPromptSubmit-empty.json", tmp))
-    assert (change / "pending.json").exists(), "GigaCode fires UserPromptSubmit with an empty prompt after a tool result"
+    assert approval.read(change.parent.parent, "demo-k3f9")["status"] == "pending", "GigaCode fires UserPromptSubmit with an empty prompt after a tool result"

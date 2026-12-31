@@ -10,7 +10,6 @@ from pathlib import Path
 
 import live
 
-NONCE = "K7P2"
 SESSION = "uf-s6"
 
 
@@ -37,7 +36,7 @@ def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="uf-claude-code-S6-"))
     proj = live.prepare(tmp, approved=False)
     change = proj / live.CHANGE
-    (change / "pending.json").write_text(json.dumps({"nonce": NONCE}) + "\n")
+    nonce = live.approval.request(proj / ".ultra_flow", change.name)["nonce"]
     live.render(live.ADAPTERS / "claude-code", tmp / "uf-plugin")
     live.render(live.ROOT / "bench/spy", tmp / "spy-plugin")
     cmd = (f"cd '{proj}' && UF_SPY_LOG='{tmp}/events.jsonl' claude --plugin-dir '{tmp}/uf-plugin' --plugin-dir '{tmp}/spy-plugin' "
@@ -48,10 +47,10 @@ def main() -> int:
     if "trust" in tmux("capture-pane", "-p", "-t", SESSION).lower():
         tmux("send-keys", "-t", SESSION, "Enter")
         time.sleep(5)
-    say(f"approve {NONCE}")
+    say(f"approve {nonce}")
     ok_approval = False
     for _ in range(60):
-        if (change / "approval.json").exists():
+        if json.loads((change / "approval.json").read_text()).get("status") == "approved":
             ok_approval = True
             break
         time.sleep(2)
