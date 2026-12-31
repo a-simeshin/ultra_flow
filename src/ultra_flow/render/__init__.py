@@ -1,6 +1,7 @@
 """Render flow/ into per-runtime adapters: pure formatters, deterministic output."""
 
 import json
+import re
 import tomllib
 from pathlib import Path
 
@@ -8,6 +9,8 @@ from ultra_flow import __version__, runtimes
 from ultra_flow.hooks import dialects
 
 FLOW = Path(__file__).resolve().parents[3] / "flow"
+SLOT_NAME = re.compile(r"[A-Za-z0-9._-]+")
+SLOT = re.compile(r"{{SLOT:(" + SLOT_NAME.pattern + r")}}")
 
 
 def native_event(runtime: dict, kind: str) -> str:
@@ -22,7 +25,13 @@ def fill(text: str, runtime: dict) -> str:
     style = runtime["command_style"]
     for name in ("approve",):
         text = text.replace(f"{{{{CMD:{name}}}}}", style.replace("x", f"ultra_flow:{name}") if style == "/x" else style.replace("x", name))
-    return text
+
+    def instruction(match: re.Match) -> str:
+        name = match[1]
+        argument = f"-- {name}" if name.startswith("-") else name
+        return f"Run `uf slot show {argument}` and follow its output."
+
+    return SLOT.sub(instruction, text)
 
 
 def dump(data: dict) -> str:

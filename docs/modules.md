@@ -14,6 +14,18 @@ uf reads `module.toml` files from, in order:
 Two modules with the same `id` are an error that names both paths: a project
 module cannot silently replace a built-in one.
 
+## Prompt slots
+
+A flow prompt can include `{{SLOT:analyst.research}}`. The renderer tells the
+agent to run `uf slot show analyst.research` and follow its output. The command
+prints each available file under a source heading, starting with the package
+default in `ultra_flow/slots/analyst.research.md`, then `slots/analyst.research.md`
+beside the user config file, then `.ultra_flow/slots/analyst.research.md` in
+the project. Missing files contribute nothing.
+
+Run `uf slot list` to see which layers define each slot. Files with no matching
+placeholder in `flow/` appear as `unknown`.
+
 ## Packs
 
 Run `uf pack add ./acme-rules`, `uf pack add git+https://example.org/acme-rules.git@v1.0`
