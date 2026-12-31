@@ -44,7 +44,7 @@ def test_merge(repo, capsys):
     assert git(repo, "show", f"{branch}:file.txt") == "original\n"
     assert git(repo, "branch", "--show-current") == "main\n"
     assert git(repo, "rev-parse", "HEAD").strip() == before
-    assert git(repo, "status", "--porcelain") == ""
+    assert git(repo, "status", "--porcelain", "--untracked-files=all") == f"?? .ultra_flow/changes/{plan['name']}/contract.json\n"
     assert git(repo, "worktree", "list", "--porcelain").count("worktree ") == 1
     assert model.validate(plan) == [] and plan["base_sha"] == before
     assert plan["tasks"][0]["files"] == ["file.txt"]

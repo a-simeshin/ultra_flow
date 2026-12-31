@@ -79,16 +79,6 @@ def _plan(p: project.Project, wt: Path, name: str, change: str, base: str, commi
         "tasks": [{"id": "1", "title": f"Revert {change}", "files": sorted(files), "depends": [],
                    "tests": [f"git diff --check {base} {branch}"]}],
     }
-    rel = Path(".ultra_flow/changes") / name / "contract.json"
-    state.write_json(wt / rel, contract)
-    _git(wt, "add", "-f", "--", str(rel))
-    _git(wt, "commit", "-m", f"Plan revert of {change}")
-    # The tracked plan lives on the new branch. Keep its local copy available to uf approve.
-    if _git(p.root, "check-ignore", "-q", "--", str(rel), check=False).returncode:
-        exclude = _git(p.root, "rev-parse", "--path-format=absolute", "--git-path", "info/exclude").stdout.strip()
-        Path(exclude).parent.mkdir(parents=True, exist_ok=True)
-        with Path(exclude).open("a", encoding="utf-8") as f:
-            f.write(f"\n/{rel.as_posix()}\n")
     state.write_json(p.state / "changes" / name / "contract.json", contract)
 
 
