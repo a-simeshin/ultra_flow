@@ -13,4 +13,8 @@ def evaluate_principle(p: project.Project, name: str, mid: str, check: Callable[
         return None
     if source == "default" or mode == "block":
         mode = entry.get("mode", "block" if entry.get("enabled") else mode)
+    from ultra_flow import readiness
+
+    if mid in readiness.RELAXED and mode == "block" and readiness.is_readiness(p, name):
+        mode = "warn"
     return modules.evaluate(module, mode, lambda: check(settings), modules.report_path(p.state, name))

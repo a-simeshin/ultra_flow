@@ -1,0 +1,53 @@
+schema_version = 1
+id = "example"
+name = "Example Framework"
+version_range = ">=1.0,<2"
+bookkeeping_paths = [".example/**", "STATE.md"]
+write_mcp_tools = ["mcp__example__write_note"]
+git_guards = ["git commit --no-verify"]
+question_skills = ["example:ask"]
+name_collisions = ["groom"]
+
+[detect]
+plugin_ids = ["example@example-marketplace"]
+dirs = [".example"]
+files = []
+version_from = { file = ".example/VERSION", regex = '^(\d+\.\d+\.\d+)' }
+
+[[lifecycle]]
+skill = "example:execute-plan"
+route_to = "ultra_flow:build"
+reason = "example:execute-plan is replaced here: run /ultra_flow:build with the plan as input"
+applies_to = "uf_changes"
+
+[crosswalk]
+"example:debugging" = "build"
+
+[[marker_block]]
+file = "CLAUDE.md"
+begin = "<!-- example:begin -->"
+end = "<!-- example:end -->"
+
+[source]
+docs_urls = ["https://example.invalid/docs"]
+checked_on = 2027-01-01
+checked_version = "1.4.2"
+
+[integration]
+takes_over = ["planning and execution of uf changes"]
+stays = ["debugging technique"]
+shared_artifacts = ["STATE.md"]
+user_commands = ["/example:status"]
+configure_uf = ["uf config set coexist.mode owner"]
+configure_theirs = ["disable example auto-commit"]
+
+[[interview]]
+id = "example-plans"
+question = "Do you keep Example plans for work that uf does not own?"
+
+[[readiness]]
+id = "example-autocommit"
+why = "Example commits STATE.md on its own, which lands on the change branch"
+command = "example config autocommit off"
+check = "example config get autocommit"
+needs_admin = false

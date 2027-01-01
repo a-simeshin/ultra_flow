@@ -50,7 +50,7 @@ def decide(runtime: str, name: str, stdin: str):
     for module_id, mode in snap["modules"]:
         verdict = {"reason": "", **builtins.BUILTINS[module_id](req)}
         if mode == "block" and verdict.get("verdict") == "fail":
-            return dialect.render(name, [Verdict("deny", say(verdict, event.agent))])
+            return dialects.output(dialect, name, [Verdict("deny", say(verdict, event.agent))], event.agent)
     return None
 
 

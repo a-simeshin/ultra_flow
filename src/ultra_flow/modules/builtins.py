@@ -232,13 +232,21 @@ def b3(req: dict) -> dict:
     return check(p, name, contract, req["task"], scope.changed(p, name))
 
 
+def t13(req: dict) -> dict:
+    from pathlib import Path
+
+    from ultra_flow.gates.t13 import check
+
+    return check(Path(req["project"]), req.get("contract") or {})
+
+
 def tracker(req: dict) -> dict:
     from ultra_flow.tracker import run
 
     return run(req)
 
 
-BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "tracker": tracker}
+BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13, "tracker": tracker}
 
 
 def main(module_id: str) -> int:

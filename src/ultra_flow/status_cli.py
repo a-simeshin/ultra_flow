@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from ultra_flow import journal, project, state
+from ultra_flow import journal, project, readiness, state
 from ultra_flow.gates import a4
 from ultra_flow.next import describe, render
 
@@ -85,6 +85,9 @@ def task(args: argparse.Namespace) -> int:
         if args.result == "start":
             if refused := a4.evaluate(p, args.change, {}, "start"):
                 print(f"uf: {refused['reason']}", file=sys.stderr)
+                return 1
+            if refused := readiness.refusal(p, args.change):
+                print(f"uf: {args.change}: {refused}", file=sys.stderr)
                 return 1
             journal.append(s, args.change, "task_start", task=args.task)
         else:

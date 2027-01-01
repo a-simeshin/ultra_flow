@@ -2,9 +2,11 @@
 
 import gettext
 import json
+import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from ultra_flow import approval_cli, config, state
+from ultra_flow import approval_cli, coexist, config, state
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, V1_MESSAGE, Project, find, is_v1_installed
@@ -79,7 +81,88 @@ def branch(project, t):
     return "ok", detail, ""
 
 
-CHECKS = {"A1": commands, "A3": tooling, "A4": branch}
+def _archunit(root: Path) -> bool:
+    pom = root / "pom.xml"
+    if pom.is_file():
+        try:
+            dependencies = ET.parse(pom).findall(".//{*}dependencies/{*}dependency")
+        except ET.ParseError:
+            dependencies = []
+        for dep in dependencies:
+            artifact = dep.findtext("{*}artifactId", "").strip()
+            if dep.findtext("{*}scope", "").strip() == "test" and (artifact == "archunit" or artifact.startswith("archunit-")):
+                return True
+    for name in ("build.gradle", "build.gradle.kts"):
+        path = root / name
+        if path.is_file():
+            gradle = re.sub(r"/\*.*?\*/|//[^\n]*", "", path.read_text(encoding="utf-8"), flags=re.DOTALL)
+            if re.search(r"""\btest(?:Implementation|Compile|CompileOnly|RuntimeOnly)\s*\(?\s*['"]com\.tngtech\.archunit:archunit\b""", gradle):
+                return True
+    return False
+
+
+def _boundaries(root: Path) -> bool:
+    package = root / "package.json"
+    if package.is_file():
+        try:
+            data = json.loads(package.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            data = {}
+        eslint = data.get("eslintConfig") if isinstance(data, dict) else None
+        plugins = eslint.get("plugins") if isinstance(eslint, dict) else None
+        if isinstance(plugins, list) and ("boundaries" in plugins or "eslint-plugin-boundaries" in plugins):
+            return True
+    for path in (*root.glob(".eslintrc*"), *root.glob("eslint.config.*")):
+        if path.is_file():
+            text = re.sub(r"/\*.*?\*/|//[^\n]*|#[^\n]*", "", path.read_text(encoding="utf-8"), flags=re.DOTALL)
+            if re.search(r"""['"]eslint-plugin-boundaries['"]|plugins['"]?\s*:\s*\[[^]]*['"]boundaries['"]""", text):
+                return True
+            if re.search(r"^\s*-\s*(?:eslint-plugin-)?boundaries\s*$", text, re.MULTILINE):
+                return True
+    return False
+
+
+def architecture(project, t):
+    root = project.root
+    tools = []
+    if (root / ".importlinter").is_file() or isinstance(config._read(root / "pyproject.toml").get("tool", {}).get("importlinter"), dict):
+        tools.append("import-linter")
+    if _archunit(root):
+        tools.append("ArchUnit")
+    if any(p.is_file() for p in root.glob(".dependency-cruiser.*")):
+        tools.append("dependency-cruiser")
+    if _boundaries(root):
+        tools.append("eslint-plugin-boundaries")
+    if tools:
+        return "ok", ", ".join(tools), ""
+    return "warn", t("No architecture linter detected"), t("Configure import-linter, ArchUnit, dependency-cruiser or eslint-plugin-boundaries")
+
+
+CHECKS = {"A1": commands, "A3": tooling, "A4": branch, "T11": architecture}
+
+
+def principle_rows(project, t) -> list[dict]:
+    """One row per selected principle that has a readiness check."""
+    rows = []
+    selected = selection.read(project.state).get("principles", {})
+    for principle in PRINCIPLES:
+        pid = principle.id
+        if pid not in CHECKS:
+            continue
+        if not isinstance(selected, dict) or not isinstance(selected.get(pid, {}), dict):
+            raise config.ConfigError(t("Expected a principles table for {id}").format(id=pid))
+        entry = selected.get(pid, {})
+        mode = entry.get("mode", principle.default_mode)
+        if not isinstance(mode, str) or mode not in selection.MODES or not isinstance(entry.get("enabled", True), bool):
+            raise config.ConfigError(t("Invalid mode or enabled flag for {id}").format(id=pid))
+        if not entry.get("enabled", True) or mode == "off":
+            status, detail, fix = "skip", t("disabled"), ""
+        else:
+            status, detail, fix = CHECKS[pid](project, t)
+            if status == "fail" and mode == "warn":
+                status = "warn"
+        rows.append({"id": pid, "status": status, "detail": detail, "fix": fix})
+    return rows
 
 
 def readiness(root: Path, as_json: bool) -> int:
@@ -94,27 +177,11 @@ def readiness(root: Path, as_json: bool) -> int:
         if is_v1_installed(project):
             rows.append({"id": "v1", "status": "fail", "detail": t(V1_MESSAGE), "fix": ""})
         weakened = config.weakened(project.state, config.load(project.state), t)
-        selected = selection.read(project.state).get("principles", {})
-        for principle in PRINCIPLES:
-            pid = principle.id
-            if pid not in CHECKS:
-                continue
-            if not isinstance(selected, dict) or not isinstance(selected.get(pid, {}), dict):
-                raise config.ConfigError(t("Expected a principles table for {id}").format(id=pid))
-            entry = selected.get(pid, {})
-            mode = entry.get("mode", principle.default_mode)
-            if not isinstance(mode, str) or mode not in selection.MODES or not isinstance(entry.get("enabled", True), bool):
-                raise config.ConfigError(t("Invalid mode or enabled flag for {id}").format(id=pid))
-            if not entry.get("enabled", True) or mode == "off":
-                status, detail, fix = "skip", t("disabled"), ""
-            else:
-                status, detail, fix = CHECKS[pid](project, t)
-                if status == "fail" and mode == "warn":
-                    status = "warn"
-            rows.append({"id": pid, "status": status, "detail": detail, "fix": fix})
+        rows += principle_rows(project, t)
         from ultra_flow.principles import enforcement
 
         rows.append(enforcement.check(project.root, t))
+        rows += coexist.rows(project.root)
     except (OSError, ValueError) as exc:
         rows.append({"id": "config", "status": "fail", "detail": str(exc), "fix": t("Check configuration and rerun uf doctor")})
     if as_json:
