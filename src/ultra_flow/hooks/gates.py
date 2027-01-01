@@ -110,6 +110,7 @@ def write_gate(event: Event) -> Verdict | None:
 
             if coexist.exempt(project.root, path):
                 return None  # declared bookkeeping of a detected framework, checked only when a module would deny
+            state.record_catch(project.state, m.id, "denied_writes")
             return Verdict("deny", say(verdict, event.agent))
     return None
 

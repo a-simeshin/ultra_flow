@@ -94,3 +94,13 @@ def test_b1_does_not_count_foreign_bookkeeping(repo):
     (repo / "proj/src/code.py").write_text("x = 1\n")
     report = b1.count(repo / "proj", "HEAD", None, {})
     assert report.excluded.get(".planning/plan.py") == "foreign bookkeeping" and report.counted == {"src/code.py": 1}
+
+
+def test_validate_project_reports_globs_matching_profile_product_globs(repo):
+    state = repo / "proj/.ultra_flow"
+    (state / "profiles/team").mkdir(parents=True)
+    (state / "profiles/team/profile.toml").write_text('product = [".planning/**", "src/**"]\n')
+    with (state / "config.toml").open("a") as f:
+        f.write('profile = "team"\n')
+    r = subprocess.run(["uf", "-C", str(repo / "proj"), "coexist", "validate", "--project"], capture_output=True, text=True, check=False)
+    assert r.returncode == 1 and "gsd-core: bookkeeping_paths match the product glob .planning/**" in r.stdout

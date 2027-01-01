@@ -227,12 +227,14 @@ def foreign(root: Path, paths: list[str], base: str | None = None, head: str | N
 
 
 def overlaps(root: Path) -> list[str]:
-    """Descriptor globs that match a product file: a path in the Files of an open change."""
-    from ultra_flow import journal, state
+    """Descriptor globs that match a product file: a path in the Files of an open change or a product glob of the profile."""
+    from ultra_flow import config, journal, state
     from ultra_flow.contract import model
 
     found = present(root)
-    out = []
+    _, product_globs, _ = config.product(root / ".ultra_flow")
+    out = [f"{d['id']}: bookkeeping_paths match the product glob {g}" for d in found for g in product_globs or []
+           if _matches(g, d.get("bookkeeping_paths", []))]
     for change in journal.open_changes(root / ".ultra_flow"):
         try:
             planned = model.files(state.read_json(root / ".ultra_flow" / "changes" / change / "contract.json"))

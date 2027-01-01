@@ -1,0 +1,19 @@
+name = "service"
+product = ["src/**"]
+exclude = ["src/generated/**"]
+triggers = ["public API", "migration"]
+deny_commands = ["git push --force"]
+
+[indicators]
+globs = ["pyproject.toml"]
+dependencies = ["fastapi"]
+
+[checks]
+fast = "make test-fast"
+full = "make test"
+
+[scope]
+B1 = ["src/**"]
+
+[modules.hint]
+mode = "warn"

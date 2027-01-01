@@ -3,7 +3,7 @@ type: Reference
 title: "Unit Tests with Mocks"
 topic: python-testing-unit
 version: 1
-tags: [python, testing, mocking]
+tags: [python, python312, testing, mocking]
 ---
 # Part 6: Unit Tests with Mocks
 

@@ -3,7 +3,7 @@ type: Reference
 title: "I/O & Resources"
 topic: python-patterns-io
 version: 1
-tags: [python, io]
+tags: [python, python312, io]
 ---
 # Part 6: I/O & Resources
 

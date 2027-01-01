@@ -3,7 +3,7 @@ type: Reference
 title: "Snapshot Testing"
 topic: python-testing-snapshot
 version: 1
-tags: [python, testing]
+tags: [python, python312, testing]
 ---
 # Part 8: Snapshot Testing
 

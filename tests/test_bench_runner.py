@@ -14,7 +14,7 @@ BENCH = Path(__file__).resolve().parents[1] / "bench"
 
 @pytest.fixture
 def bench(tmp_path):
-    for name in ("run.py", "live.py"):
+    for name in ("run.py", "live.py", "metrics.py", "prices.toml"):
         shutil.copy(BENCH / name, tmp_path)
     shutil.copytree(BENCH / "configs", tmp_path / "configs")
     shutil.copytree(BENCH / "tasks/demo", tmp_path / "tasks/demo")
@@ -27,7 +27,7 @@ def invoke(bench, config, script, *args):
     command = [sys.executable, str(bench / "run.py"), "--runtime", "claude-code", "--config", config,
                "--command", shlex.join([sys.executable, str(fake)]), *args]
     return subprocess.run(command, cwd=bench, text=True, capture_output=True, check=True,
-                          env={**os.environ, "HOME": str(bench)}).stdout
+                          env={**os.environ, "HOME": str(bench), "PYTHONPATH": str(BENCH.parent / "src")}).stdout
 
 
 def test_repeats(bench):
@@ -55,7 +55,11 @@ Path('calculator.py').write_text('def add(a, b): return a + b')
     assert records[0]["raw"] != records[1]["raw"]
     for repeat, record in enumerate(records, 1):
         raw = record.pop("raw")
-        assert record == {"task": "demo", "config": "bare", "runtime": "claude-code", "repeat": repeat,
+        assert record.pop("wall_seconds") > 0
+        assert record.pop("tokens")["estimated"] is True
+        assert record.pop("cost_usd")["estimated"] is True
+        assert record == {"lines_added": 1, "scope_violations": [], "questions": 0,
+                          "b1_decompositions": 0, "gate_catches": {}, "task": "demo", "config": "bare", "runtime": "claude-code", "repeat": repeat,
                           "exit": 0, "hidden_pass": 1, "hidden_total": 1}
         assert (results / raw["runtime"]).read_text().splitlines() == [spec["sha"], spec["prompt"]]
         assert "OK" in (results / raw["hidden"]).read_text()
@@ -119,3 +123,25 @@ if sys.argv[1] != '/ultra_flow:auto':
     assert "Fix add(a, b)" in log
     assert ("/ultra_flow:auto" in log) == name.startswith("uf")
     assert ("--continue" in log) == name.startswith("uf")
+
+
+def test_runtime_descriptor_selects_transcript_before_hidden_checks(bench):
+    record = json.loads(invoke(bench, "bare", """
+import json, os
+from pathlib import Path
+
+log = Path(os.environ["UF_SPY_LOG"])
+session = log.with_name("session.jsonl")
+session.write_text(json.dumps({"type": "assistant", "message": {
+    "content": "Proceed?", "model": "claude-sonnet-4-6", "usage": {"input_tokens": 9, "output_tokens": 2}}}))
+log.write_text(json.dumps({"transcript_path": str(session)}))
+Path("extra.txt").write_text("one")
+print("Done.")
+""", "--task", "demo", "--repeat", "1"))
+    assert record["tokens"]["source"] == "transcript"
+    assert record["tokens"]["total"] == 11
+    assert record["cost_usd"] == {"estimated": False, "value": 57 / 1e6}
+    assert record["questions"] == 1
+    assert record["scope_violations"] == ["extra.txt"]
+    assert record["lines_added"] == 1
+    assert record["hidden_pass"] == 0

@@ -151,3 +151,41 @@ def test_builtin_provider_operations(repo):
     first = context.provide("project", {"operation": "version", "state": state_dir})["version"]
     write(repo, "new.md", "tags: [go]")
     assert context.provide("project", {"operation": "version", "state": state_dir})["version"] != first
+
+
+def test_registered_adr_only(repo, capsys):
+    adr = Path("docs/adr/storage/001.md")
+    adr.parent.mkdir(parents=True)
+    adr.write_text("# Use SQLite\n")
+    Path("GLOSSARY.md").write_text("Private terms")
+    assert query(capsys, "--tags", "adr,glossary") == []
+    (repo.parent / "config.toml").write_text('knowledge.project_docs = ["docs/adr/**"]\n')
+    (item,) = query(capsys, "--tags", "adr")
+    assert item["source"] == "project" and item["body"] == "# Use SQLite\n"
+    assert item["topic"] == adr.as_posix() and item["tags"] == ["adr"]
+    assert query(capsys, "--tags", "glossary") == []
+    assert "adr" in query(capsys, "--vocab")
+    req = {"state": str(repo.parent.resolve()), "operation": "fetch", "path": item["path"]}
+    assert context.provide("project", req)["item"]["topic"] == adr.as_posix()
+
+
+@pytest.mark.parametrize("kind", ["glossary", "product", "design"])
+def test_registered_doc_keeps_tags(repo, capsys, kind):
+    name = f"{kind.upper()}.md"
+    write(Path.cwd(), name, "tags: [extra]\ntopic: ignored")
+    (repo.parent / "config.toml").write_text(f'[knowledge]\nproject_docs = ["{name}"]\n')
+    assert query(capsys, "--tags", kind) == []
+    (item,) = query(capsys, "--tags", f"{kind},extra")
+    assert item["tags"] == sorted([kind, "extra"]) and item["topic"] == name
+
+
+def test_project_doc_patterns_overlap_and_stay_in_repo(repo, tmp, capsys):
+    adr = Path("docs/adr")
+    adr.mkdir(parents=True)
+    (adr / "001.md").write_text("Decision")
+    (adr / "diagram.png").write_bytes(b"\x89PNG")
+    outside = tmp / "outside.md"
+    outside.write_text("Outside")
+    (adr / "002.md").symlink_to(outside)
+    (repo.parent / "config.toml").write_text('knowledge.project_docs = ["docs/adr/**", "docs/adr/*.md"]\n')
+    assert [i["body"] for i in query(capsys, "--tags", "adr")] == ["Decision"]

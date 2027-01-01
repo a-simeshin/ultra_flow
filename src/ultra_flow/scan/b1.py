@@ -78,8 +78,8 @@ def _generated(repo, head, paths):
 def count(repo, base, head, principles) -> Report:
     repo = Path(repo)
     p = project.find(repo)
-    product = config.product(p.state if p else None)
-    globs = principles.get("b1", {}).get("exclude", [])
+    product, product_globs, profile_exclude = config.product(p.state if p else None)
+    globs = [*principles.get("b1", {}).get("exclude", []), *profile_exclude]
     added = added_lines(repo, base, head)
     untracked = set()
     if head is None:  # the working tree: a new file not yet staged is part of the change too
@@ -92,6 +92,8 @@ def count(repo, base, head, principles) -> Report:
     report = Report({}, {}, [new for _, new, deleted in numstat(repo, base, head) if deleted is None])
     for path, numbers in added.items():
         reason = _exclude(path, product, globs) or ("foreign bookkeeping" if path in foreign else None)
+        if not reason and product_globs is not None and not any(fnmatchcase(path, g) for g in product_globs):
+            reason = "not product"
         if reason or path in generated:
             report.excluded[path] = reason or "generated"
             continue

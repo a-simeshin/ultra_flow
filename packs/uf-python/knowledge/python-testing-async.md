@@ -3,7 +3,7 @@ type: Reference
 title: "Async Tests"
 topic: python-testing-async
 version: 1
-tags: [python, testing, concurrency]
+tags: [python, python312, testing, concurrency]
 ---
 # Part 9: Async Tests
 

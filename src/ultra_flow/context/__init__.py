@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from ultra_flow import config, modules, packs, project, state
+from ultra_flow.context import project_docs
 from ultra_flow.contract.openspec import check_name
 from ultra_flow.modules import protocol
 
@@ -68,15 +69,26 @@ def provide(layer: str, req: dict) -> dict:
     operation, requested = req.get("operation", "search"), set(req.get("tags", []))
     items, known, versions = [], set(), []
     for root in roots(layer, directory):
-        for path in sorted(root.rglob("*.md")):
-            if path.name == "index.md" or path.is_symlink() or any(part.startswith(".") for part in path.relative_to(root).parts):
+        docs = project_docs.registered(directory) if layer == "project" else {}
+        for path in sorted(root.rglob("*.md")) + sorted(docs):
+            if path not in docs and (path.name == "index.md" or path.is_symlink()
+                                     or any(part.startswith(".") for part in path.relative_to(root).parts)):
                 continue
-            text = path.read_text(encoding="utf-8")
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                if path in docs:  # Recursive patterns can also match binary attachments.
+                    continue
+                raise
             fields, body = page(text)
             if path == root / "tags.md":
                 known.update(dictionary(body))
                 continue
             tags = set(fields.get("tags", []))
+            if path in docs:
+                fields["topic"] = docs[path].as_posix()
+                if kind := project_docs.kind(docs[path]):
+                    tags.add(kind)
             known.update(tags)
             version = fields.get("version") or fields.get("timestamp") or hashlib.sha256(text.encode()).hexdigest()
             versions.append(f"{path}\t{version}")

@@ -34,7 +34,7 @@ STACK = {
     "validators": (STRS, "Module ids run as validators."),
     "knowledge": (STR, "Knowledge directory, relative to the stack directory."),
     "versions": (STR, "Supported version range of the language or framework."),
-    "extends": (STR, "Project stacks only: the pack stack this one extends."),
+    "extends": (STR, "The pack a project stack extends. On export this must match the framework base."),
 }
 KINDS = ("language", "framework", "addon")
 IN = ("code", "string")
@@ -89,10 +89,10 @@ def check_pack(data: dict) -> list[str]:
     return problems
 
 
-def check_stack(data: dict, directory: Path, project: bool = False) -> list[str]:
+def check_stack(data: dict, directory: Path, project: bool = False, base: str | None = None) -> list[str]:
     problems = _check(data, STACK, "")
-    if "extends" in data and not project:
-        problems.append("extends: only project stacks extend another stack")
+    if "extends" in data and not (project or base and base == data["extends"]):
+        problems.append("extends: only project stacks and exports with a matching framework base may extend a pack")
     if isinstance(data.get("knowledge"), str) and not (directory / data["knowledge"]).is_dir():
         problems.append(f"knowledge: {data['knowledge']} is not a directory")
     return problems
@@ -109,10 +109,17 @@ def check(directory: Path) -> list[str]:
     if not pack.is_file() and not stack.is_file():
         return [f"{directory}: no pack.toml or stack.toml"]
     problems = []
-    for path, validate in ((pack, check_pack), (stack, lambda d: check_stack(d, directory, project=not pack.is_file()))):
+    base = None
+    for path in (pack, stack):
         if path.is_file():
             try:
-                problems += [f"{path.name}: {p}" for p in validate(_read(path))]
+                data = _read(path)
+                if path == pack:
+                    errors = check_pack(data)
+                    base = data.get("base") if data.get("kind") == "framework" else None
+                else:
+                    errors = check_stack(data, directory, project=not pack.is_file(), base=base)
+                problems += [f"{path.name}: {p}" for p in errors]
             except tomllib.TOMLDecodeError as exc:
                 problems.append(f"{path.name}: {exc}")
     return problems

@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -93,11 +94,52 @@ def add(parser):
     parser.add_argument("-C", dest="project", metavar="PATH", default=argparse.SUPPRESS)
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
+    output.add_argument("--stack", type=Path, help="execute a trusted local pack's checks on copies of its fixtures")
     output.add_argument("--perf", action="store_true", help="measure PreToolUse latency")
     parser.add_argument("--verify", action="store_true", help="also check PyPI attestations and yanked releases (network)")
 
 
+def _stack(directory: Path) -> int:
+    from ultra_flow import junit, stacks
+    from ultra_flow.run import _execute
+    from ultra_flow.stacks.detect import native_commands
+
+    try:
+        if not (directory / "pack.toml").is_file():
+            raise ValueError(f"{directory}: expected a local pack with pack.toml")
+        problems = stacks.check(directory)
+        if problems:
+            raise ValueError(", ".join(problems))
+        commands = native_commands(stacks.load(directory).get("commands", {}))
+        for level in ("fast", "full"):
+            cmd = commands.get("check", {}).get(level)
+            if not cmd:
+                raise ValueError(f"missing commands.check.{level}")
+            for name in ("failing", "passing"):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = shutil.copytree(directory / "fixtures" / name, Path(tmp) / name)
+                    existing = {p: p.stat().st_mtime_ns for p in root.rglob("*.xml")}
+                    with tempfile.TemporaryFile() as log:
+                        code = _execute(root, cmd, 60, log)
+                        failed = code != 0
+                        if commands.get("junit"):
+                            reports = [p for p in root.rglob("*.xml") if p.stat().st_mtime_ns != existing.get(p)]
+                            result = junit.parse(reports)
+                            if not result.executed or any(test.outcome == "error" for test in result.tests) or bool(result.failed) != failed:
+                                raise ValueError(f"{name}: expected completed tests matching exit {code}")
+                        print(f"check.{level} {name}: {'fail' if failed else 'pass'}")
+                        if failed != (name == "failing"):
+                            log.seek(0)
+                            raise ValueError(f"{name}: unexpected exit {code} {log.read().decode(errors='replace')}")
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        print(f"uf: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def run(args) -> int:
+    if args.stack:
+        return _stack(args.stack)
     if not args.perf:
         from ultra_flow.principles.doctor import readiness
 

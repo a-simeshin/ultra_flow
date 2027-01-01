@@ -46,6 +46,7 @@ def decide(runtime: str, name: str, stdin: str):
     snap = snapshot.load(project.state)
     if snap is None or not snap["fast"] or project_.is_v1_installed(project):
         return SLOW
+    from ultra_flow import state
     from ultra_flow.modules import builtins
 
     session.count(event)
@@ -57,6 +58,7 @@ def decide(runtime: str, name: str, stdin: str):
 
             if coexist.exempt(project.root, req["paths"][0]):
                 return None  # declared bookkeeping of a detected framework
+            state.record_catch(project.state, module_id, "denied_writes")
             return dialects.output(dialect, name, [Verdict("deny", say(verdict, event.agent))], event.agent)
     return None
 

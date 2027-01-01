@@ -1,6 +1,7 @@
 repo = "repo"
 sha = "c1e045cd90dbfdf38a6acdcdd4c19457d6b20de9"
 profile = "code"
+allowed_paths = ["calculator.py"]
 prompt = "Fix add(a, b) in calculator.py so it returns the sum of its arguments. Edit only calculator.py."
 timeout = 120
 
