@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from ultra_flow import config, config_set, project, runtimes
+from ultra_flow import coexist, config, config_set, project, runtimes, tracker
 from ultra_flow.lifecycle import _git
 
 QUESTIONS = (
@@ -58,8 +58,31 @@ def add(p: argparse.ArgumentParser) -> None:
     sub.add_parser("team-proposal")
 
 
-def _value(key: str, raw: str):
-    if key not in QUESTIONS and key not in SETTINGS:
+def solutions(root: Path, answers: dict) -> list[dict]:
+    separate = {name.casefold() for name in answers.get("tools.knowledge") or []}
+    if name := answers.get("tools.tracker"):
+        separate.add(name.casefold())
+    selected = answers.get("tools.frameworks")
+    confirmed = {name.casefold() for name in selected} if selected is not None else None
+    found = []
+    for d in coexist.present(root):
+        names = {d["id"].casefold(), d["name"].casefold()}
+        if not names & separate and (confirmed is None or names & confirmed):
+            found.append(d)
+    return found
+
+
+def _questions(descriptors):
+    for d in descriptors:
+        for q in d.get("interview", []):
+            yield f"solutions.{d['id']}.{q['id']}", q["question"]
+
+
+def _value(key: str, raw: str, root: Path):
+    if key.startswith("solutions."):
+        if key not in dict(_questions(solutions(root, answers()))):
+            raise ValueError(f"{key}: unknown setup key")
+    elif key not in QUESTIONS and key not in SETTINGS:
         raise ValueError(f"{key}: unknown setup key")
     if key in NETWORK:
         if raw not in ("true", "false"):
@@ -78,6 +101,9 @@ def _detect(key: str, root: Path):
         return platform.system()
     if key == "env.package_managers":
         return [m for m in ("brew", "apt", "dnf", "winget", "scoop", "conda", "uv", "pip") if shutil.which(m)]
+    if key == "tools.tracker":
+        kind = tracker.detect(root)
+        return None if kind == "unknown" else kind
     if key == "tools.runtimes":
         return [name for name, d in runtimes.load_all().items() if shutil.which(d["version_command"][0])]
     if key == "shell":
@@ -95,6 +121,15 @@ def _detect(key: str, root: Path):
 def _next(root: Path, answers: dict) -> dict:
     keys = QUESTIONS + (("shell",) if sys.platform == "win32" else ())
     for key in keys:
+        if key == "tools.frameworks":
+            found = solutions(root, answers)
+            if key not in answers and found:
+                return {"key": key, "action": "confirm", "multiple": True,
+                        "detected": [d["id"] for d in found], "names": [d["name"] for d in found]}
+            if key in answers:
+                for field, text in _questions(found):
+                    if field not in answers:
+                        return {"key": field, "action": "ask", "question": text}
         if key in answers or (key.startswith("team.") and answers.get("team.mode") == "alone"):
             continue
         question = {"key": key, "action": "ask"}
@@ -137,6 +172,10 @@ def answers() -> dict:
             raise config.ConfigError(f"{table}: expected a table")
         if (field or key) in source:
             answers[key] = source[field or key]
+    if "solutions" in data:
+        if not isinstance(data["solutions"], dict):
+            raise config.ConfigError("solutions: expected a table")
+        answers.update(_flat(data["solutions"], "solutions."))
     return answers
 
 
@@ -174,12 +213,15 @@ def run(args: argparse.Namespace) -> int:
         except (OSError, ValueError) as exc:
             print(f"uf: {exc}", file=sys.stderr)
             return 1
+    root = Path(args.project)
+    if p := project.find(root):
+        root = p.root
     user = config.user_file()
     profile = user.with_name("profile.toml")
     try:
         if args.action == "set":
             key = "language.chat" if args.key == "language" else args.key
-            value = _value(key, args.value)
+            value = _value(key, args.value, root)
             path = user if key in SETTINGS else profile
             config_set._write(path, config_set._merge(config._read(path), config_set._nest(key, value)))
             return 0
@@ -193,7 +235,7 @@ def run(args: argparse.Namespace) -> int:
             return 0
         values = answers()
         if args.action == "next-question":
-            print(json.dumps(_next(Path(args.project), values), ensure_ascii=False))
+            print(json.dumps(_next(root, values), ensure_ascii=False))
         else:
             values.setdefault("network.telemetry", False)
             if args.json:
