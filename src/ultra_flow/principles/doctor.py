@@ -65,7 +65,7 @@ def machine_results(project, t):
             continue
         settings = cfg | {f"check.{key}": (value, "project") for key, value in checks.items()}
         started = time.time_ns()
-        run = run_project_command(project, f"{index}-a5", checks["fast"], TIMEOUT)
+        run = run_project_command(project, f"{index}-a5", checks["fast"], checks.get("fast_timeout_s"))
         try:
             reports = settings.get("check.junit", (None,))[0]
             if settings.get("check.result_format", ("junit",))[0] == "junit" and not reports:
