@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.21)
+project(example LANGUAGES CXX)
+enable_testing()
+add_executable(test_example src/example.cpp tests/test_example.cpp)
+target_compile_features(test_example PRIVATE cxx_std_20)
+add_test(NAME increment COMMAND test_example)
