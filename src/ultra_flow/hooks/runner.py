@@ -45,7 +45,11 @@ def run(runtime: str, name: str, stdin: str) -> dict | None:
         if os.environ.get("ULTRA_FLOW") == "off":
             failures.ungated(event)
             return None
-        verdicts = [v for gate in GATES.get(event.kind, []) if (v := gate(event))]
+        shim = failures.version_shim(event)
+        if shim and shim.decision == "deny":
+            verdicts = [shim]
+        else:
+            verdicts = [shim] * bool(shim) + [v for gate in GATES.get(event.kind, []) if (v := gate(event))]
     except Exception as exc:  # noqa: BLE001  fail closed on writes: a broken gate must not let them through
         verdicts = failures.handle(exc, runtime, name, event, payload if isinstance(payload, dict) else {})
     return dialects.output(dialect, name, verdicts, event.agent if event else None)

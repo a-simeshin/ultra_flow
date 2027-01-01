@@ -116,3 +116,29 @@ def test_declared_mcp_edit_tool_is_gated_and_undeclared_passes(tmp):
     assert "outside Files" in reason(run("claude-code", "PreToolUse", e)), "a declared MCP edit tool outside Files must be denied"
     e["tool_name"] = "mcp__example__read_note"
     assert run("claude-code", "PreToolUse", e) is None, "an undeclared MCP tool is outside the guarantees"
+
+
+@pytest.fixture
+def pinned(tmp):
+    (tmp / "proj/.ultra_flow/config.toml").write_text('uf_version = ">=99,<100"\n')
+    return tmp
+
+
+def test_uf_outside_the_pinned_range_denies_writes_with_the_install_command(pinned):
+    from ultra_flow.hooks import runner
+
+    out = runner.run("claude-code", "PreToolUse", json.dumps(event("claude-code-S1-PreToolUse-Write.json", pinned)))
+    reason = out["hookSpecificOutput"]["permissionDecisionReason"]
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert 'uv tool install "ultra-flow>=99,<100"' in reason and "**Next**" in reason
+
+
+def test_uf_outside_the_pinned_range_tells_other_events(pinned):
+    from ultra_flow.hooks import runner
+
+    e = event("claude-code-S1-PreToolUse-Write.json", pinned)
+    prompt = {k: e[k] for k in ("session_id", "cwd")} | {"hook_event_name": "UserPromptSubmit", "prompt": "hi"}
+    out = runner.run("claude-code", "UserPromptSubmit", json.dumps(prompt))
+    assert 'uv tool install "ultra-flow>=99,<100"' in out["hookSpecificOutput"]["additionalContext"]
+    read = e | {"tool_name": "Read", "tool_input": {"file_path": e["tool_input"]["file_path"]}}
+    assert "ultra-flow>=99" not in json.dumps(runner.run("claude-code", "PreToolUse", json.dumps(read)))

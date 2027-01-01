@@ -106,6 +106,8 @@ def describe(project: Project, change: str | None = None, files: Iterable[str | 
 
     status = journal.status(project.state, change)
     last = status["last_event"] or {}
+    if off := sum(e.get("event") == "ultra_flow_off" for e in journal.read(project.state, change)):
+        heading += f"\nWeakened guarantees: ULTRA_FLOW=off ({off} ungated writes)"
     request = approval.read(project.state, change) or {}
     stage = status["state"]
     if request.get("status") == "pending" and request.get("hash") and request["hash"] != approval.approval_hash(project.state, change)[0]:

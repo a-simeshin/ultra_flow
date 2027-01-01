@@ -10,7 +10,7 @@ import traceback
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ultra_flow import __version__, journal, state
+from ultra_flow import __version__, config, journal, state
 from ultra_flow import project as project_
 from ultra_flow.hooks import session
 from ultra_flow.hooks.event import WRITES, Event, Verdict
@@ -109,7 +109,25 @@ def ungated(event: Event) -> None:
     if p is None:
         return
     for change in journal.open_changes(p.state):
-        journal.append(p.state, change, "ungated_write", path=p.rel(target))
+        journal.append(p.state, change, "ultra_flow_off", tool=event.tool, path=p.rel(target))
+
+
+def version_shim(event: Event) -> Verdict | None:
+    """The running uf is outside the project's uf_version: deny product writes with the install command, tell other events."""
+    from ultra_flow.update_sources import matches
+
+    p = project_.resolve(event)
+    spec = p and config.load(p.state).get("uf_version", (None,))[0]
+    if not spec or matches(__version__, str(spec)):
+        return None
+    install = f'uv tool install "ultra-flow{spec}"'
+    if event.kind == "pre_tool" and event.tool in WRITES:
+        return Verdict("deny", f"uf: this project needs uf {spec}, running {__version__}; product writes stay blocked.\n"
+                               f"**Next**\nRun `{install}` (or set ULTRA_FLOW=off to work without gates).")
+    if event.kind in ("session_start", "prompt"):
+        return Verdict("context", context=f"uf: this project needs uf {spec}, running {__version__}: run `{install}`; "
+                                          "product writes are blocked until then.")
+    return None
 
 
 def add_bug(p: argparse.ArgumentParser) -> None:

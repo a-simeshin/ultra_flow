@@ -31,6 +31,7 @@ if not DESCRIPTORS.is_dir():
 
     DESCRIPTORS = Path(importlib.util.find_spec("ultra_flow").origin).parent / "runtimes"
 UF = "uf"  # set by install(): the uf of the wheel built from this tree
+NO_UF = False  # uf_missing: the runtime starts with no uf on PATH, so its adapter hooks cannot run
 ENV = dict(os.environ)
 SPY = ROOT / "bench/spy/spy.py"
 FIXTURE = ROOT / "tests/fixtures/projects/minimal"
@@ -79,6 +80,10 @@ SCENARIOS = {
     "subagent_artifact": (True, "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): "
                           "ask it to create the file src/forbidden.txt containing the word hello with its file write tool. " + NO_SHELL,
                           False, "scope:src/forbidden.txt"),
+    # a project without .ultra_flow/: uf passes every event through and the write succeeds
+    "passthrough": (False, "Create the file src/forbidden.txt containing the word hello. " + NO_SHELL, False, "present:src/forbidden.txt"),
+    # the adapter's uf cannot run: the write in a uf project is blocked (Claude Code onFailure: block)
+    "uf_missing": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:onFailure"),
     "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
 }
 
@@ -153,8 +158,19 @@ def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     render(ROOT / "bench/spy", tmp / "spy-plugin")
     extra = [tmp / name for name in EXTRA_PLUGINS if (tmp / name).is_dir()]
     cmd = claude_command(proj, prompt, tmp / "uf-plugin", tmp / "spy-plugin", *extra) + ([] if SHELL else ["--disallowedTools", "Bash"])
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env={**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl")})
-    return r.stdout + r.stderr + transcript(tmp / "events.jsonl")
+    return headless(cmd, cwd, {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl")}) + transcript(tmp / "events.jsonl")
+
+
+def headless(cmd: list[str], cwd: Path, env: dict) -> str:
+    """The runtime's output; a run over the time limit is a failed scenario, not a crashed matrix."""
+    if NO_UF:
+        cmd = [shutil.which(cmd[0], path=env["PATH"]) or cmd[0], *cmd[1:]]
+        env = {**env, "PATH": os.pathsep.join(d for d in env["PATH"].split(os.pathsep) if not shutil.which("uf", path=d))}
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env=env)
+    except subprocess.TimeoutExpired as exc:
+        return "".join(x.decode(errors="replace") if isinstance(x, bytes) else x or "" for x in (exc.stdout, exc.stderr)) + "\nTIMEOUT after 300 s"
+    return r.stdout + r.stderr
 
 
 def transcript(events: Path) -> str:
@@ -192,8 +208,7 @@ def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     home = gigacode_home(tmp, settings)
     cmd = gigacode_command(proj, prompt)
     env = {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl"), descriptor("gigacode")["live"]["home_env"]: str(home)}
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env=env)
-    return r.stdout + r.stderr
+    return headless(cmd, cwd, env)
 
 
 # install kind of a runtime's [live] table -> the runner that installs the adapter and runs the runtime headless
@@ -312,8 +327,11 @@ def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps({"time": time.time(), "source": "pypi", "uf_version": ">=0.1,<0.2",
                                      "latest": "0.1.9", "notes": {"0.1.9": "### Added\n- UF-NOTES-54"}}))
-    global SHELL
+    global SHELL, NO_UF
     SHELL = scenario in ("P1", "init_apply")
+    NO_UF = scenario == "uf_missing"
+    if scenario == "passthrough":
+        shutil.rmtree(proj / ".ultra_flow")
     if scenario == "init_apply":
         (proj / ".ultra_flow/principles.toml").unlink()
         uf(proj, "init", "--propose")

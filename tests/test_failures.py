@@ -5,7 +5,9 @@ import pytest
 from test_hook import event
 
 from ultra_flow import journal
+from ultra_flow import next as next_
 from ultra_flow.hooks import runner
+from ultra_flow.project import Project
 
 SECRET = "SECRET-CONTENT-7Z"
 NAME = "demo-k3f9"
@@ -54,7 +56,8 @@ def test_ultra_flow_off_lets_writes_through_and_records_them(tmp, crashing_scope
     monkeypatch.setenv("ULTRA_FLOW", "off")
     assert hook(write_event(tmp)) is None
     last = journal.read(tmp / "proj/.ultra_flow", NAME)[-1]
-    assert last["event"] == "ungated_write" and last["path"] == "src/forbidden.txt"
+    assert (last["event"], last["tool"], last["path"]) == ("ultra_flow_off", "write", "src/forbidden.txt")
+    assert "Weakened guarantees: ULTRA_FLOW=off (1 ungated writes)" in next_.render(Project(tmp / "proj", tmp / "proj/.ultra_flow"), NAME)
     assert hook(read_event(tmp)) is None and journal.read(tmp / "proj/.ultra_flow", NAME)[-1] == last
 
 
