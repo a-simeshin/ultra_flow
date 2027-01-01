@@ -128,3 +128,19 @@ def weakened(state: Path | None, cfg: dict, t=str) -> str | None:
 def config_hash(state: Path) -> str:
     effective = {k: v for k, (v, _) in load(state, project_only=True).items()}
     return hashlib.sha256(json.dumps(effective, sort_keys=True).encode()).hexdigest()
+
+
+def path_entries(state: Path) -> dict[Path, dict]:
+    """Directory mappings coexist with the glob entries used by formatting and checks."""
+    entries = {}
+    for entry in _read(state / "config.toml").get("paths", []):
+        if not isinstance(entry, dict) or "path" not in entry:
+            continue
+        name = entry["path"]
+        if not isinstance(name, str) or not name or Path(name).anchor or ".." in Path(name).parts:
+            raise ConfigError(f"[[paths]]: expected a repository-relative path, got {name!r}")
+        names = entry.get("stacks", [])
+        if not isinstance(names, list) or not all(isinstance(s, str) for s in names):
+            raise ConfigError(f"[[paths]] {name}: stacks must be a list of strings")
+        entries[Path(name)] = entry
+    return entries
