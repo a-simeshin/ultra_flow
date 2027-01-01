@@ -232,6 +232,29 @@ def run_settings(runtime: str, tmp: Path, proj: Path, prompt: str, cwd: Path) ->
     return headless(cmd, cwd, env) + transcript(tmp / "events.jsonl")  # as for Claude Code: -o text prints only the last reply
 
 
+def run_gemini(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    runtime = descriptor("gemini")
+    home = tmp / "runtime"
+    config = home / runtime["local_dir"]
+    extension = config / runtime["artifacts"]["directory"]
+    env = {**ENV, "HOME": str(home), runtime["live"]["home_env"]: str(home),
+           "GEMINI_CLI_TRUST_WORKSPACE": "true", "UF_SPY_LOG": str(tmp / "events.jsonl")}
+    subprocess.run([UF, "-C", str(proj), "install", "gemini", "--global"], cwd=cwd, env=env, check=True, stdout=subprocess.DEVNULL)
+    path = extension / runtime["artifacts"]["hooks"]
+    settings = json.loads(path.read_text())
+    spy = {"hooks": [{"type": "command", "command": shlex.join([sys.executable, str(SPY)]), "timeout": 10000}]}
+    for groups in settings["hooks"].values():
+        groups.append(spy)
+    path.write_text(json.dumps(settings))
+    user = {}
+    if ENV.get("GEMINI_API_KEY"):
+        user["security"] = {"auth": {"selectedType": "gemini-api-key"}}
+    if not SHELL:
+        user["tools"] = {"exclude": ["run_shell_command"]}
+    (config / "settings.json").write_text(json.dumps(user))
+    return headless(live_command("gemini", proj, prompt), cwd, env, stdin=subprocess.DEVNULL)
+
+
 def run_codex(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     home = tmp / "codex-home"
     home.mkdir()
@@ -293,7 +316,7 @@ def run_hermes(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
 
 
 # install kind of a runtime's [live] table -> the runner that installs the adapter and runs the runtime headless
-INSTALLERS = {"codex-hooks": lambda rid: run_codex, "hermes-plugin": lambda rid: run_hermes, "opencode-local": lambda rid: run_opencode,
+INSTALLERS = {"gemini-extension": lambda rid: run_gemini, "codex-hooks": lambda rid: run_codex, "hermes-plugin": lambda rid: run_hermes, "opencode-local": lambda rid: run_opencode,
               "plugin-dir": lambda rid: run_claude, "user-settings": lambda rid: partial(run_settings, rid)}
 RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]](p.stem) for p in sorted(DESCRIPTORS.glob("*.toml"))
             if (d := tomllib.loads(p.read_text(encoding="utf-8")))["live"]["run"] and d["live"]["install"] in INSTALLERS}
@@ -376,7 +399,7 @@ def version(runtime: str) -> str:
     cmd = descriptor(runtime)["version_command"]
     with tempfile.TemporaryDirectory() as home:
         env = ENV
-        if runtime == "hermes":
+        if runtime in ("hermes", "gemini"):
             env = {**ENV, "HOME": home, descriptor(runtime)["live"]["home_env"]: home}
         elif runtime == "qwen-code":
             env = {**ENV, "HOME": home, descriptor(runtime)["live"]["home_env"]: str(Path(home) / ".qwen")}

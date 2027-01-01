@@ -181,7 +181,39 @@ def hermes(runtime: dict, flow: dict) -> dict[str, str]:
     }
 
 
-FORMATTERS = {"codex": codex, "claude-code": claude_code, "gigacode": gigacode, "hermes": hermes, "opencode": opencode, "qwen-code": gigacode}
+def gemini(runtime: dict, flow: dict) -> dict[str, str]:
+    layout = runtime["artifacts"]
+    hooks: dict[str, list] = {}
+    events = {kind: name for name, kind in dialects.get(runtime["dialect"]).KINDS.items() if name in runtime["hooks"]}
+    for h in flow["hooks"]:
+        if not (event := events.get(h["kind"])):
+            continue
+        command = f"uf hook {runtime['id']} {event}"
+        if h["fail_closed"]:
+            command += " || exit 2"
+        handler = {"type": "command", "command": command, "timeout": h["timeout"] * 1000}
+        group = {"hooks": [handler]}
+        if h.get("tools"):
+            if not (names := matcher(runtime, h["tools"])):
+                continue
+            group["matcher"] = f"^({names})$"
+        hooks.setdefault(event, []).append(group)
+    files = {
+        layout["manifest"]: dump({"name": Path(layout["directory"]).name, "version": __version__}),
+        layout["hooks"]: dump({"hooks": hooks}),
+    }
+    # Only ordinary prompts can be represented by Gemini custom commands.
+    for path, text in prompts(runtime, flow, "commands").items():
+        _, header, body = text.split("---", 2)
+        if "disable-model-invocation: true" in header:
+            continue
+        description = next(line.removeprefix("description: ") for line in header.splitlines() if line.startswith("description: "))
+        command = layout["commands"].replace("*", Path(path).stem)
+        files[command] = f'description = {json.dumps(description)}\nprompt = {json.dumps(body.strip())}\n'
+    return files
+
+
+FORMATTERS = {"gemini": gemini, "codex": codex, "claude-code": claude_code, "gigacode": gigacode, "hermes": hermes, "opencode": opencode, "qwen-code": gigacode}
 
 
 def load_flow(root: Path = FLOW) -> dict:

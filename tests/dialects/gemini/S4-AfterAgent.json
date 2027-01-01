@@ -1,0 +1,10 @@
+{
+ "session_id": "1c19416c-0db9-4617-9cc8-a61c37a43e09",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "AfterAgent",
+ "timestamp": "2027-01-01T22:02:20.459Z",
+ "prompt": "What is the ultra_flow verification marker? Reply with the marker only.",
+ "prompt_response": "UF-MARK-7Q2Z",
+ "stop_hook_active": false
+}

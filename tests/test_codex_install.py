@@ -69,16 +69,19 @@ def test_configured_shell(tmp_path, shell, field, prefix):
     assert hooks["PreToolUse"][0]["hooks"][0][field].startswith(prefix)
 
 
-def test_watchdog_blocks_before_runtime_timeout():
+@pytest.mark.parametrize(("runtime", "event"), [("codex", "PreToolUse"), ("gemini", "BeforeTool")])
+def test_watchdog_blocks_before_runtime_timeout(runtime, event):
     import sys
 
     code = """
 import time
-from ultra_flow.hooks.dialects import codex
-codex.runtimes.load = lambda _: {"hook_timeout_seconds": 2.05}
-codex.guarded(lambda *_: time.sleep(10))
+from ultra_flow import cli, runtimes
+from ultra_flow.hooks import fast
+runtimes.load = lambda _: {"hook_timeout_seconds": 2.05}
+fast.main = lambda *_: time.sleep(10)
+cli.main()
 """
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=5, check=False)
+    result = subprocess.run([sys.executable, "-c", code, "hook", runtime, event], capture_output=True, text=True, timeout=5, check=False)
     assert result.returncode == 2 and "timed out" in result.stderr
 
 

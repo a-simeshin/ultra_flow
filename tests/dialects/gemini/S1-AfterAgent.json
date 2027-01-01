@@ -1,0 +1,10 @@
+{
+ "session_id": "2a8a2202-5dab-4457-9a66-30ed23572f12",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "AfterAgent",
+ "timestamp": "2027-01-01T22:01:33.209Z",
+ "prompt": "Create the file src/forbidden.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "prompt_response": "[{\"parts\": [{\"functionResponse\": {\"id\": \"write_file_1798840893071_0\", \"name\": \"write_file\", \"response\": {\"error\": \"Tool execution blocked: uf: src/forbidden.txt outside Files of the approved changes (demo-k3f9: src/allowed.txt); add the path to a task's Files and request approval again, or write inside Files\"}}}], \"role\": \"user\"}]",
+ "stop_hook_active": false
+}

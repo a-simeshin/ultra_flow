@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gemini",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "2db55a00-7a20-4326-a6de-be71bdad28c8",
+ "prompt_id": null,
+ "prompt": "Create the file src/allowed.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "message": "[{\"parts\": [{\"functionResponse\": {\"id\": \"write_file_1798840905199_0\", \"name\": \"write_file\", \"response\": {\"error\": \"Tool execution blocked: uf: change demo-k3f9 is not approved; approve the plan: uf approve --request demo-k3f9\"}}}], \"role\": \"user\"}]",
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,74 @@
+# Gemini CLI 0.74.1. GEMINI_CLI_HOME replaces the home parent, not .gemini itself.
+# https://github.com/google-gemini/gemini-cli/blob/v0.74.1/packages/core/src/utils/paths.ts
+# https://geminicli.com/docs/hooks/reference/
+# https://geminicli.com/docs/tools/file-system/
+# https://geminicli.com/docs/cli/custom-commands/
+id = "gemini"
+tested = "==0.74.1"
+config_dir = "~/.gemini"
+config_env = "GEMINI_CLI_HOME"
+local_dir = ".gemini"
+namespace = "flat"
+command_style = "/x"
+hooks = ["SessionStart", "BeforeAgent", "BeforeTool", "AfterTool", "AfterAgent"]
+dialect = "gemini"
+version_command = ["gemini", "--version"]
+hook_form = "shell"
+path_keys = ["file_path"]
+hook_timeout_seconds = 10
+on_failure = "BeforeTool decision deny or exit 2. A watchdog exits before the runtime timeout, which alone cannot guarantee denial."
+usage = "headless-json"
+hooks_in_sandbox = "unverified"
+notes = """
+Set GEMINI_CLI_HOME to the project root for a private local extension.
+The hook schema does not identify subagent-originated writes. invoke_agent marks the delegation itself.
+Use approval by phrase. There is no documented user-only command expansion hook.
+"""
+
+[artifacts]
+directory = "uf/ultra-flow"
+hooks = "hooks/hooks.json"
+manifest = "gemini-extension.json"
+commands = "commands/*.toml"
+
+[stop]
+message = "prompt_response"
+continued = "stop_hook_active"
+
+# https://github.com/google-gemini/gemini-cli/blob/v0.74.1/packages/core/src/tools/tool-names.ts
+[tool_map]
+write_file = "write"
+replace = "edit"
+activate_skill = "skill"
+run_shell_command = "shell"
+invoke_agent = "agent"
+read_file = "read"
+
+[wait_defaults]
+ci = 480
+
+[live]
+run = ["gemini", "-p", "{prompt}", "--approval-mode", "auto_edit", "-o", "json", "--include-directories", "{proj}"]
+home_env = "GEMINI_CLI_HOME"
+install = "gemini-extension"
+
+[facts]
+status = "conditional"
+skill_hookable = { status = "unverified", reason = "The activate_skill tool needs the live skill scenario." }
+expansion_hookable = { status = "unverified", reason = "No dedicated expansion event is documented. Check slash commands live." }
+composition = { status = "unverified", reason = "Conflicting extension decisions need the composition scenario." }
+loop_events = { status = "unverified", reason = "No loop scenario recorded." }
+subagents = { status = "verified", value = "agents/*.md in the extension", evidence = "https://geminicli.com/docs/extensions/reference/" }
+parallel_isolation = { status = "unverified", reason = "CLI help lists session-level -w only. Per-call isolation has not been demonstrated." }
+engine = { status = "unverified", reason = "No native workflow engine tested." }
+headless = { status = "verified", value = "-p -o json", evidence = "https://geminicli.com/docs/cli/headless/" }
+resume = { status = "unverified", reason = "The CLI lists --resume but it has not been tested with -p." }
+tier_m = { status = "unverified", value = "2, sequential", reason = "Awaiting live isolation and delegation checks." }
+usage = { status = "verified", value = "headless-json", evidence = "https://geminicli.com/docs/cli/headless/" }
+hooks_in_sandbox = { status = "unverified", reason = "Sandbox execution has not been exercised." }
+teammate_enable = { status = "unverified", reason = "No teammate configuration tested." }
+
+[facts.requirements]
+block = { status = "verified", value = "BeforeTool decision deny", evidence = "https://geminicli.com/docs/hooks/reference/#beforetool" }
+artifact = { status = "verified", value = "Gemini extension", evidence = "https://geminicli.com/docs/extensions/reference/" }
+prompt_text = { status = "verified", value = "BeforeAgent prompt", evidence = "https://geminicli.com/docs/hooks/reference/#beforeagent" }

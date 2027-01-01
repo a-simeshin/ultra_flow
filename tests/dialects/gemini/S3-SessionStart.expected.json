@@ -1,0 +1,15 @@
+{
+ "kind": "session_start",
+ "runtime": "gemini",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": "startup",
+ "cwd": "@TMP@/proj",
+ "session_id": "8e7c7884-b2aa-438d-9f77-b2f99d516811",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

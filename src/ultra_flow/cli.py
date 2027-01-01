@@ -11,10 +11,8 @@ def main(argv: list[str] | None = None) -> int:
     if len(args) == 3 and args[0] == "hook":
         from ultra_flow.hooks import fast
 
-        if args[1:] == ["codex", "PreToolUse"]:
-            from ultra_flow.hooks.dialects.codex import guarded
-
-            return guarded(fast.main)
+        if args[1:] in (["codex", "PreToolUse"], ["gemini", "BeforeTool"]):
+            return fast.guarded(args[1], args[2])
         return fast.main(args[1], args[2])
     from ultra_flow import commands
 

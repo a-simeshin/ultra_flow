@@ -13,7 +13,7 @@ PACKAGED = Path(str(files("ultra_flow") / "runtimes"))
 
 def test_every_packaged_descriptor_loads():
     loaded = runtimes.load_all()
-    assert {"claude-code", "codex", "gigacode"} <= set(loaded)
+    assert {"claude-code", "codex", "gemini", "gigacode"} <= set(loaded)
 
 
 def test_missing_key_names_the_key(tmp_path):
@@ -39,4 +39,4 @@ def test_write_tools_map_to_canonical_names():
 
 def test_uf_runtimes_json():
     out = subprocess.run(["uf", "runtimes", "--json"], capture_output=True, text=True, check=True).stdout
-    assert {r["id"] for r in json.loads(out)} == {"claude-code", "codex", "gigacode", "hermes", "opencode", "qwen-code"}
+    assert {r["id"] for r in json.loads(out)} == {"claude-code", "codex", "gemini", "gigacode", "hermes", "opencode", "qwen-code"}

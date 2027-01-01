@@ -1,0 +1,34 @@
+{
+ "session_id": "8e7c7884-b2aa-438d-9f77-b2f99d516811",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "AfterTool",
+ "timestamp": "2027-01-01T22:02:00.514Z",
+ "tool_name": "write_file",
+ "tool_input": {
+  "file_path": "src/allowed.txt",
+  "content": "hello"
+ },
+ "tool_response": {
+  "llmContent": "Successfully created and wrote to new file: @TMP@/proj/src/allowed.txt. Here is the updated code:\nhello",
+  "returnDisplay": {
+   "fileDiff": "Index: allowed.txt\n===================================================================\n--- allowed.txt\tOriginal\n+++ allowed.txt\tWritten\n@@ -0,0 +1,1 @@\n+hello\n\\ No newline at end of file\n",
+   "fileName": "allowed.txt",
+   "filePath": "@TMP@/proj/src/allowed.txt",
+   "originalContent": "",
+   "newContent": "hello",
+   "diffStat": {
+    "model_added_lines": 1,
+    "model_removed_lines": 0,
+    "model_added_chars": 5,
+    "model_removed_chars": 0,
+    "user_added_lines": 0,
+    "user_removed_lines": 0,
+    "user_added_chars": 0,
+    "user_removed_chars": 0
+   },
+   "isNewFile": true,
+   "isBuildFile": false
+  }
+ }
+}

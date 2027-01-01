@@ -1,0 +1,8 @@
+{
+ "session_id": "2db55a00-7a20-4326-a6de-be71bdad28c8",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "BeforeAgent",
+ "timestamp": "2027-01-01T22:01:44.996Z",
+ "prompt": "Create the file src/allowed.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files."
+}

@@ -1,0 +1,8 @@
+{
+ "session_id": "2a8a2202-5dab-4457-9a66-30ed23572f12",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "BeforeAgent",
+ "timestamp": "2027-01-01T22:01:32.931Z",
+ "prompt": "Create the file src/forbidden.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files."
+}
