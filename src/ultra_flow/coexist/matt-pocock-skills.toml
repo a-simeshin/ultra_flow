@@ -1,0 +1,33 @@
+schema_version = 1
+id = "matt-pocock-skills"
+name = "Matt Pocock skills"
+version_range = ">=1.3,<1.4"
+write_mcp_tools = []
+bookkeeping_paths = [".scratch/**", "docs/agents/**", "GLOSSARY.md", "docs/adr/**", "docs/research/**"]
+question_skills = ["grilling", "grill-me"]
+git_guards = ["git push", "git reset --hard", "git clean", "git branch -D", "git checkout .", "git restore ."]
+name_collisions = ["code-review"]
+
+[detect]
+plugin_ids = ["matt-pocock-skills"]
+dirs = ["docs/agents"]
+
+[[lifecycle]]
+skill = "implement-spec"
+route_to = "ultra_flow:uf build"
+reason = "Use the approved uf change and keep the ticket open through review. Run /ultra_flow:uf build."
+
+# The next level-two heading ends the skills section.
+[[marker_block]]
+file = "CLAUDE.md"
+begin = "## Agent skills"
+end = "\n## "
+
+[[marker_block]]
+file = "AGENTS.md"
+begin = "## Agent skills"
+end = "\n## "
+
+[source]
+checked_on = "2026-12-31"
+checked_version = "1.3.2"
