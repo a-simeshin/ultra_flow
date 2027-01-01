@@ -29,6 +29,11 @@
       "version": "0.1.0"
     },
     {
+      "name": "uf-typescript",
+      "source": "./packs/uf-typescript",
+      "version": "0.1.0"
+    },
+    {
       "name": "uf-react",
       "source": "./packs/uf-react",
       "version": "0.1.0"
