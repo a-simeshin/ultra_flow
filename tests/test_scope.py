@@ -90,3 +90,13 @@ def test_untracked_state_and_plan_files_are_ignored(repo):
     (repo / "proj/openspec/changes/demo-k3f9/tasks.md").write_text("- [ ] 1\n")
     (repo / "proj/.ultra_flow/notes.json").write_text(json.dumps({}))
     assert "the builder produced nothing" in scope(repo).stdout
+
+
+def test_a_nested_worktree_is_not_read_as_a_file(repo):
+    # Claude Code Workflow agents with isolation: worktree live under .claude/worktrees/ inside the checkout
+    proj = repo / "proj"
+    subprocess.run(["git", "worktree", "add", "-q", "--detach", str(proj / ".claude/worktrees/agent-1")], cwd=proj, check=True)
+    (repo / "proj/src/allowed.txt").write_text("x\n")
+    r = scope(repo)
+    assert "Is a directory" not in r.stdout + r.stderr, r.stderr
+    assert r.returncode == 0, r.stdout + r.stderr
