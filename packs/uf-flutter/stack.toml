@@ -1,0 +1,23 @@
+versions = ">=3,<4"
+knowledge = "knowledge"
+validators = ["flutter-analyze"]
+
+[detect]
+markers = [".metadata", ".flutter-plugins-dependencies"]
+dependencies = ["flutter", "flutter_test"]
+
+[commands]
+bootstrap = ["flutter", "pub", "get"]
+lint = ["flutter", "analyze", "--fatal-infos"]
+typecheck = ["flutter", "analyze"]
+test = ["flutter", "test", "--reporter", "json", "--file-reporter", "json:dart-tests.jsonl"]
+junit = false
+
+[commands.check]
+fast = ["flutter", "test", "--fail-fast", "--file-reporter", "json:dart-tests.jsonl"]
+full = ["flutter", "test", "--file-reporter", "json:dart-tests.jsonl"]
+
+[tokens.mock_framework]
+rules = [
+    { id = "setMockMethodCallHandler", pattern = 'setMockMethodCallHandler(', in = "code" },
+]
