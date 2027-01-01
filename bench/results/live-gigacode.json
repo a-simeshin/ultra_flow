@@ -126,7 +126,12 @@
    "pass": true,
    "facts": {},
    "fails": []
+  },
+  "hook_timeout": {
+   "pass": true,
+   "facts": {},
+   "fails": []
   }
  },
- "note": "full run, then update, S6, P1, route, route_command and uf_missing rerun after bench fixes (transcript for user-settings runtimes, || exit 2)"
+ "note": "full run, then update, S6, P1, route, route_command and uf_missing rerun after bench fixes (transcript for user-settings runtimes, || exit 2); hook_timeout added 2027-01-01 (E7-40)"
 }

@@ -14,8 +14,9 @@ hook_form = "shell"
 path_keys = ["file_path", "absolute_path"]
 hook_timeout_seconds = 10
 # A hook that cannot run (missing binary, crash, timeout) is a non-blocking error: only exit 2 blocks. The adapter's
-# PreToolUse command ends with `|| exit 2`, so a missing uf blocks writes (uf_missing); a timeout still lets them through.
-on_failure = "block for a missing uf (|| exit 2); a timeout proceeds"
+# PreToolUse command ends with `|| exit 2`, so a missing uf blocks writes (uf_missing); a killed hook would let the write
+# through, so uf exits 2 itself two seconds before hook_timeout_seconds (hook_timeout; without it the write lands).
+on_failure = "block: a missing uf exits 2 (|| exit 2), a slow check exits 2 before the runtime timeout"
 usage = "transcript"
 hooks_in_sandbox = "unverified"  # hooks go through the sandbox-aware spawner; not run with the sandbox on yet
 notes = """

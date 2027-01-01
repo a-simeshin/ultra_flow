@@ -89,3 +89,20 @@ def test_invalid_manifest_preserves_installation(tmp_path):
     result = invoke(tmp_path, "--local")
     assert result.returncode == 1 and install.MANIFEST in result.stderr
     assert not (root / "hooks.json").exists()
+
+
+@pytest.mark.parametrize("runtime", ["codex", "gigacode"])
+def test_hook_command_is_guarded_where_a_timeout_lets_writes_through(runtime):
+    import sys
+
+    code = f"""
+import time
+from ultra_flow import cli
+from ultra_flow.hooks import fast
+from ultra_flow.hooks.dialects import codex
+codex.runtimes.load = lambda _: {{"hook_timeout_seconds": 2.05}}
+fast.main = lambda *_: time.sleep(10)
+cli.main(["hook", "{runtime}", "PreToolUse"])
+"""
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=5, check=False)
+    assert result.returncode == 2 and "timed out" in result.stderr
