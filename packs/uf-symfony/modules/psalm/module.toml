@@ -1,0 +1,8 @@
+id = "psalm"
+description = "Check changed Symfony files with Psalm"
+events = ["task_end"]
+scope = ["**/*.php"]
+command = ["python", "{dir}/../validate.py", "psalm", "--no-cache"]
+
+[params]
+timeout = 60

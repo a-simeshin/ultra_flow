@@ -1,0 +1,58 @@
+versions = ">=8.4"
+knowledge = "knowledge"
+validators = ["phpstan"]
+
+[detect]
+markers = ["composer.json", "composer.lock", "phpunit.xml", "phpunit.xml.dist"]
+dependencies = ["phpunit/phpunit"]
+
+# Put the project's vendor/bin first on PATH.
+[commands]
+bootstrap = ["composer", "install"]
+format = ["php-cs-fixer", "fix", "--no-interaction", "{files}"]
+lint = ["php-cs-fixer", "fix", "--no-interaction", "--dry-run", "--diff"]
+typecheck = ["phpstan", "analyse"]
+audit = ["composer", "audit"]
+test = ["phpunit", "--log-junit", "junit.xml", "tests"]
+junit = true
+
+[commands.check]
+fast = ["phpunit", "--stop-on-failure", "--log-junit", "junit.xml", "tests"]
+full = ["phpunit", "--log-junit", "junit.xml", "tests"]
+
+[paths]
+tests = ["**/tests/**", "**/*Test.php"]
+generated = ["**/vendor/**", "**/var/cache/**", "**/bootstrap/cache/**", "**/storage/framework/views/**"]
+lockfiles = ["composer.lock"]
+
+[grammar]
+package = "tree-sitter-php"
+comments = ["//", "#", "/*"]
+
+[tokens.mock_framework]
+rules = [
+    { id = "PHPUnit.createMock", pattern = 'createMock(', in = "code" },
+    { id = "Mockery", pattern = 'Mockery', in = "code" },
+]
+
+[tokens.call_assertion]
+rules = [
+    { id = "PHPUnit.expects", pattern = 'expects(', in = "code" },
+]
+
+[tokens.sleep]
+rules = [
+    { id = "sleep", pattern = 'sleep(', in = "code" },
+    { id = "usleep", pattern = 'usleep(', in = "code" },
+]
+
+[tokens.clock_random]
+rules = [
+    { id = "time", pattern = 'time(', in = "code" },
+    { id = "random_int", pattern = 'random_int(', in = "code" },
+]
+
+[tokens.port_literal]
+rules = [
+    { id = "localhost", pattern = 'localhost:\d+', in = "string" },
+]

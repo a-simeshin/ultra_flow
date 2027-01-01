@@ -38,11 +38,15 @@ type: Dictionary
 - java17: Java 17 and later
 - java21: Java 21 and later
 - java25: Java 25
+- laravel13: Laravel 13 and later
+- laravel: Laravel
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
 - opentofu113: OpenTofu 1.13 and later
 - opentofu: OpenTofu
+- php84: PHP 8.4 and later
+- php: PHP
 - powershell7: PowerShell 7.5 and later
 - python: Python
 - python312: Python 3.12 and later
@@ -50,6 +54,8 @@ type: Dictionary
 - rust: Rust
 - rust185: Rust 1.85 and later
 - shell: Bash and PowerShell
+- symfony8: Symfony 8 and later
+- symfony: Symfony
 - terraform19: Terraform 1.9 and later
 - terraform: Terraform
 - testing: Test design and implementation
