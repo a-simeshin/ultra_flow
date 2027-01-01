@@ -115,6 +115,9 @@ def readiness(root: Path, as_json: bool) -> int:
                 if status == "fail" and mode == "warn":
                     status = "warn"
             rows.append({"id": "b11-linters" if pid == "B11" else pid, "status": status, "detail": detail, "fix": fix})
+        from ultra_flow.principles import enforcement
+
+        rows.append(enforcement.check(project.root, t))
     except (OSError, ValueError) as exc:
         rows.append({"id": "config", "status": "fail", "detail": str(exc), "fix": t("Check configuration and rerun uf doctor")})
     if as_json:
