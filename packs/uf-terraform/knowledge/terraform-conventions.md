@@ -3,7 +3,7 @@ type: Reference
 title: Terraform and OpenTofu module conventions
 topic: terraform-conventions
 version: 1
-tags: [terraform, terraform19, opentofu, opentofu113, code, build]
+tags: [terraform, terraform111, opentofu, opentofu113, code, build]
 ---
 # Terraform and OpenTofu module conventions
 

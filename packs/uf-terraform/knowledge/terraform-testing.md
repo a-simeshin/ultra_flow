@@ -3,7 +3,7 @@ type: Reference
 title: Terraform and OpenTofu test reports
 topic: terraform-testing
 version: 2
-tags: [terraform, terraform19, opentofu, opentofu113, testing]
+tags: [terraform, terraform111, opentofu, opentofu113, testing]
 ---
 # Terraform and OpenTofu test reports
 

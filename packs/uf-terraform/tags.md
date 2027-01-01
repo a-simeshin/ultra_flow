@@ -8,5 +8,5 @@ type: Dictionary
 - opentofu: OpenTofu
 - opentofu113: OpenTofu 1.13 and later
 - terraform: Terraform
-- terraform19: Terraform 1.9 and later
+- terraform111: Terraform 1.11 and later
 - testing: Test design and implementation
