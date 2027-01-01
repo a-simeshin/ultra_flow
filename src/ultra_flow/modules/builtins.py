@@ -206,6 +206,15 @@ def a4(req: dict) -> dict:
     return a4.start(root, name) if req.get("phase") == "start" else a4.check(root, name, contract)
 
 
+def b6(req: dict) -> dict:
+    from pathlib import Path
+
+    from ultra_flow.gates.b6 import check
+
+    contract = req.get("contract") or {}
+    return check(Path(req["project"]), req.get("change") or contract.get("name", "change"), contract)
+
+
 def b8(req: dict) -> dict:
     from pathlib import Path
 
@@ -246,7 +255,7 @@ def tracker(req: dict) -> dict:
     return run(req)
 
 
-BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13, "tracker": tracker}
+BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "b6": b6, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13, "tracker": tracker}
 
 
 def main(module_id: str) -> int:

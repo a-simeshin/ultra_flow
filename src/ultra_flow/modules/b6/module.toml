@@ -1,0 +1,6 @@
+id = "b6"
+description = "Require documented dependency decisions and a lock update for new packs"
+events = ["change_end"]
+command = ["uf", "module", "run", "b6"]
+default_mode = "block"
+fixtures = ["fixtures/fail", "fixtures/pass"]
