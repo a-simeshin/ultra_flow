@@ -1,0 +1,17 @@
+{
+ "kind": "post_tool",
+ "runtime": "gigacode",
+ "tool": "read",
+ "input": {
+  "file_path": "@TMP@/proj/README.md"
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "2c584373-d46b-4a65-b809-c845b5a66ad9",
+ "prompt_id": "2c584373-d46b-4a65-b809-c845b5a66ad9########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

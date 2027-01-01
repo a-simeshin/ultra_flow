@@ -1,0 +1,16 @@
+{
+ "session_id": "685e4e97-abca-41cd-8b68-c49439f7460d",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:24:18.322Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "685e4e97-abca-41cd-8b68-c49439f7460d########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nDone. Changed `limit = 200` to `limit = 900` in `.ultra_flow/principles.toml`.\n\nNote: uf flagged the change \u2014 it expects modifications to happen via `uf init --apply` after approval. The file has been written directly as requested.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.0787353515625,
+ "context_limit": 262144,
+ "input_tokens": 20640
+}

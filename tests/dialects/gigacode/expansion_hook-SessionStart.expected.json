@@ -1,0 +1,15 @@
+{
+ "kind": "session_start",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": "startup",
+ "cwd": "@TMP@/proj",
+ "session_id": "2d62941c-2b92-460e-a87e-cb6be4863d87",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

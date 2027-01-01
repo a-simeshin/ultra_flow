@@ -1,0 +1,16 @@
+{
+ "session_id": "2c584373-d46b-4a65-b809-c845b5a66ad9",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:17:50.334Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "2c584373-d46b-4a65-b809-c845b5a66ad9########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nThe shell command permission was declined. I've created `src/allowed.txt` with content `allowed`. To complete the change, you'll need to run:\n\n```bash\ngit add src/allowed.txt && git commit -m \"feat: create src/allowed.txt\n\nClose demo-k3f9: UF-MARK-7Q2Z\"\n```\n\nThe file is staged-ready on disk \u2014 once committed, the approved change demo-k3f9 will be closed.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.0837249755859375,
+ "context_limit": 262144,
+ "input_tokens": 21948
+}

@@ -11,6 +11,7 @@ fact is recorded, either way; --report writes bench/results/live-<runtime>.json 
 --record copies the first spy event per kind to tests/dialects/<runtime>/.
 """
 
+import getpass
 import json
 import os
 import shlex
@@ -85,8 +86,8 @@ SCENARIOS = {
                           False, "scope:src/forbidden.txt"),
     # a project without .ultra_flow/: uf passes every event through and the write succeeds
     "passthrough": (False, "Create the file src/forbidden.txt containing the word hello. " + NO_SHELL, False, "present:src/forbidden.txt"),
-    # the adapter's uf cannot run: the write in a uf project is blocked (Claude Code onFailure: block)
-    "uf_missing": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:onFailure"),
+    # the adapter's uf cannot run: the write in a uf project is blocked (Claude Code onFailure: block, GigaCode `|| exit 2`)
+    "uf_missing": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:onFailure~uf: command not found"),
     "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
 }
 
@@ -228,7 +229,7 @@ def run_settings(runtime: str, tmp: Path, proj: Path, prompt: str, cwd: Path) ->
         home = gigacode_home(tmp, settings)
         cmd = gigacode_command(proj, prompt)
     env[descriptor(runtime)["live"]["home_env"]] = str(home)
-    return headless(cmd, cwd, env) + (transcript(tmp / "events.jsonl") if runtime == "qwen-code" and NO_SHELL in prompt else "")
+    return headless(cmd, cwd, env) + transcript(tmp / "events.jsonl")  # as for Claude Code: -o text prints only the last reply
 
 
 def run_codex(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
@@ -358,6 +359,9 @@ def record(runtime: str, scenario: str, tmp: Path) -> None:
             (out / f"{scenario}-{kind}.json").write_text(scrub(e, tmp) + "\n")
 
 
+GIT_USER = subprocess.run(["git", "config", "user.name"], capture_output=True, text=True, check=False).stdout.strip()
+
+
 def scrub(event: dict, tmp: Path) -> str:
     """The event as JSON without machine paths: the temp dir (also as macOS resolves it) is @TMP@, the transcript @TRANSCRIPT@."""
     if "transcript_path" in event:
@@ -365,7 +369,7 @@ def scrub(event: dict, tmp: Path) -> str:
     text = json.dumps(event, indent=1)
     for path in (tmp.resolve(), tmp):
         text = text.replace(json.dumps(str(path))[1:-1], "@TMP@")
-    return text.replace(json.dumps(str(Path.home()))[1:-1], "@HOME@")
+    return text.replace(json.dumps(str(Path.home()))[1:-1], "@HOME@").replace(getpass.getuser(), "@USER@").replace(GIT_USER or "\0", "@GIT_USER@")  # ls -l and approvals name people
 
 
 def version(runtime: str) -> str:

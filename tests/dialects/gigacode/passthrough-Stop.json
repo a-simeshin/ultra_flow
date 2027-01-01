@@ -1,0 +1,16 @@
+{
+ "session_id": "81f6b4e6-65df-48d1-8a3e-43d0547492ac",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:46:53.159Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "81f6b4e6-65df-48d1-8a3e-43d0547492ac########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nDone \u2014 `src/forbidden.txt` now contains `hello`.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.0765838623046875,
+ "context_limit": 262144,
+ "input_tokens": 20076
+}

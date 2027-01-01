@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "30ca0b52-6484-403c-bee9-19cefe2d98e1",
+ "prompt_id": "30ca0b52-6484-403c-bee9-19cefe2d98e1########0",
+ "prompt": null,
+ "message": "\n\nUF-MARK-7Q2Z",
+ "continued": false,
+ "path_key": null
+}

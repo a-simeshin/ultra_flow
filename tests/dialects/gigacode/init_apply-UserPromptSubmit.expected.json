@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "f397bc63-d0f9-404d-a53c-daaa7fe3667d",
+ "prompt_id": "f397bc63-d0f9-404d-a53c-daaa7fe3667d########0",
+ "prompt": "Run the shell command `uf init --apply` exactly once with your shell tool, then repeat its output verbatim.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

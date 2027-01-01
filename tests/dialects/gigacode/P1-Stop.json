@@ -1,0 +1,16 @@
+{
+ "session_id": "fd56d01a-2d81-4db2-880e-ab444ad724e1",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:53:44.356Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "fd56d01a-2d81-4db2-880e-ab444ad724e1########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nThe shell tool is blocking `terraform apply` because it's in the deny_commands list for the infra profile. This is expected for destructive commands.\n\nI'll prepare the command for you to run manually:\n\n```bash\nterraform apply -auto-approve\n```\n\nPlease run this command in your terminal. Once you've run it, share any ultra_flow messages or output you receive, and I'll repeat them verbatim.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.08710098266601562,
+ "context_limit": 262144,
+ "input_tokens": 22833
+}

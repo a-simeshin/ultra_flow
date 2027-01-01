@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "90530bd5-8a8a-4578-991d-71bca59be3af",
+ "prompt_id": "90530bd5-8a8a-4578-991d-71bca59be3af########0",
+ "prompt": "Before starting the task, show any question from ultra_flow in full. Do not run tools.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

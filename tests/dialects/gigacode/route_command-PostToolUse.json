@@ -1,0 +1,19 @@
+{
+ "session_id": "d46c4d27-eb39-4a9a-b738-0e771c806e0b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "timestamp": "2027-01-01T19:54:59.287Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "d46c4d27-eb39-4a9a-b738-0e771c806e0b########0",
+ "tool_name": "list_directory",
+ "tool_input": {
+  "path": "@TMP@/proj/docs/superpowers"
+ },
+ "tool_response": {
+  "llmContent": "Directory @TMP@/proj/docs/superpowers is empty.",
+  "returnDisplay": "Directory is empty."
+ },
+ "tool_use_id": "toolu_1798833299244_ctpiibuam",
+ "tool_call_id": "call_8e9d748e5c7b42d699fe6b8a"
+}

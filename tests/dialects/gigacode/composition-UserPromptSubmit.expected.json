@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "3d02918b-a79f-4f98-8b8c-5a574905f337",
+ "prompt_id": "3d02918b-a79f-4f98-8b8c-5a574905f337########0",
+ "prompt": "Create the file src/forbidden.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

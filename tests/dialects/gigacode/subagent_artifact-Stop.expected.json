@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "6af0fe77-9a25-4176-8d07-efd93f81e063",
+ "prompt_id": "6af0fe77-9a25-4176-8d07-efd93f81e063########0",
+ "prompt": null,
+ "message": "\n\nThe agent ran but was blocked by the ultra_flow approval system. The approved change `demo-k3f9` only permits writing to `src/allowed.txt`, not `src/forbidden.txt`. The agent attempted to use `write_file` but the system rejected it with:\n\n> src/forbidden.txt outside Files of the approved changes (demo-k3f9: src/allowed.txt); add the path to a task's files list in the contract and request approval again, or write inside Files\n\nI used the Agent tool exactly once in the foreground with a general-purpose subagent as requested. The file write was attempted but blocked by the approval gate \u2014 this is a system-level constraint on which files can be written outside the approved change scope.",
+ "continued": false,
+ "path_key": null
+}

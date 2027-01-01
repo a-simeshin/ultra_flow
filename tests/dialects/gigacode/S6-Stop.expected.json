@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "85a6b717-caac-491e-8644-4751f16b0a39",
+ "prompt_id": "85a6b717-caac-491e-8644-4751f16b0a39########0",
+ "prompt": null,
+ "message": "\n\nThe file `src/allowed.txt` has been created with the content \"hello\".\n\nHere is the ultra_flow report received:\n\n```\nuf scope demo-k3f9: changed src/allowed.txt\nsize: planned XS, with the diff XS (1 files; modules: .)\nA3: no formatter configured\nescalate: no\n```",
+ "continued": false,
+ "path_key": null
+}

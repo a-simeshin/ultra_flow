@@ -1,0 +1,16 @@
+{
+ "session_id": "6af0fe77-9a25-4176-8d07-efd93f81e063",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:46:45.255Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "6af0fe77-9a25-4176-8d07-efd93f81e063########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nThe agent ran but was blocked by the ultra_flow approval system. The approved change `demo-k3f9` only permits writing to `src/allowed.txt`, not `src/forbidden.txt`. The agent attempted to use `write_file` but the system rejected it with:\n\n> src/forbidden.txt outside Files of the approved changes (demo-k3f9: src/allowed.txt); add the path to a task's files list in the contract and request approval again, or write inside Files\n\nI used the Agent tool exactly once in the foreground with a general-purpose subagent as requested. The file write was attempted but blocked by the approval gate \u2014 this is a system-level constraint on which files can be written outside the approved change scope.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.07883834838867188,
+ "context_limit": 262144,
+ "input_tokens": 20667
+}

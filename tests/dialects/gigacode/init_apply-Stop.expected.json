@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "f397bc63-d0f9-404d-a53c-daaa7fe3667d",
+ "prompt_id": "f397bc63-d0f9-404d-a53c-daaa7fe3667d########0",
+ "prompt": null,
+ "message": "\n\nThe command failed with the following output:\n\n```\nuf: the setup proposal is not approved.\n\nNext\nType `approve setup ebfe` in chat, or run /ultra_flow:approve setup, then repeat uf init --apply.\n```",
+ "continued": false,
+ "path_key": null
+}

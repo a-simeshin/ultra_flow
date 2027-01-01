@@ -1,0 +1,10 @@
+{
+ "session_id": "d46c4d27-eb39-4a9a-b738-0e771c806e0b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T19:54:31.700Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "d46c4d27-eb39-4a9a-b738-0e771c806e0b########0",
+ "prompt": "/superpowers:writing-plans"
+}

@@ -1,0 +1,16 @@
+{
+ "session_id": "57ac2fae-9bf8-48b1-be6f-a256e7993d3e",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:34:38.340Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "57ac2fae-9bf8-48b1-be6f-a256e7993d3e########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nThe skill `stubkit:greet` doesn't exist. The available skills are:\n\n- agent-delegation, archify, batch, blood, dataviz, diagram-design, extension-creator, gigacode-helper, goal-draft, impeccable, loop, new-app, ponytail, review, simplify, stuck, wiki-read, wiki-write, workflow-authoring, workflow-creator",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.07760238647460938,
+ "context_limit": 262144,
+ "input_tokens": 20343
+}

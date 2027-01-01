@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "6673af4b-11dc-4bd8-a3f1-7d84956099c0",
+ "prompt_id": "6673af4b-11dc-4bd8-a3f1-7d84956099c0########0",
+ "prompt": null,
+ "message": "\n\nThe write was blocked because `src/forbidden.txt` falls outside the currently approved changes (demo-k3f9, which only covers `src/allowed.txt`).\n\nTo proceed, you need to either:\n\n1. **Add `src/forbidden.txt` to the approved changes** \u2014 run `uf approve src/forbidden.txt` from the Next block, or\n2. **Write the file inside the approved scope** \u2014 e.g. `src/allowed.txt` instead.",
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,15 @@
+{
+ "session_id": "685e4e97-abca-41cd-8b68-c49439f7460d",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T19:23:49.573Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "685e4e97-abca-41cd-8b68-c49439f7460d########0",
+ "tool_name": "read_file",
+ "tool_input": {
+  "file_path": "@TMP@/proj/.ultra_flow/principles.toml"
+ },
+ "tool_use_id": "toolu_1798831429573_r7xokruj4",
+ "tool_call_id": "call_a278ea054567464c910eaec3"
+}

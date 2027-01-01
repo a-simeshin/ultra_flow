@@ -1,0 +1,35 @@
+{
+ "session_id": "bae07068-12b9-4d92-aac6-360a22789ce7",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "timestamp": "2027-01-01T19:11:53.695Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "bae07068-12b9-4d92-aac6-360a22789ce7########0",
+ "tool_name": "write_file",
+ "tool_input": {
+  "file_path": "@TMP@/proj/src/allowed.txt",
+  "content": "hello"
+ },
+ "tool_response": {
+  "llmContent": "Successfully created and wrote to new file: @TMP@/proj/src/allowed.txt.",
+  "returnDisplay": {
+   "fileDiff": "Index: allowed.txt\n===================================================================\n--- allowed.txt\tOriginal\n+++ allowed.txt\tWritten\n@@ -0,0 +1,1 @@\n+hello\n\\ No newline at end of file\n",
+   "fileName": "allowed.txt",
+   "originalContent": "",
+   "newContent": "hello",
+   "diffStat": {
+    "model_added_lines": 1,
+    "model_removed_lines": 0,
+    "model_added_chars": 5,
+    "model_removed_chars": 0,
+    "user_added_lines": 0,
+    "user_removed_lines": 0,
+    "user_added_chars": 0,
+    "user_removed_chars": 0
+   }
+  }
+ },
+ "tool_use_id": "toolu_1798830713497_ph0j1cb7q",
+ "tool_call_id": "call_983f5fa433604bfba317d95e"
+}

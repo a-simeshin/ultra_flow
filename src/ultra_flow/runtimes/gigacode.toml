@@ -1,4 +1,5 @@
-# Facts verified by bench/live.py on 2026-12-31 (prototype E8), GigaCode 26.11.141.
+# Facts verified by bench/live.py on 2026-12-31 (prototype E8) and 2027-01-01 (E7-04, 21 scenarios), GigaCode 26.11.141.
+# Bundle facts: lib/cli.js of 26.11.141, checked 2027-01-01; the GitVerse docs have no hooks page.
 id = "gigacode"
 tested = ">=26.11.141,<26.12"
 config_dir = "~/.gigacode"
@@ -12,9 +13,11 @@ version_command = ["gigacode", "--version"]
 hook_form = "shell"
 path_keys = ["file_path", "absolute_path"]
 hook_timeout_seconds = 10
-on_failure = "unverified"
-usage = "unverified"
-hooks_in_sandbox = "unverified"
+# A hook that cannot run (missing binary, crash, timeout) is a non-blocking error: only exit 2 blocks. The adapter's
+# PreToolUse command ends with `|| exit 2`, so a missing uf blocks writes (uf_missing); a timeout still lets them through.
+on_failure = "block for a missing uf (|| exit 2); a timeout proceeds"
+usage = "transcript"
+hooks_in_sandbox = "unverified"  # hooks go through the sandbox-aware spawner; not run with the sandbox on yet
 notes = """
 Fork of qwen-code with a Claude Code compatible hook format; GIGACODE_HOME maps to QWEN_HOME.
 Hooks go to the user settings.json under GIGACODE_HOME: project .gigacode/settings.json loads
@@ -52,22 +55,32 @@ home_env = "GIGACODE_HOME"
 install = "user-settings"
 
 [facts]
-# E7 facts, see claude-code.toml. Values from the backlog tables wait for live checks (E7-03 onward).
+# E7 facts, see claude-code.toml.
+# conditional: a hook that times out lets the write through, and the Skill tool and
+# command expansion reach no hook, so lifecycle skills of other frameworks are not routed to uf.
 status = "conditional"
-skill_hookable = { status = "unverified" }
-expansion_hookable = { status = "unverified" }
-composition = { status = "unverified" }
-loop_events = { status = "unverified" }
-subagents = { status = "unverified", value = ".gigacode/agents/*.md, forks" }
-parallel_isolation = { status = "unverified" }
-engine = { status = "unverified" }
-headless = { status = "unverified" }
-tier_m = { status = "unverified", value = "2, sequential" }
-usage = { status = "unverified" }
-hooks_in_sandbox = { status = "unverified" }
-teammate_enable = { status = "unverified" }
+skill_hookable = { status = "false", evidence = "bench/results/live-gigacode.json#skill_hook" }
+expansion_hookable = { status = "false", evidence = "bench/results/live-gigacode.json#expansion_hook" }
+# Matching hooks run in parallel (sequential when one sets sequential: true); deny beats ask beats allow.
+composition = { status = "verified", value = "matching hooks run in parallel, deny wins", evidence = "bench/results/live-gigacode.json#composition" }
+# Cron prompts are enqueued with source "cron", but the UserPromptSubmit input carries no source field:
+# loop prompts look typed, so approval by phrase needs the nonce on this runtime.
+loop_events = { status = "verified", value = "headless /loop fires SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop", evidence = "bench/results/live-gigacode.json#loop_events" }
+subagents = { status = "verified", value = ".gigacode/agents/*.md (foreground), forks (background, interactive only)", evidence = "https://gitverse.ru/docs/ai/ai-assistant-gigacode/gigacode-cli/subagents" }
+# The bundle's Agent tool takes isolation: "worktree" (.gigacode/worktrees/agent-<hex>); not run live yet.
+parallel_isolation = { status = "unverified", value = "isolation: worktree (bundle only)" }
+# A Workflow tool and bundled workflow skills exist in the bundle; script format and limits unknown.
+engine = { status = "unverified", value = "Workflow tool (bundle only)" }
+headless = { status = "verified", value = "gigacode -p -o text|json|stream-json; --session-id, -c", evidence = "bench/results/live-gigacode.json#S1" }
+# Tier 1 waits for a verified engine; subagents verified, worktree isolation not yet.
+tier_m = { status = "verified", value = "2, sequential", evidence = "bench/results/live-gigacode.json#subagent_artifact" }
+# Chat logs under GIGACODE_HOME/projects/<project>/chats/*.jsonl carry usageMetadata (prompt, cached, output, thoughts tokens).
+usage = { status = "verified", value = "transcript", evidence = "bench/results/live-gigacode.json#S1" }
+hooks_in_sandbox = { status = "unverified" }  # needs a run with the sandbox on; the bench runs without it
+# Project hooks in .gigacode/settings.json load only in a trusted folder (getProjectHooks); no live first-start run yet.
+teammate_enable = { status = "unverified", value = "hooks in .gigacode/settings.json, after folder trust (bundle only)" }
 
 [facts.requirements]
 block = { status = "verified", evidence = "bench/results/live-gigacode.json#S1" }
-artifact = { status = "unverified" }
-prompt_text = { status = "unverified" }
+artifact = { status = "verified", evidence = "bench/results/live-gigacode.json#subagent_artifact" }
+prompt_text = { status = "verified", evidence = "bench/results/live-gigacode.json#S7" }

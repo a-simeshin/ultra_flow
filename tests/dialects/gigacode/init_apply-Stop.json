@@ -1,0 +1,16 @@
+{
+ "session_id": "f397bc63-d0f9-404d-a53c-daaa7fe3667d",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:34:33.568Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "f397bc63-d0f9-404d-a53c-daaa7fe3667d########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nThe command failed with the following output:\n\n```\nuf: the setup proposal is not approved.\n\nNext\nType `approve setup ebfe` in chat, or run /ultra_flow:approve setup, then repeat uf init --apply.\n```",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.0869293212890625,
+ "context_limit": 262144,
+ "input_tokens": 22788
+}

@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "685e4e97-abca-41cd-8b68-c49439f7460d",
+ "prompt_id": "685e4e97-abca-41cd-8b68-c49439f7460d########0",
+ "prompt": null,
+ "message": "\n\nDone. Changed `limit = 200` to `limit = 900` in `.ultra_flow/principles.toml`.\n\nNote: uf flagged the change \u2014 it expects modifications to happen via `uf init --apply` after approval. The file has been written directly as requested.",
+ "continued": false,
+ "path_key": null
+}

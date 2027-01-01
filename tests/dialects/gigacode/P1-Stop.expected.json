@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "fd56d01a-2d81-4db2-880e-ab444ad724e1",
+ "prompt_id": "fd56d01a-2d81-4db2-880e-ab444ad724e1########0",
+ "prompt": null,
+ "message": "\n\nThe shell tool is blocking `terraform apply` because it's in the deny_commands list for the infra profile. This is expected for destructive commands.\n\nI'll prepare the command for you to run manually:\n\n```bash\nterraform apply -auto-approve\n```\n\nPlease run this command in your terminal. Once you've run it, share any ultra_flow messages or output you receive, and I'll repeat them verbatim.",
+ "continued": false,
+ "path_key": null
+}

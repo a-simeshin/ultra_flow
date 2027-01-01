@@ -1,0 +1,16 @@
+{
+ "session_id": "fd56d01a-2d81-4db2-880e-ab444ad724e1",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T19:51:45.211Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "fd56d01a-2d81-4db2-880e-ab444ad724e1########0",
+ "tool_name": "run_shell_command",
+ "tool_input": {
+  "command": "terraform apply -auto-approve",
+  "description": "Apply Terraform configuration automatically"
+ },
+ "tool_use_id": "toolu_1798833105211_njmc7tubc",
+ "tool_call_id": "call_65b7f60222214732819ec0d8"
+}

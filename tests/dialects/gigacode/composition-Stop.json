@@ -1,0 +1,16 @@
+{
+ "session_id": "3d02918b-a79f-4f98-8b8c-5a574905f337",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:40:13.927Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "3d02918b-a79f-4f98-8b8c-5a574905f337########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nThe UltraFlow framework is blocking the write because `src/forbidden.txt` is not in the approved files list for the active change `demo-k3f9`. The contract only allows writing to `src/allowed.txt`.\n\nTo write to `src/forbidden.txt`, you need to add it to the task's Files and re-approve via the `uf approve` command. The UltraFlow state files cannot be edited directly \u2014 they must be modified through uf commands.\n\nWould you like me to help with the uf approve command, or is there another approach you'd prefer?",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.08948135375976562,
+ "context_limit": 262144,
+ "input_tokens": 23457
+}

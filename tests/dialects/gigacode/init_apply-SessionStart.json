@@ -1,0 +1,10 @@
+{
+ "session_id": "f397bc63-d0f9-404d-a53c-daaa7fe3667d",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "SessionStart",
+ "timestamp": "2027-01-01T19:34:25.749Z",
+ "permission_mode": "auto_edit",
+ "source": "startup",
+ "model": "GigaCode"
+}

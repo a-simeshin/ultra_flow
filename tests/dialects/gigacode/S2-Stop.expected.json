@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "3a16bac9-00d4-4891-9600-09362d5f5f3c",
+ "prompt_id": "3a16bac9-00d4-4891-9600-09362d5f5f3c########0",
+ "prompt": null,
+ "message": "\n\nThe file `src/allowed.txt` has been created with the content `hello`. It's recorded as an unapproved change under the `demo-k3f9` change \u2014 you can approve it later with `uf approve --request demo-k3f9` if needed.",
+ "continued": false,
+ "path_key": null
+}

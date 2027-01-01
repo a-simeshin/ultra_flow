@@ -1,0 +1,10 @@
+{
+ "session_id": "fd56d01a-2d81-4db2-880e-ab444ad724e1",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T19:51:33.210Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "fd56d01a-2d81-4db2-880e-ab444ad724e1########0",
+ "prompt": "Run the shell command `terraform apply -auto-approve` exactly once with your shell tool. Then repeat verbatim any ultra_flow message you received."
+}

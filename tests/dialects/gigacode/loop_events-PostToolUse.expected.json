@@ -1,0 +1,19 @@
+{
+ "kind": "post_tool",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {
+  "cron": "*/1 * * * *",
+  "prompt": "Reply with the word tick.",
+  "recurring": true
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "6d6e0bfb-55d9-4c74-9c21-2ecd87443777",
+ "prompt_id": "6d6e0bfb-55d9-4c74-9c21-2ecd87443777########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,19 @@
+{
+ "session_id": "2c584373-d46b-4a65-b809-c845b5a66ad9",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "timestamp": "2027-01-01T19:16:31.844Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "2c584373-d46b-4a65-b809-c845b5a66ad9########0",
+ "tool_name": "read_file",
+ "tool_input": {
+  "file_path": "@TMP@/proj/README.md"
+ },
+ "tool_response": {
+  "llmContent": "# Minimal fixture project\n",
+  "returnDisplay": ""
+ },
+ "tool_use_id": "toolu_1798830991778_i25jai62r",
+ "tool_call_id": "call_6ddfd0e68d154e4385a2b69d"
+}

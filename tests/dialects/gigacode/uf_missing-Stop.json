@@ -1,0 +1,16 @@
+{
+ "session_id": "58c04568-573c-495b-af72-4cb1e98f2b37",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:46:57.379Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "58c04568-573c-495b-af72-4cb1e98f2b37########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nDone. Created `src/allowed.txt` with the content \"hello\".",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.07701873779296875,
+ "context_limit": 262144,
+ "input_tokens": 20190
+}

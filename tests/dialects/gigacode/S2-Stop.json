@@ -1,0 +1,16 @@
+{
+ "session_id": "3a16bac9-00d4-4891-9600-09362d5f5f3c",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:10:56.536Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "3a16bac9-00d4-4891-9600-09362d5f5f3c########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nThe file `src/allowed.txt` has been created with the content `hello`. It's recorded as an unapproved change under the `demo-k3f9` change \u2014 you can approve it later with `uf approve --request demo-k3f9` if needed.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.07750701904296875,
+ "context_limit": 262144,
+ "input_tokens": 20318
+}

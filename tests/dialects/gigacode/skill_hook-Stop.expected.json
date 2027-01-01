@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "57ac2fae-9bf8-48b1-be6f-a256e7993d3e",
+ "prompt_id": "57ac2fae-9bf8-48b1-be6f-a256e7993d3e########0",
+ "prompt": null,
+ "message": "\n\nThe skill `stubkit:greet` doesn't exist. The available skills are:\n\n- agent-delegation, archify, batch, blood, dataviz, diagram-design, extension-creator, gigacode-helper, goal-draft, impeccable, loop, new-app, ponytail, review, simplify, stuck, wiki-read, wiki-write, workflow-authoring, workflow-creator",
+ "continued": false,
+ "path_key": null
+}

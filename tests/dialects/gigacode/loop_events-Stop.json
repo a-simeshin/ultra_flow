@@ -1,0 +1,25 @@
+{
+ "session_id": "6d6e0bfb-55d9-4c74-9c21-2ecd87443777",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:40:26.062Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "6d6e0bfb-55d9-4c74-9c21-2ecd87443777########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nScheduled: `*/1 * * * *` \u2014 every 1 minute. Session-only (expires in 7 days or when GigaCode exits).\n\ntick",
+ "background_tasks": [],
+ "crons": [
+  {
+   "id": "bb6ltlim",
+   "schedule": "*/1 * * * *",
+   "prompt": "Reply with the word tick.",
+   "recurring": true,
+   "last_run": "2027-01-01T19:40:00.000Z",
+   "enabled": true
+  }
+ ],
+ "context_usage": 0.0883941650390625,
+ "context_limit": 262144,
+ "input_tokens": 23172
+}
