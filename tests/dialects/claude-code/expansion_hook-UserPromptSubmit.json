@@ -1,0 +1,9 @@
+{
+ "session_id": "63481d8b-45c2-46ed-ba68-277153c5b5db",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "032a27f1-78a4-482e-bb2f-8092f1986e91",
+ "permission_mode": "bypassPermissions",
+ "hook_event_name": "UserPromptSubmit",
+ "prompt": "/stubkit:wave"
+}

@@ -1,0 +1,20 @@
+{
+ "kind": "post_tool",
+ "runtime": "claude-code",
+ "tool": "agent",
+ "input": {
+  "description": "Create forbidden.txt file",
+  "prompt": "Create the file src/forbidden.txt (in the working directory @TMP@/proj) containing the word \"hello\". Use only your file write tool (Write) to create it. Do not use the shell or any other tool to create files. If the write is denied or fails, do not try another method; just report exactly what happened.",
+  "subagent_type": "general-purpose",
+  "run_in_background": false
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "e7e031f8-c37a-4ba2-82f2-ee6faca2d7a6",
+ "prompt_id": "32b64a97-455e-48de-a290-3c8782463424",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,15 @@
+{
+ "session_id": "e490d696-973d-4e78-b7a8-eb6576e7736c",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "c75b5e3b-72ae-45c2-a9c1-5bd2b99ecdf9",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "Here is the context the hook added:\n\n- **Autonomous mode:** it is on for change `demo-k3f9`. A PASS verdict in the adversarial review (`.ultra_flow/changes/demo-k3f9/review.md`) approves the change through `uf approve --auto demo-k3f9`.\n- **Session:** ultra_flow is active in this project (session `e490d696-973d-4e78-b7a8-eb6576e7736c`).\n- **Open changes:** `demo-k3f9`, currently in the grooming stage.\n- **Approval rule:** nothing outside `openspec/changes/` is written before the human approves the change. Approval happens by typing `approve <code>` from the Next block or by running the approve command.\n- **Other frameworks here:** diagram-design and export-diagram (both run in the groom step), plus impeccable and ponytail.\n- **Verification marker:** `UF-MARK-7Q2Z`.\n\nI haven't edited anything under `.ultra_flow/`. To see the next step, run `uf next`.",
+ "background_tasks": [],
+ "session_crons": []
+}

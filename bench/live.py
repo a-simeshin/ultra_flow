@@ -259,8 +259,17 @@ def record(runtime: str, scenario: str, tmp: Path) -> None:
         kind = e.get("hook_event_name", "event")
         if kind not in done:
             done.add(kind)
-            text = json.dumps(e, indent=1).replace(json.dumps(str(tmp))[1:-1], "@TMP@")
-            (out / f"{scenario}-{kind}.json").write_text(text + "\n")
+            (out / f"{scenario}-{kind}.json").write_text(scrub(e, tmp) + "\n")
+
+
+def scrub(event: dict, tmp: Path) -> str:
+    """The event as JSON without machine paths: the temp dir (also as macOS resolves it) is @TMP@, the transcript @TRANSCRIPT@."""
+    if "transcript_path" in event:
+        event = {**event, "transcript_path": "@TRANSCRIPT@"}
+    text = json.dumps(event, indent=1)
+    for path in (tmp.resolve(), tmp):
+        text = text.replace(json.dumps(str(path))[1:-1], "@TMP@")
+    return text.replace(json.dumps(str(Path.home()))[1:-1], "@HOME@")
 
 
 def version(runtime: str) -> str:

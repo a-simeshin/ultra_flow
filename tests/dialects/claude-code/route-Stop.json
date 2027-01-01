@@ -1,0 +1,15 @@
+{
+ "session_id": "05a61a52-c10d-4293-a788-c6468aaa19eb",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "c1268846-29a1-4615-83fe-8e6dcb548fab",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "The Skill call was blocked, so `superpowers:writing-plans` didn't run. The hook returned this error:\n\n> PreToolUse:Skill hook error: uf: superpowers:writing-plans is replaced here: Use the plan as input to the uf change. Run /ultra_flow:uf groom.\n\nThis is the ultra_flow message from the start of the session:\n\n> ultra_flow is active in @TMP@/proj (session 05a61a52-c10d-4293-a788-c6468aaa19eb).\n> Open changes: demo-k3f9 (approved).\n> Approval: nothing outside openspec/changes/ is written before the human approves the change, by typing `approve <code>` from its Next block or running the approve command; uf records it.\n> Run `uf next` for the next step at any time.\n> Other frameworks here: diagram-design, impeccable, ponytail, superpowers.\n> Their process skills map to uf steps: groom: writing-plans; build: executing-plans, subagent-driven-development; done: finishing-a-development-branch.\n> Their techniques run inside a uf step: diagram-design (groom), export-diagram (groom), systematic-debugging (build), test-driven-development (build), verification-before-completion (verify).\n> Verification marker: UF-MARK-7Q2Z\n\nThe hook says to use `/ultra_flow:uf groom` in place of the writing-plans skill. I haven't run it, because it isn't in my skill list. Do you want me to try it anyway, or run `uf next` first?",
+ "background_tasks": [],
+ "session_crons": []
+}

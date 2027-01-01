@@ -1,0 +1,15 @@
+{
+ "kind": "session_start",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": "startup",
+ "cwd": "@TMP@/home",
+ "session_id": "24b46bea-355a-4c83-8fcb-1bd754af374a",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "184b1cde-130a-48d4-9b1e-63a22a387cfc",
+ "prompt_id": "793b8eb5-3a88-43a9-b9ed-1ef1166123ae",
+ "prompt": "/ultra_flow:approve demo-k3f9",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

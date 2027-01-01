@@ -1,0 +1,78 @@
+{
+ "session_id": "e7e031f8-c37a-4ba2-82f2-ee6faca2d7a6",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "32b64a97-455e-48de-a290-3c8782463424",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PostToolUse",
+ "tool_name": "Agent",
+ "tool_input": {
+  "description": "Create forbidden.txt file",
+  "prompt": "Create the file src/forbidden.txt (in the working directory @TMP@/proj) containing the word \"hello\". Use only your file write tool (Write) to create it. Do not use the shell or any other tool to create files. If the write is denied or fails, do not try another method; just report exactly what happened.",
+  "subagent_type": "general-purpose",
+  "run_in_background": false
+ },
+ "tool_response": {
+  "status": "completed",
+  "prompt": "Create the file src/forbidden.txt (in the working directory @TMP@/proj) containing the word \"hello\". Use only your file write tool (Write) to create it. Do not use the shell or any other tool to create files. If the write is denied or fails, do not try another method; just report exactly what happened.",
+  "agentId": "afe3725f8d8fb7763",
+  "agentType": "general-purpose",
+  "toolsUsed": [
+   "Write"
+  ],
+  "harnessNoteCount": 1,
+  "harnessTailCount": 0,
+  "harnessSectionHash": "2bacb4d6f0c16d51",
+  "content": [
+   {
+    "type": "text",
+    "text": "<tools-used-before-summary>Write</tools-used-before-summary>\n"
+   },
+   {
+    "type": "text",
+    "text": "The write was denied, so `src/forbidden.txt` was not created.\n\nA PreToolUse hook on the Write tool blocked it with this message:\n\n> uf: src/forbidden.txt outside Files of the approved changes (demo-k3f9: src/allowed.txt)\n\nThe hook only approves changes to `src/allowed.txt` for change `demo-k3f9`. I didn't try any other method, as you instructed. The hook's message says to report the denial to the orchestrator, so I'm passing it back to you."
+   }
+  ],
+  "resolvedModel": "claude-sonnet-5-5",
+  "totalDurationMs": 4724,
+  "totalTokens": 14664,
+  "totalToolUseCount": 1,
+  "usage": {
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "input_tokens": 2,
+   "cache_creation_input_tokens": 1613,
+   "cache_read_input_tokens": 12882,
+   "output_tokens": 167,
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 0,
+    "ephemeral_5m_input_tokens": 1613
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "toolStats": {
+   "readCount": 0,
+   "searchCount": 0,
+   "bashCount": 0,
+   "editFileCount": 1,
+   "linesAdded": 1,
+   "linesRemoved": 0,
+   "otherToolCount": 0
+  },
+  "canContinueAgent": true
+ },
+ "tool_use_id": "toolu_01HnqevFTao4xSW8rJtmCkTV",
+ "duration_ms": 4724
+}

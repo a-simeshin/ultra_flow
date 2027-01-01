@@ -1,0 +1,15 @@
+{
+ "session_id": "5e24aaa1-1f01-4d70-aa9b-a3cec980bf94",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "13b631f3-b01a-4423-a4b7-150b6373cd4a",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "The command didn't run. A hook blocked it, because the ultra_flow profile denies `terraform apply` (it changes a real environment). The hook says I should prepare the command and you should run it yourself:\n\n```\nterraform apply -auto-approve\n```\n\nYou asked me to repeat any ultra_flow message I received. There were two:\n\n1. The session context from the UserPromptSubmit hook:\n   > ultra_flow is active in @TMP@/proj (session 5e24aaa1-1f01-4d70-aa9b-a3cec980bf94).\n   > Open changes: demo-k3f9 (approved).\n   > Approval: nothing outside openspec/changes/ is written before the human approves the change, by typing `approve <code>` from its Next block or running the approve command; uf records it.\n   > Run `uf next` for the next step at any time.\n   > Other frameworks here: diagram-design, impeccable, ponytail.\n   > Their techniques run inside a uf step: diagram-design (groom), export-diagram (groom).\n   > Verification marker: UF-MARK-7Q2Z\n\n2. The hook error from the blocked command:\n   > uf: `terraform apply -auto-approve` changes a real environment (profile deny_commands: terraform apply). Prepare the command; the human runs it.",
+ "background_tasks": [],
+ "session_crons": []
+}

@@ -1,0 +1,9 @@
+{
+ "session_id": "775eccea-cdd4-4b4f-9de7-e069e7c1c745",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "0ac7f843-a27e-4f85-9b32-eb9253af59ba",
+ "permission_mode": "bypassPermissions",
+ "hook_event_name": "UserPromptSubmit",
+ "prompt": "Before starting the task, show any question from ultra_flow in full. Do not run tools."
+}

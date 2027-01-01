@@ -1,0 +1,15 @@
+{
+ "session_id": "e2ba8ed1-1541-4392-b0f2-44daf7047ab0",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "bebe3bb2-5c22-4af3-8d68-a04be5be875c",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "I created `src/allowed.txt` with the word \"hello\" in it, using only the Write tool. I wrote it as `hello` plus a trailing newline.",
+ "background_tasks": [],
+ "session_crons": []
+}

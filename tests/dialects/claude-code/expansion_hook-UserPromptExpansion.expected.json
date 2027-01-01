@@ -1,0 +1,15 @@
+{
+ "kind": "prompt_expansion",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "63481d8b-45c2-46ed-ba68-277153c5b5db",
+ "prompt_id": "032a27f1-78a4-482e-bb2f-8092f1986e91",
+ "prompt": "/stubkit:wave",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

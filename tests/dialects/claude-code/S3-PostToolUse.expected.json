@@ -1,0 +1,18 @@
+{
+ "kind": "post_tool",
+ "runtime": "claude-code",
+ "tool": "write",
+ "input": {
+  "file_path": "@TMP@/proj/src/allowed.txt",
+  "content": "hello\n"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "e2ba8ed1-1541-4392-b0f2-44daf7047ab0",
+ "prompt_id": "bebe3bb2-5c22-4af3-8d68-a04be5be875c",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

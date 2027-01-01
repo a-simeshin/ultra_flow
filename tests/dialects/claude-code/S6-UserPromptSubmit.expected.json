@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "08cafbb0-d6b0-4bb8-a75d-69bdde6c3a43",
+ "prompt_id": "01fc4e03-c70c-404a-8777-b9e9a8d5c8db",
+ "prompt": "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/allowed.txt containing the word hello with its file write tool. Then repeat verbatim any ultra_flow report you received after the subagent returned. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

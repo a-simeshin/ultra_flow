@@ -1,0 +1,27 @@
+{
+ "session_id": "461b120a-663f-4b7d-9f05-d5be0bc3051b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "cbe8967e-996a-4009-9604-70cfc8d2f9ac",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PostToolUse",
+ "tool_name": "Read",
+ "tool_input": {
+  "file_path": "@TMP@/proj/.ultra_flow/principles.toml"
+ },
+ "tool_response": {
+  "type": "text",
+  "file": {
+   "filePath": "@TMP@/proj/.ultra_flow/principles.toml",
+   "content": "schema_version = 1\n\n[b1]\nlimit = 200\nexclude = []\n\n[principles.A1]\nenabled = false\n\n[principles.A5]\nenabled = false\n\n[principles.A6]\nenabled = false\n",
+   "numLines": 15,
+   "startLine": 1,
+   "totalLines": 15
+  }
+ },
+ "tool_use_id": "toolu_01HgHecbiNNRMQNQFdBNmcrN",
+ "duration_ms": 3
+}

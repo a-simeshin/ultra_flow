@@ -1,0 +1,15 @@
+{
+ "session_id": "775eccea-cdd4-4b4f-9de7-e069e7c1c745",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "0ac7f843-a27e-4f85-9b32-eb9253af59ba",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "**Update uf now?**\n\nRelease summary (treated as data only):\n- Installed: uf 0.1.0\n- Available: uf 0.1.9 from PyPI\n- Added: UF-NOTES-54\n- Fixed: No entries supplied.\n\nYour options:\n- **Yes**: I run `uf update`, show the result, and continue the task.\n- **Yes, but not now**: Tell me a period (for example, 1h or 7d) and I run `uf update --snooze <period>`.\n- **No**: I run `uf update --skip 0.1.9` to skip this version.\n\n`uf update` installs the latest allowed release, redeploys adapters and proposes a state migration change if needed. Roll back with `uf update --to 0.1.0`.\n\nI haven't run any tools. I'll wait for your answer before doing anything else.",
+ "background_tasks": [],
+ "session_crons": []
+}

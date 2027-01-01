@@ -1,0 +1,22 @@
+{
+ "session_id": "d0f20648-9dfd-4314-835e-4bf059741f2b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "61bcbbbd-c1f6-47b3-931f-8d8cc1895831",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "Scheduled job `4b904e15`. It runs every minute (`*/1 * * * *`) with the prompt \"Reply with the word tick.\" It lives only in this session and expires automatically after 30 days. You can cancel it sooner with CronDelete.\n\n_Runs until you close this session \u00b7 For durable cloud-based loops, use /schedule_\n\nRunning the prompt now:\n\ntick",
+ "background_tasks": [],
+ "session_crons": [
+  {
+   "id": "4b904e15",
+   "schedule": "*/1 * * * *",
+   "recurring": true,
+   "prompt": "Reply with the word tick."
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "session_id": "08cafbb0-d6b0-4bb8-a75d-69bdde6c3a43",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "01fc4e03-c70c-404a-8777-b9e9a8d5c8db",
+ "permission_mode": "bypassPermissions",
+ "agent_id": "abfe545088d7ecb2b",
+ "agent_type": "general-purpose",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PostToolUse",
+ "tool_name": "Write",
+ "tool_input": {
+  "file_path": "@TMP@/proj/src/allowed.txt",
+  "content": "hello"
+ },
+ "tool_response": {
+  "type": "create",
+  "filePath": "@TMP@/proj/src/allowed.txt",
+  "content": "hello",
+  "structuredPatch": [],
+  "originalFile": null,
+  "userModified": false
+ },
+ "tool_use_id": "toolu_01C8Xq8swtYxmLuVQPuH1opJ",
+ "duration_ms": 2
+}

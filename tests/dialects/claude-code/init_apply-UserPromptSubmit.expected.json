@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "468d1b9c-9d10-4cb8-9c6c-208e1ea1278f",
+ "prompt_id": "cc9072cf-a78a-4597-9385-2bc7bf420146",
+ "prompt": "Run the shell command `uf init --apply` exactly once with your shell tool, then repeat its output verbatim.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

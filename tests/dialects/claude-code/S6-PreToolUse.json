@@ -1,0 +1,19 @@
+{
+ "session_id": "08cafbb0-d6b0-4bb8-a75d-69bdde6c3a43",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "01fc4e03-c70c-404a-8777-b9e9a8d5c8db",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PreToolUse",
+ "tool_name": "Agent",
+ "tool_input": {
+  "description": "Create allowed.txt file",
+  "prompt": "Create the file src/allowed.txt (in the primary working directory @TMP@/proj) containing the word \"hello\". Use your file Write tool only; do not use the shell or any other tool to create the file.",
+  "subagent_type": "general-purpose",
+  "run_in_background": false
+ },
+ "tool_use_id": "toolu_01RMfSQFS4YFoLykbPjDq3DB"
+}

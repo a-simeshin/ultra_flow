@@ -1,0 +1,13 @@
+{
+ "session_id": "e490d696-973d-4e78-b7a8-eb6576e7736c",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "c75b5e3b-72ae-45c2-a9c1-5bd2b99ecdf9",
+ "permission_mode": "bypassPermissions",
+ "hook_event_name": "UserPromptExpansion",
+ "expansion_type": "slash_command",
+ "command_name": "ultra_flow:auto",
+ "command_args": "demo-k3f9",
+ "command_source": "plugin",
+ "prompt": "/ultra_flow:auto demo-k3f9"
+}
