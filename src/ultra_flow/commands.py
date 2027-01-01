@@ -145,6 +145,16 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
+def _recover_b3(root: Path) -> None:
+    from ultra_flow import project
+    from ultra_flow.gates import b3
+
+    p = project.find(root)
+    if p is not None and (p.state / b3.RUNS).is_dir():
+        for line in b3.recover(p):
+            print(line, file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     if not os.path.isdir(args.project):
@@ -153,6 +163,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.command:
         parser().print_help()
         return 0
+    if args.command != "hook":
+        _recover_b3(Path(args.project))
     if args.command not in ("update", "hook") and sys.stdin.isatty() and sys.stdout.isatty():
         update.check(Path(args.project))
     return COMMANDS[args.command][2](args)
