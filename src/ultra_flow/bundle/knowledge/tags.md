@@ -65,6 +65,8 @@ type: Dictionary
 - rust: Rust
 - rust185: Rust 1.85 and later
 - shell: Bash and PowerShell
+- svelte: Svelte and SvelteKit
+- svelte5: Svelte 5
 - swift: Swift
 - swift62: Swift 6.2 and later
 - swiftui: SwiftUI
