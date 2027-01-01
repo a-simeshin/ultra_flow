@@ -53,7 +53,10 @@ def _triggers(root: Path, files: list[str]) -> list[str]:
     hits = []
     for f in files:
         for name in profiles.for_file(state, f) if state.is_dir() else []:
-            globs = profiles.resolve(state, name)[0].get("triggers", [])
+            try:
+                globs = profiles.resolve(state, name)[0].get("triggers", [])
+            except profiles.ProfileError:
+                continue  # a missing or broken profile is reported by uf config and uf doctor, not by the class floor
             if any(fnmatchcase(f, g) for g in globs):
                 hits.append(f"{f} (profile {name})")
     return hits
