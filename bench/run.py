@@ -89,10 +89,9 @@ def run(args, task, spec, repeat):
     agent, tests = raw / "runtime.txt", raw / "hidden.txt"
     with tempfile.TemporaryDirectory(prefix="uf-bench-") as directory:
         tmp = Path(directory)
-        proj, home = tmp / "project", tmp / "home"
-        home.mkdir()
-        env = live.ENV | {"HOME": str(home), "USERPROFILE": str(home), "XDG_CACHE_HOME": str(tmp / "cache"),
-                          "CLAUDE_CONFIG_DIR": str(home / ".claude"), "PYTHONDONTWRITEBYTECODE": "1"}
+        proj = tmp / "project"
+        # Isolation as in live.py: project-only settings and a private cache. The real HOME stays, it holds the login.
+        env = live.ENV | {"XDG_CACHE_HOME": str(tmp / "cache"), "PYTHONDONTWRITEBYTECODE": "1"}
         checkout(task, spec, proj, env)
         cmd = runtime_command(args, tmp, proj, env, spec["prompt"])
         deadline = time.monotonic() + spec["timeout"]
