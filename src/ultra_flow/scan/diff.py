@@ -28,3 +28,8 @@ def added_lines(repo, base, head="HEAD", paths=None) -> dict[str, list[int]]:
             if size:
                 result.setdefault(path, []).extend(range(first, first + size))
     return result
+
+
+def untracked_files(repo) -> set[str]:
+    out = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=repo)
+    return {os.fsdecode(f) for f in out.split(b"\0") if f}

@@ -5,27 +5,31 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ultra_flow import journal, project, state
+from ultra_flow import formatting, journal, project, state
 from ultra_flow.contract import model
-from ultra_flow.gates import a4, b1, b5, size
+from ultra_flow.gates import a4, b1, b5, b8, size
 
 ORDER = ["Research", "XS", "S", "M", "L"]
 OUTSIDE_LIMIT = 2
 
 
-def changed(p: project.Project, change: str) -> list[str]:
+def changed(p: project.Project, change: str | None, base: str | None = None) -> list[str]:
+    from ultra_flow.scan.b1 import numstat
+
     out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "-z"], cwd=p.root,
                          capture_output=True, text=True, check=True).stdout
-    entries, paths = out.split("\0"), []
+    entries = out.split("\0")
+    paths = [new for _, new, _ in numstat(p.root, base, None)] if base else []
     i = 0
     while i < len(entries):
         entry = entries[i]
         if len(entry) > 3:
-            paths.append(entry[3:])
+            if not base or entry.startswith("?? "):
+                paths.append(entry[3:])
             i += 1 if entry[0] not in "RC" else 2  # a rename is followed by its source path
         else:
             i += 1
-    plan = f"openspec/changes/{change}/"
+    plan = f"openspec/changes/{change}/" if change else "openspec/changes/"
     return sorted(x for x in paths if not x.startswith((".ultra_flow/", plan)))
 
 
@@ -37,6 +41,7 @@ def report(p: project.Project, change: str, task: str | None = None) -> tuple[st
         raise state.StateError(f"{change} has no task {task!r}")
     planned = model.files(contract)
     mine = model.files({"tasks": [t for t in tasks if task is None or t["id"] == task]})
+    formatted, message, ok = formatting.format_changed(p, change)
     files = changed(p, change)
     if not files:
         signals = ["the builder produced nothing"]
@@ -59,6 +64,9 @@ def report(p: project.Project, change: str, task: str | None = None) -> tuple[st
             signals.append(f"{len(outside)} files outside Files")
         if ORDER.index(diff_class) > ORDER.index(plan_class):
             signals.append(f"class rose to {diff_class}")
+    lines.append(message)
+    if not ok:
+        signals.append(message)
     if result := b1.evaluate(p, change, contract, "build"):
         lines.extend(size.lines(result["report"]))
         signals.append(result["reason"])
@@ -66,8 +74,13 @@ def report(p: project.Project, change: str, task: str | None = None) -> tuple[st
         signals.append(result["reason"])
     if result := a4.evaluate(p, change, contract):
         signals.append(result["reason"])
+    if result := b8.evaluate(p, change, contract):
+        if result["verdict"] == "fail":
+            signals.append(result["reason"])
+        else:
+            lines.append(result["reason"])
     lines.append(f"ESCALATE: {'; '.join(signals)}" if signals else "escalate: no")
-    journal.append(p.state, change, "scope", task=task, ok=not signals, signals=signals)
+    journal.append(p.state, change, "scope", task=task, ok=not signals, signals=signals, formatted=formatted)
     return "\n".join(lines), not signals
 
 
