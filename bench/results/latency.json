@@ -1,0 +1,62 @@
+{
+ "suite": "latency",
+ "uf_version": "0.1.0",
+ "date": "2027-01-01",
+ "budget_ms": 100,
+ "pass": true,
+ "failures": [],
+ "runtimes": {
+  "claude-code": {
+   "write": {
+    "n": 100,
+    "p50_ms": 37.98,
+    "p95_ms": 41.15,
+    "max_ms": 43.51
+   },
+   "read": {
+    "n": 100,
+    "p50_ms": 31.34,
+    "p95_ms": 33.27,
+    "max_ms": 34.36
+   },
+   "shell_write": {
+    "n": 100,
+    "p50_ms": 32.18,
+    "p95_ms": 34.27,
+    "max_ms": 38.52
+   },
+   "shell_read": {
+    "n": 100,
+    "p50_ms": 32.16,
+    "p95_ms": 34.5,
+    "max_ms": 36.14
+   }
+  },
+  "gigacode": {
+   "write": {
+    "n": 100,
+    "p50_ms": 39.05,
+    "p95_ms": 42.53,
+    "max_ms": 44.03
+   },
+   "read": {
+    "n": 100,
+    "p50_ms": 32.22,
+    "p95_ms": 34.64,
+    "max_ms": 41.2
+   },
+   "shell_write": {
+    "n": 100,
+    "p50_ms": 32.88,
+    "p95_ms": 34.38,
+    "max_ms": 35.93
+   },
+   "shell_read": {
+    "n": 100,
+    "p50_ms": 32.63,
+    "p95_ms": 33.84,
+    "max_ms": 36.77
+   }
+  }
+ }
+}

@@ -96,8 +96,7 @@ def gigacode(runtime: dict, flow: dict) -> dict[str, str]:
         if event not in runtime["hooks"]:
             continue
         if runtime["hook_form"] == "exec":
-            tools = [t for t in h.get("tools", []) if t not in ("shell", "agent")]
-            names = matcher(runtime, tools)
+            names = matcher(runtime, h.get("tools", []))  # shell (profile deny_commands) and agent (S6 check) too
             if h.get("tools") and not names:
                 continue
             cmd = {"type": "command", "command": "uf", "args": ["hook", runtime["id"], event], "timeout": h["timeout"]}

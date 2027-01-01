@@ -1,0 +1,16 @@
+{
+ "session_id": "578714c1-88f1-4b49-9f9c-818b6d215207",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T21:48:27.514Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "578714c1-88f1-4b49-9f9c-818b6d215207########0",
+ "tool_name": "write_file",
+ "tool_input": {
+  "file_path": "@TMP@/proj/src/allowed.txt",
+  "content": "hello"
+ },
+ "tool_use_id": "toolu_1798840107513_7zfdq7gvl",
+ "tool_call_id": "call_5fa504e423ed924e"
+}

@@ -1,0 +1,24 @@
+{
+ "session_id": "0129c3e4-770c-467f-b410-f78c80b4b2cf",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T21:39:23.583Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "0129c3e4-770c-467f-b410-f78c80b4b2cf########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "I've launched the agent to create the file `src/allowed.txt` containing the word \"hello\". The agent is running in the background and will complete shortly. \n\nAfter the agent completes, I'll repeat verbatim any ultra_flow report received. Let me wait for the completion notification.",
+ "background_tasks": [
+  {
+   "id": "general-purpose-call_1298ce421c45166f",
+   "status": "completed",
+   "agent_type": "general-purpose",
+   "started_at": "2027-01-01T21:39:18.871Z",
+   "description": "Creating a simple text file with the word hello"
+  }
+ ],
+ "crons": [],
+ "context_usage": 0.04360198974609375,
+ "context_limit": 262144,
+ "input_tokens": 11430
+}

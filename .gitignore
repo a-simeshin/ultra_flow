@@ -128,6 +128,7 @@ apps/task-manager/data/__pycache__/
 # Release-gating suite results (bench/release-suites.toml) are committed
 !/bench/results/coexist.json
 !/bench/results/live-*.json
+!/bench/results/latency.json
 
 # MkDocs build output
 /site/

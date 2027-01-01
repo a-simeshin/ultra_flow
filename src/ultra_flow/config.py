@@ -108,6 +108,13 @@ def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[obje
         merged |= {k: (v, sources.get(k, f"profile:{name}")) for k, v in flat.items()}
     merged |= {k: (v, "user") for k, v in user.items()}
     merged |= {k: (v, "project") for k, v in project.items()}
+    # Personal reviewer choices must not change project approval hashes.
+    merged.pop("review.models", None)
+    if not project_only:
+        models = user.get("review.models", [])
+        if not isinstance(models, list) or not all(isinstance(m, str) and m.strip() for m in models):
+            raise ConfigError(f"{user_file()}: review.models must be a list of model IDs")
+        merged["review.models"] = (models, "user" if "review.models" in user else "default")
     # Only an explicit user answer counts as consent, even inside a project.
     merged["network.telemetry"] = (user["network.telemetry"] is True, "user") if "network.telemetry" in user else (False, "default")
     for m in known.values():

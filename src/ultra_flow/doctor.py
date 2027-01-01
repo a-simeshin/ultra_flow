@@ -18,14 +18,16 @@ BUDGET_MS = 150 if sys.platform == "win32" else 100
 # 200 samples: with 50, p95 was the third-worst run and two scheduler hiccups on a shared CI VM failed the gate
 # at p50 = 41 ms; with 200 it takes ten slow runs to move p95.
 SAMPLES = 200
+WARMUP = 20
 TOOLS = {"claude-code": ("Write", "Read"), "gigacode": ("write_file", "read_file")}
 
 
-def measure(runtime: str, write: dict, read: dict, cache: Path, *, fixture=False) -> float:
+def timings(runtime: str, write: dict, read: dict, cache: Path, *, fixture=False) -> list[tuple[str, float]]:
+    """(event kind, ms) per sample of `uf hook <runtime> PreToolUse`, after WARMUP runs, alternating write and read."""
     env = dict(os.environ, XDG_CACHE_HOME=str(cache))
     events = [json.dumps(event).encode() for event in (write, read)]
     samples = []
-    for i in range(-5, SAMPLES):  # five warm-ups, then alternating write and read events
+    for i in range(-WARMUP, SAMPLES):  # WARMUP is even, so sample 0 is a write
         start = perf_counter()
         result = subprocess.run(["uf", "hook", runtime, "PreToolUse"], input=events[i % 2], stdout=subprocess.PIPE, env=env, check=True)
         elapsed = (perf_counter() - start) * 1000
@@ -34,11 +36,19 @@ def measure(runtime: str, write: dict, read: dict, cache: Path, *, fixture=False
         if fixture and i % 2 and result.stdout.strip():
             raise RuntimeError(f"{runtime}: unexpected fixture verdict {result.stdout!r}")
         if i >= 0:
-            samples.append(elapsed)
-    samples.sort()
-    p95 = samples[math.ceil(0.95 * SAMPLES) - 1]  # nearest rank
-    print(f"{runtime} PreToolUse: p50={median(samples):.2f} ms p95={p95:.2f} ms (budget {BUDGET_MS} ms)", flush=True)
-    return p95
+            samples.append(("write" if i % 2 == 0 else "read", elapsed))
+    return samples
+
+
+def p95(samples: list[float]) -> float:
+    return sorted(samples)[math.ceil(0.95 * len(samples)) - 1]  # nearest rank
+
+
+def measure(runtime: str, write: dict, read: dict, cache: Path, *, fixture=False) -> float:
+    samples = [ms for _, ms in timings(runtime, write, read, cache, fixture=fixture)]
+    worst = p95(samples)
+    print(f"{runtime} PreToolUse: p50={median(samples):.2f} ms p95={worst:.2f} ms (budget {BUDGET_MS} ms)", flush=True)
+    return worst
 
 
 def network_mount(root: Path) -> bool:

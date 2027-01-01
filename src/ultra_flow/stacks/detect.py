@@ -102,12 +102,7 @@ def _match(folder: Path, filenames: list[str], catalog: dict) -> list[str]:
     markers = {marker for entry in catalog.values() for marker in entry.rules.get("markers", [])}
     candidates = (MANIFESTS | markers).intersection(filenames)
     files = {f for f in candidates if not (folder / f).is_symlink() and (folder / f).is_file()}
-    dependencies = set()
-    for name in files:
-        try:
-            dependencies.update(_dependencies(folder / name))
-        except ValueError:
-            continue  # An incomplete manifest can still be a marker.
+    dependencies = manifest_dependencies(folder, files)
     matches = [name for name, entry in catalog.items()
                if files.intersection(entry.rules.get("markers", []))
                or any(dep.lower() in dependencies for dep in entry.rules.get("dependencies", []))]
@@ -163,3 +158,13 @@ def native_commands(commands: dict) -> dict:
     if sys.platform == "win32":
         return merge(commands, commands.get("windows", {}), commands=True)
     return commands
+
+
+def manifest_dependencies(folder: Path, files: set[str]) -> set[str]:
+    dependencies = set()
+    for name in files:
+        try:
+            dependencies.update(_dependencies(folder / name))
+        except ValueError:
+            continue  # An incomplete manifest can still be a marker.
+    return dependencies

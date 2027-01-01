@@ -2,13 +2,20 @@
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from ultra_flow import config, config_set, project, state
 
 
+def add_runtime(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--runtime", default=os.environ.get("UF_RUNTIME", "claude-code"),
+                   help="runtime for review.models (default: UF_RUNTIME or claude-code)")
+
+
 def add(p: argparse.ArgumentParser) -> None:
+    add_runtime(p)
     p.add_argument("action", choices=["list", "get", "set", "apply"])
     p.add_argument("key", nargs="?", help="the setting; for apply, the nonce")
     p.add_argument("value", nargs="?")
@@ -26,7 +33,7 @@ def run(args: argparse.Namespace) -> int:
             return 1
         try:
             if args.action == "set":
-                print(config_set.set_value(state_dir, args.key, args.value, args.user))
+                print(config_set.set_value(state_dir, args.key, args.value, args.user, runtime=args.runtime))
             else:
                 print(f"uf: applied {', '.join(config_set.apply(state_dir, args.key))}")
         except (OSError, ValueError, state.StateError) as exc:

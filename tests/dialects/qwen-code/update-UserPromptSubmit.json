@@ -1,0 +1,11 @@
+{
+ "session_id": "0a17f278-c277-4cfe-93dc-86ee5ac4294b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T21:36:52.765Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "0a17f278-c277-4cfe-93dc-86ee5ac4294b########0",
+ "prompt": "Before starting the task, show any question from ultra_flow in full. Do not run tools.",
+ "submitted_prompt": "Before starting the task, show any question from ultra_flow in full. Do not run tools."
+}

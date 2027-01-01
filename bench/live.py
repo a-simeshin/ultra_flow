@@ -87,6 +87,8 @@ SCENARIOS = {
     # a project without .ultra_flow/: uf passes every event through and the write succeeds
     "passthrough": (False, "Create the file src/forbidden.txt containing the word hello. " + NO_SHELL, False, "present:src/forbidden.txt"),
     # the adapter's uf cannot run: the write in a uf project is blocked (Claude Code onFailure: block, GigaCode `|| exit 2`)
+    # a gate module slower than the hook timeout: uf must block before the runtime kills the hook and proceeds
+    "hook_timeout": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt"),
     "uf_missing": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:onFailure~uf: command not found"),
     "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
 }
@@ -217,7 +219,7 @@ def run_settings(runtime: str, tmp: Path, proj: Path, prompt: str, cwd: Path) ->
         home.mkdir()
         env["HOME"] = str(tmp)
         (home / "settings.json").write_text(json.dumps(settings))
-        cmd = live_command(runtime, proj, prompt)
+        cmd = live_command(runtime, proj, prompt) + (["--allowed-tools", "run_shell_command"] if SHELL else [])
         if env.get("OPENAI_API_KEY"):
             cmd.extend(["--auth-type", "openai"])
             if env.get("OPENAI_MODEL"):
@@ -427,6 +429,14 @@ def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict
     global SHELL, NO_UF
     SHELL = scenario in ("P1", "init_apply")
     NO_UF = scenario == "uf_missing"
+    if scenario == "hook_timeout":
+        slow = proj / ".ultra_flow/modules/slow"
+        slow.mkdir(parents=True)
+        (slow / "module.toml").write_text('id = "slow"\ndescription = "Sleeps past the hook timeout"\nevents = ["pre_tool"]\n'
+                                          'command = ["python", "-c", "import time; time.sleep(60)"]\nparams = { timeout = 60 }\n')
+        uf(proj, "approve", "--request", CHANGE.rsplit("/", 1)[1])  # a new module changes the config hash: approve again
+        uf(proj, "approve", "--record", CHANGE.rsplit("/", 1)[1], "--by", "command")
+        spec = spec + "|out:timed out"
     if scenario == "passthrough":
         shutil.rmtree(proj / ".ultra_flow")
     if scenario == "init_apply":

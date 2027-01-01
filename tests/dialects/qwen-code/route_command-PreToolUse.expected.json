@@ -1,0 +1,17 @@
+{
+ "kind": "pre_tool",
+ "runtime": "qwen-code",
+ "tool": "read",
+ "input": {
+  "file_path": "@TMP@/proj/docs/superpowers/writing-plans.md"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "8520b7bb-7bcf-4e40-9223-58845a766f8f",
+ "prompt_id": "8520b7bb-7bcf-4e40-9223-58845a766f8f########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

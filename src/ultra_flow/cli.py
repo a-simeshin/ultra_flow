@@ -11,10 +11,11 @@ def main(argv: list[str] | None = None) -> int:
     if len(args) == 3 and args[0] == "hook":
         from ultra_flow.hooks import fast
 
-        if args[1:] == ["codex", "PreToolUse"]:
+        # runtimes where a hook past its timeout lets the write through: uf blocks first
+        if args[2] == "PreToolUse" and args[1] in ("codex", "gigacode"):
             from ultra_flow.hooks.dialects.codex import guarded
 
-            return guarded(fast.main)
+            return guarded(fast.main, args[1])
         return fast.main(args[1], args[2])
     from ultra_flow import commands
 

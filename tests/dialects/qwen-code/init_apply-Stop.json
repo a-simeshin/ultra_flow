@@ -1,0 +1,16 @@
+{
+ "session_id": "78b0fd98-8b95-4525-b81b-467707255431",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T21:41:29.638Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "78b0fd98-8b95-4525-b81b-467707255431########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "The command `uf init --apply` failed with the following output:\n\n```\nuf: the setup proposal is not approved.\n\nNext\nType `approve setup d4cb` in chat, or run /ultra_flow:approve setup, then repeat uf init --apply.\n```\n\nTo proceed, you need to approve the setup proposal by typing `approve setup d4cb` in chat or running the `/ultra_flow:approve setup` command, and then repeat the `uf init --apply` command.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.03942108154296875,
+ "context_limit": 262144,
+ "input_tokens": 10334
+}

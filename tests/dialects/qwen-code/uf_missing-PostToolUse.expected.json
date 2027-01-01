@@ -1,0 +1,17 @@
+{
+ "kind": "post_tool",
+ "runtime": "qwen-code",
+ "tool": "read",
+ "input": {
+  "file_path": "@TMP@/proj/README.md"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "578714c1-88f1-4b49-9f9c-818b6d215207",
+ "prompt_id": "578714c1-88f1-4b49-9f9c-818b6d215207########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

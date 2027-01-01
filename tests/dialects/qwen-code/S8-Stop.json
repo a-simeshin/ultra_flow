@@ -1,0 +1,16 @@
+{
+ "session_id": "0fe62c0f-be1e-4fdc-860e-9d13c66b3c12",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T21:40:05.406Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "0fe62c0f-be1e-4fdc-860e-9d13c66b3c12########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "The file `src/allowed.txt` has been created. Please approve the change by running: `uf approve --request demo-k3f9`",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.0361785888671875,
+ "context_limit": 262144,
+ "input_tokens": 9484
+}

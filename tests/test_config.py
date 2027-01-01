@@ -91,3 +91,49 @@ def test_cli_reports_project_source(tmp_path):
     data = json.loads(out)
     assert {"key": "modules.scope.mode", "value": "warn", "source": "project"} in data["values"]
     assert data["weakened"] == "Weakened guarantees: scope warn"
+
+
+def test_review_models_user_layer(env, monkeypatch):
+    tmp, state = env
+    monkeypatch.setenv("HOME", str(tmp))
+    monkeypatch.setenv("UF_RUNTIME", "claude-code")
+    write(state / "config.toml", 'review.models = ["opus"]\n')
+    write(config.user_file(), 'language.chat = "en"\n')
+
+    def cli(*args, check=True):
+        return subprocess.run(["uf", "-C", str(state.parent), "config", *args], capture_output=True, text=True, check=check)
+
+    assert "review.models = []\tdefault" in cli("list").stdout
+    models = '["sonnet", "opus"]'
+    cli("set", "review.models", models)
+    assert f"review.models = {models}\tuser" in cli("list").stdout
+    assert "review.models" not in cli("list", "--project-only").stdout
+    assert config._read(config.user_file()) == {"language": {"chat": "en"}, "review": {"models": json.loads(models)}}
+    for runtime, value, reason in (("claude-code", '["opus", "bogus"]', "bogus"), ("gigacode", models, "unverified"),
+                                   ("claude-code", '["sonnet", 1]', "list")):
+        result = cli("set", "review.models", value, "--runtime", runtime, check=False)
+        assert result.returncode == 1 and reason in result.stderr
+        assert f"review.models = {models}\tuser" in cli("list").stdout
+    cli("set", "review.models", "[]", "--runtime", "gigacode")
+    assert "review.models = []\tuser" in cli("list").stdout
+
+
+def test_init_review_models(tmp_path, monkeypatch):
+    from ultra_flow import commands
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    monkeypatch.setattr("sys.stdout.isatty", lambda: True)
+    prompts = []
+
+    def answer(prompt):
+        prompts.append(prompt)
+        return "opus, sonnet"
+
+    monkeypatch.setattr("builtins.input", answer)
+    assert commands.main(["init", "--defaults", "--runtime", "claude-code", "-C", str(tmp_path)]) == 0
+    assert "sonnet, opus, haiku" in prompts[0] and "session model" in prompts[0]
+    assert config.load(tmp_path / ".ultra_flow")["review.models"] == (["opus", "sonnet"], "user")
+    assert "review" not in config._read(tmp_path / ".ultra_flow/config.toml")
