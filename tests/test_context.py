@@ -97,3 +97,57 @@ from ultra_flow.cli import main
 assert main(["hook", "claude-code", "PreToolUse"]) == 0
 assert "ultra_flow.context" not in sys.modules
 """], input=json.dumps({"tool_name": "Read", "tool_input": {}, "cwd": str(Path.cwd())}), text=True, check=True)
+
+
+ECHO = Path(__file__).parent / "fixtures/modules/provider-echo"
+
+
+@pytest.fixture
+def echo(repo, tmp, monkeypatch):
+    import shutil
+
+    shutil.copytree(ECHO, Path(".ultra_flow/modules/provider-echo"))
+    toml = Path(".ultra_flow/modules/provider-echo/module.toml")
+    toml.write_text(toml.read_text().replace('"python"', json.dumps(sys.executable)))
+    monkeypatch.setenv("ECHO_MARK", str(tmp / "echo-runs"))
+    return tmp / "echo-runs"
+
+
+def test_custom_provider_items_carry_its_source_id_and_stale_flag(echo, capsys):
+    items = query(capsys, "--tags", "java")
+    assert [(i["source"], i["path"], i["stale"]) for i in items] == [
+        ("project", str(Path(".ultra_flow/knowledge/java.md").resolve()), False), ("provider-echo", "echo://java", True)]
+    assert echo.read_text() == "search\n"
+
+
+def test_slow_provider_fails_open(echo, monkeypatch, capsys):
+    monkeypatch.setenv("ECHO_SLEEP", "5")
+    Path(".ultra_flow/config.toml").write_text("[modules.provider-echo.params]\ntimeout = 0.5\n")
+    assert cli.main(["context", "--tags", "java", "--json"]) == 0
+    out = capsys.readouterr()
+    assert [i["source"] for i in json.loads(out.out)] == ["project"]
+    assert "uf: provider provider-echo unavailable: timed out after 0.5 s" in out.err
+
+
+def test_provider_off_is_not_run(echo, capsys):
+    Path(".ultra_flow/config.toml").write_text('[modules.provider-echo]\nmode = "off"\n[modules.knowledge-project]\nmode = "off"\n')
+    assert query(capsys, "--tags", "java") == []
+    assert not echo.exists()
+
+
+def test_invalid_output_is_unavailable(echo, capsys):
+    script = Path(".ultra_flow/modules/provider-echo/provider.py")
+    script.write_text("print('not json')\n")
+    assert cli.main(["context", "--tags", "java", "--json"]) == 0
+    assert "uf: provider provider-echo unavailable: exit 0, invalid JSON" in capsys.readouterr().err
+
+
+def test_builtin_provider_operations(repo):
+    state_dir = str(Path(".ultra_flow").resolve())
+    java = str(Path(".ultra_flow/knowledge/java.md"))
+    found = context.provide("project", {"operation": "search", "tags": ["java"], "state": ".ultra_flow"})
+    assert [Path(i["path"]).name for i in found["items"]] == ["java.md"] and "spring" in found["vocab"]
+    assert context.provide("project", {"operation": "fetch", "path": java, "state": ".ultra_flow"})["item"]["version"] == "2"
+    first = context.provide("project", {"operation": "version", "state": state_dir})["version"]
+    write(repo, "new.md", "tags: [go]")
+    assert context.provide("project", {"operation": "version", "state": state_dir})["version"] != first

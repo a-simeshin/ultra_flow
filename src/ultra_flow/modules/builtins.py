@@ -246,6 +246,15 @@ def tracker(req: dict) -> dict:
     return run(req)
 
 
+def _knowledge(layer: str):
+    def provider(req: dict) -> dict:
+        from ultra_flow.context import provide
+
+        return provide(layer, req)
+
+    return provider
+
+
 BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13, "tracker": tracker}
 
 
@@ -255,3 +264,4 @@ def main(module_id: str) -> int:
         return 0
     print(json.dumps(BUILTINS[module_id](json.loads(sys.stdin.read() or "{}"))))
     return 0
+BUILTINS |= {f"knowledge-{layer}": _knowledge(layer) for layer in ("project", "user", "bundle")}
