@@ -3,3 +3,6 @@ description = "Lint changed Swift files"
 events = ["task_end"]
 scope = ["**/*.swift"]
 command = ["python", "{dir}/../validate.py", "swiftlint", "lint", "--strict"]
+
+[params]
+timeout = 120
