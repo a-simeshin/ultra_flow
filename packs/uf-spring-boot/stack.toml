@@ -1,0 +1,30 @@
+versions = ">=4,<5"
+knowledge = "knowledge"
+validators = ["archunit"]
+
+[detect]
+# Confirm Boot before approval. Other JVM frameworks also use application files.
+markers = ["application.properties", "application.yml", "application.yaml"]
+dependencies = ["org.springframework.boot:spring-boot", "org.springframework.boot:spring-boot-starter", "org.springframework.boot:spring-boot-starter-webmvc", "org.springframework.boot:spring-boot-starter-webflux"]
+
+[commands]
+junit = true
+test = 'if [ -f mvnw ]; then ./mvnw -q test; else ./gradlew test; fi'
+
+[commands.check]
+fast = 'if [ -f mvnw ]; then ./mvnw -q test; else ./gradlew test; fi'
+full = 'if [ -f mvnw ]; then ./mvnw -q verify; else ./gradlew check; fi'
+
+[commands.windows]
+test = 'if exist .\mvnw.cmd (.\mvnw.cmd -q test) else (.\gradlew.bat test)'
+
+[commands.windows.check]
+fast = 'if exist .\mvnw.cmd (.\mvnw.cmd -q test) else (.\gradlew.bat test)'
+full = 'if exist .\mvnw.cmd (.\mvnw.cmd -q verify) else (.\gradlew.bat check)'
+
+# Review the target type before treating a mock as a database replacement.
+[tokens.mock_framework]
+rules = [
+    { id = "MockBean", pattern = 'MockBean', in = "code" },
+    { id = "MockitoBean", pattern = 'MockitoBean', in = "code" },
+]
