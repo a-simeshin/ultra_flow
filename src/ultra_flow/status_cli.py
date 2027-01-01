@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from ultra_flow import journal, project, state
+from ultra_flow.gates import a4
 from ultra_flow.next import describe, render
 
 
@@ -82,6 +83,9 @@ def task(args: argparse.Namespace) -> int:
         if args.task not in ids:
             raise state.StateError(f"{args.change} has no task {args.task!r} (tasks: {', '.join(ids)})")
         if args.result == "start":
+            if refused := a4.evaluate(p, args.change, {}, "start"):
+                print(f"uf: {refused['reason']}", file=sys.stderr)
+                return 1
             journal.append(s, args.change, "task_start", task=args.task)
         else:
             journal.append(s, args.change, "task_result", task=args.task, result=args.result, message=args.message)

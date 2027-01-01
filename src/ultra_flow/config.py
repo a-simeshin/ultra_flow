@@ -11,7 +11,7 @@ from ultra_flow import modules
 from ultra_flow.modules import testing
 
 RANK = {"off": 0, "warn": 1, "block": 2}
-TABLES = {"review", "approval", "check", "stuck", "locate", "language", "wait", "update", "forge", "b9"}
+TABLES = {"review", "approval", "stuck", "locate", "language", "wait", "update", "forge", "b9", "knowledge", "check"}
 SCALARS = {"profile", "uf_version", "okf_path"}
 PROFILE_META = {"indicators", "product", "checks"}  # describe the profile; E12 reads them
 
@@ -33,6 +33,15 @@ def _read(path: Path) -> dict:
         return tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as exc:
         raise ConfigError(f"{path}: {exc}") from exc
+
+
+def user_okf_path() -> Path | None:
+    value = _read(user_file()).get("okf_path")
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"{user_file()}: okf_path must be a non-empty string")
+    return Path(value).expanduser()
 
 
 def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict:
