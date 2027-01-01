@@ -1,1 +1,1 @@
-{"change": "demo", "task": "1", "contract": {"name": "demo", "tasks": [{"id": "1", "title": "add", "files": ["calc.py"], "tests": [], "depends": [], "check": "python -c \"import calc; assert calc.add(1, 1) == 2\""}]}}
+{"change": "demo", "task": "1", "contract": {"name": "demo", "tasks": [{"id": "1", "title": "add", "files": ["calc.py"], "tests": [], "depends": [], "check": "python -B -c \"import calc; assert calc.add(1, 1) == 2\""}]}}

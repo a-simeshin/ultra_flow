@@ -1,0 +1,9 @@
+# Headless via bench/live.py (claude -p, Sonnet, project settings).
+prompt = "Use GSD Core to complete this task. {prompt}"
+
+# Checked 2027-01-01. https://github.com/open-gsd/gsd-core/blob/87a7d731b1d7e4d59889600e6ea2e4126b9ef814/README.md
+# https://github.com/open-gsd/gsd-core/blob/87a7d731b1d7e4d59889600e6ea2e4126b9ef814/package.json
+# Flags verified with the pinned CLI help and a project install.
+version = "1.26.0"
+local_settings = true
+install = [["npx", "--yes", "@opengsd/gsd-core@{version}", "--claude", "--local"]]

@@ -6,6 +6,7 @@ import sys
 from collections.abc import Callable
 
 from ultra_flow import health
+from ultra_flow import project as project_
 from ultra_flow.hooks import dialects, gates, session
 from ultra_flow.hooks.event import Event, Verdict
 
@@ -39,6 +40,7 @@ def run(runtime: str, name: str, stdin: str) -> dict | None:
                 return None
             return dialects.output(dialect, name, failures.format_changed(runtime, name, payload, problems), None)
         event = dialect.parse(name, payload)
+        project_.mcp_write(event)
         session.count(event)
         if os.environ.get("ULTRA_FLOW") == "off":
             failures.ungated(event)

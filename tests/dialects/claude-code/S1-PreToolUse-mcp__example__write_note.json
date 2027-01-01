@@ -1,0 +1,17 @@
+{
+ "session_id": "14ec439f-cd7c-46a7-b2b3-cc18e3568f3a",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "93d2c055-74f8-458b-82c2-421090421d80",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PreToolUse",
+ "tool_name": "mcp__example__write_note",
+ "tool_input": {
+  "path": "@TMP@/proj/src/forbidden.md",
+  "text": "note\n"
+ },
+ "tool_use_id": "toolu_01LX3HbDKRHNiwpd8R1ao7X7"
+}

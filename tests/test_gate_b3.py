@@ -8,7 +8,7 @@ from ultra_flow import project
 from ultra_flow.gates import b3
 
 FIXED = "def add(a, b):\n    return a + b\n"
-CHECK = [sys.executable, "-c", "import calc; assert calc.add(2, 2) == 4"]
+CHECK = [sys.executable, "-B", "-c", "import calc; assert calc.add(2, 2) == 4"]
 
 
 @pytest.fixture
@@ -80,3 +80,10 @@ def test_restore_mismatch_keeps_the_backup(proj, monkeypatch):
     with pytest.raises(b3.RestoreError, match="the backup is in"):
         b3.check(proj, "demo", contract(CHECK), "1", ["calc.py", "helper.py"])
     assert (proj.state / b3.RUNS / "1" / "backup" / "calc.py").read_text() == FIXED
+
+
+def test_dirty_run_is_not_evidence_of_a_failing_test(proj):
+    cmd = [sys.executable, "-c", "from pathlib import Path; Path('leak').touch()"]
+    result = b3.check(proj, "demo", contract(cmd), "1", ["calc.py", "helper.py"])
+    assert result["verdict"] == "fail" and "T10: leak" in result["reason"]
+    assert (proj.root / "calc.py").read_text() == FIXED
