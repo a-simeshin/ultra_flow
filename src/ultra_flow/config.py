@@ -35,7 +35,12 @@ def _read(path: Path) -> dict:
 
 
 def user_okf_path() -> Path | None:
-    value = _read(user_file()).get("okf_path")
+    data = _read(user_file())
+    knowledge = data.get("knowledge", {})
+    base = knowledge.get("user_base") if isinstance(knowledge, dict) else None
+    if isinstance(base, str) and base.strip():
+        return Path(base.strip()).expanduser()
+    value = data.get("okf_path")
     if value is None:
         return None
     if not isinstance(value, str) or not value.strip():

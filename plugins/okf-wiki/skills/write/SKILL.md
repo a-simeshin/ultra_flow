@@ -5,6 +5,12 @@ description: Record an approved OKF project update or lesson, maintain its tags 
 
 ## Locate the wiki
 
+For a project lesson in `.ultra_flow/knowledge/`, use that directory as
+BASE and skip user wiki lookup. Create the tagged page directly under BASE,
+follow the dictionary and validation steps below with `--no-push`, and leave
+publication to the project workflow. For an approved user wiki edit, proceed
+as follows.
+
 Read the user TOML file in the user's home directory under
 `.config/ultra_flow/config.toml` or at `%APPDATA%\ultra_flow\config.toml` on
 Windows. If set, `XDG_CONFIG_HOME` replaces the configuration directory

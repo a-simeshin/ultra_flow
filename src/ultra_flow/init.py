@@ -11,7 +11,7 @@ import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ultra_flow import __version__, approval, coexist, config, config_set, state, visual
+from ultra_flow import __version__, approval, config, config_set, context, state, visual
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.b11 import published_library_warning
 from ultra_flow.principles.registry import PRINCIPLES
@@ -167,7 +167,7 @@ def _commands(root):
 
 def _principles(project, profiles):
     previous = selection.read(project.state).get("principles", {})
-    installed = "okf-wiki" in coexist._plugins()
+    installed = context.wiki_installed(project.root)
     entries = {}
     for p in sorted(PRINCIPLES, key=lambda rule: rule.group):
         if p.group == "mechanism" or (p.id == "B10" and not installed):

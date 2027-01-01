@@ -16,6 +16,19 @@ from ultra_flow.modules import protocol
 BUNDLE = Path(__file__).resolve().parents[1] / "bundle/knowledge"
 
 
+def wiki_installed(root: Path) -> bool:
+    """Recognize the plugin registry, a configured user base or a standalone skill."""
+    from ultra_flow import coexist, install, runtimes
+
+    if "okf-wiki" in coexist._plugins() or config.user_okf_path():
+        return True
+    skills = [Path.home() / ".agents/skills", root / ".agents/skills"]
+    for runtime in runtimes.load_all().values():
+        skills.extend(install.destination(runtime, root, local) / "skills" for local in (True, False))
+    return any((directory / name / "SKILL.md").is_file() for directory in skills
+               for name in ("okf-wiki", "okf-wiki/read", "okf-wiki/write", "okf-wiki-read", "okf-wiki-write"))
+
+
 def scalar(value: str) -> str:
     return value.strip().strip("'\"")
 
@@ -248,6 +261,7 @@ def task_tags(directory: Path | None, ref: str) -> tuple[set[str], frozenset[str
 
 
 def add(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--wiki-status", action="store_true", help="check for okf-wiki without querying providers")
     parser.add_argument("--tags", metavar="a,b", help="add comma-separated tags to the selection")
     parser.add_argument("--task", metavar="CHANGE/TASK", help="read tags from a contract task")
     parser.add_argument("--vocab", action="store_true", help="list known tags")
@@ -259,11 +273,16 @@ def run(args: argparse.Namespace) -> int:
     if args.budget is not None and args.budget < 0:
         print("uf: --budget must be nonnegative", file=sys.stderr)
         return 2
-    if not (args.tags or args.task or args.vocab):
+    if not (args.tags or args.task or args.vocab or args.wiki_status):
         print("uf: expected --tags, --task or --vocab", file=sys.stderr)
         return 2
     try:
         p = project.find(Path(args.project), shared=True)
+        if args.wiki_status:
+            installed = wiki_installed(p.root if p else Path(args.project))
+            print(json.dumps({"installed": installed}) if args.json else
+                  "okf-wiki available" if installed else "okf-wiki absent: skipped wiki research and lesson recording.")
+            return 0
         directory = p.state if p else None
         tags = {t.strip() for t in (args.tags or "").split(",") if t.strip()}
         exceptions = frozenset()
@@ -276,6 +295,9 @@ def run(args: argparse.Namespace) -> int:
         return 1
     for _, line in unavailable:
         print(f"uf: {line}", file=sys.stderr)
+    if not args.vocab:
+        result["unavailable"] = [line for _, line in unavailable]
+        result["stale"] = [{k: item[k] for k in ("source", "path")} for item in result["items"] if item["stale"]]
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     elif args.vocab:
@@ -283,6 +305,10 @@ def run(args: argparse.Namespace) -> int:
     else:
         for item in result["items"]:
             print(render(item), end="")
+        for line in result["overrides"]:
+            print(f"uf: {line}", file=sys.stderr)
+        for item in result["stale"]:
+            print(f"uf: stale: [{item['source']}] {item['path']}", file=sys.stderr)
         for item in result["overflow"]:
             print(f"uf: overflow: [{item['source']}] {item['path']}", file=sys.stderr)
     return int(any(mode == "block" for mode, _ in unavailable))

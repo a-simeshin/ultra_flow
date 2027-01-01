@@ -12,3 +12,8 @@ its filename, for example `Class: M (public API change, see classes.md)`.
 
 At change handoff, the analyst must show the `Principles:` line from
 `uf approve --request <change>` verbatim in the final Next block.
+
+Use the knowledge skill during analyst research, when preparing each builder
+prompt, and after the build, DIVERGENCE or a human correction. Include any
+pending lesson proposal and provider warnings in the Next block immediately
+after the verbatim output.

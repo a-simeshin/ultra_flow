@@ -1,3 +1,4 @@
 d52210e903d31202247bf5af9d5eeb364bc28d4c2d68cc3b711bd7bc41b2ef6a  agents/uf-plan-reviewer.toml
 a8e7bee9683e2387cf5e85cfb7b5b73d873c0f30d2efcb9672611df55d30313b  agents/uf-verification.toml
 cee6d1f6a8699e8ec6943229b8c71a2ddb1ff215c22ae6df3d77a4179294491f  hooks.json
+d05188dadf2a748c525a4b04dd9c4f67693fed0067fda88acaad37618b95bedb  skills/uf-knowledge/SKILL.md

@@ -1,3 +1,4 @@
 2388c5fc3ca1a8a625494fccbe30da32cb2ad698bc3991bd8015e576ec3254c2  agents/uf-plan-reviewer.md
 e868b057a34192f52f1e0979acf78ca41b6fe36f9883af4107bb18653fc601bf  agents/uf-verification.md
 5f688719702175deec99e7ceb78a050030f0540a25622e4e5fe35c09b3112eb2  settings.json
+d05188dadf2a748c525a4b04dd9c4f67693fed0067fda88acaad37618b95bedb  skills/uf-knowledge/SKILL.md
