@@ -41,7 +41,7 @@ def page(text: str) -> tuple[dict, str]:
     return fields, text[match.end():]
 
 
-BUILTIN = {"knowledge-project": "project", "knowledge-user": "user", "knowledge-bundle": "bundle"}
+BUILTIN = {"knowledge-project": "project", "knowledge-user": "user", "knowledge-obsidian": "obsidian", "knowledge-bundle": "bundle"}
 
 
 def roots(layer: str, directory: Path | None) -> list[Path]:
@@ -64,6 +64,10 @@ def dictionary(body: str):
 
 def provide(layer: str, req: dict) -> dict:
     """A built-in provider: operations search (by tags), fetch (one page by path) and version (of the layer)."""
+    if layer == "obsidian":
+        from ultra_flow.context import obsidian
+
+        return obsidian.provide(req)
     directory = Path(req["state"]) if req.get("state") else None
     operation, requested = req.get("operation", "search"), set(req.get("tags", []))
     items, known, versions = [], set(), []

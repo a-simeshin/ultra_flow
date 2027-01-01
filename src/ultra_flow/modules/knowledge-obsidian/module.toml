@@ -1,0 +1,5 @@
+id = "knowledge-obsidian"
+kind = "provider"
+description = "Markdown notes in Obsidian vaults configured under [modules.knowledge-obsidian.params] with vaults = [path, ...]"
+command = ["uf", "module", "run", "knowledge-obsidian"]
+default_mode = "warn"
