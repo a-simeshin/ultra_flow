@@ -4,7 +4,7 @@
 
 [[hook]]
 kind = "pre_tool"
-tools = ["write", "edit", "multi_edit", "notebook_edit", "skill"]
+tools = ["write", "edit", "multi_edit", "notebook_edit", "skill", "plan_exit"]
 timeout = 10
 fail_closed = true
 
