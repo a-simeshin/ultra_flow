@@ -1,0 +1,33 @@
+versions = ">=1.26"
+knowledge = "knowledge"
+validators = ["go-vet", "golangci-lint", "staticcheck", "govulncheck"]
+
+[detect]
+markers = ["go.mod"]
+
+[commands]
+bootstrap = ["go", "mod", "download"]
+format = ["gofmt", "-w", "{files}"]
+lint = ["golangci-lint", "run", "./..."]
+typecheck = ["go", "build", "./..."]
+audit = ["govulncheck", "./..."]
+test = ["gotestsum", "--junitfile", "junit.xml", "--", "./..."]
+junit = true
+
+[commands.check]
+fast = ["gotestsum", "--junitfile", "junit.xml", "--", "-failfast", "./..."]
+full = ["gotestsum", "--junitfile", "junit.xml", "--", "-count=1", "./..."]
+
+[paths]
+tests = ["**/*_test.go", "**/testdata/**"]
+generated = ["**/*.pb.go", "**/zz_generated*.go"]
+lockfiles = ["go.sum"]
+
+[grammar]
+package = "tree-sitter-go"
+comments = ["//", "/*"]
+
+[tokens.sleep]
+rules = [
+    { id = "time.Sleep", pattern = 'time.Sleep', in = "code" },
+]

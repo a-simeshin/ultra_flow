@@ -1,0 +1,8 @@
+id = "go-vet"
+description = "Check Go packages for suspicious constructs"
+events = ["task_end"]
+scope = ["**/*.go", "**/go.mod", "**/go.sum"]
+command = ["python", "{dir}/../validate.py", "go", "vet", "./..."]
+
+[params]
+timeout = 120

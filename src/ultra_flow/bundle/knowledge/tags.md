@@ -14,6 +14,8 @@ type: Dictionary
 - e2e: End-to-end tests
 - errors: Error handling and validation
 - frontend: User interfaces and browser applications
+- go: Go
+- go126: Go 1.26 and later
 - http: HTTP clients and servers
 - integration: Integration tests with real dependencies
 - io: File and resource management
