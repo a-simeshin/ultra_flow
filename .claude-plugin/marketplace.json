@@ -122,6 +122,21 @@
       "name": "uf-ktor",
       "source": "./packs/uf-ktor",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-pydata",
+      "source": "./packs/uf-pydata",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-pyspark",
+      "source": "./packs/uf-pyspark",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-airflow",
+      "source": "./packs/uf-airflow",
+      "version": "0.1.0"
     }
   ]
 }

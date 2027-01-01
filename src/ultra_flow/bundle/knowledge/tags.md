@@ -3,6 +3,7 @@ type: Dictionary
 ---
 # Knowledge tags
 
+- airflow: Apache Airflow
 - api: API design, implementation and contracts
 - aspnetcore: ASP.NET Core
 - aspnetcore10: ASP.NET Core 10 and later
@@ -48,6 +49,8 @@ type: Dictionary
 - php: PHP
 - php84: PHP 8.4 and later
 - powershell7: PowerShell 7.5 and later
+- pydata: Python data analysis
+- pyspark: PySpark
 - python: Python
 - python312: Python 3.12 and later
 - react: React

@@ -1,0 +1,23 @@
+id = "airflow-import"
+description = "Import DAG files under dags/ when Airflow is installed"
+events = ["task_end"]
+scope = ["**/dags/**/*.py"]
+command = ["python", "{dir}/../validate.py", "python", "-c", '''
+import sys
+from importlib.util import find_spec
+from pathlib import Path
+
+if find_spec("airflow") is None:
+    sys.exit()
+from airflow.models.dagbag import DagBag
+
+folders = {parent for path in sys.argv[2:] for parent in Path(path).parents if parent.name == "dags"}
+for folder in sorted(folders):
+    sys.path.insert(0, str(folder.resolve()))
+    bag = DagBag(dag_folder=str(folder.resolve()), include_examples=False, safe_mode=False)
+    if bag.import_errors:
+        sys.exit(str(bag.import_errors))
+''']
+
+[params]
+timeout = 60

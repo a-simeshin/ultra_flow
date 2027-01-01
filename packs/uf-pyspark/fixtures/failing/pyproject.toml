@@ -1,0 +1,8 @@
+[project]
+name = "pyspark-example"
+version = "0.1.0"
+dependencies = ["pyspark"]
+
+[tool.pytest.ini_options]
+python_files = ["spec.py"]
+pythonpath = ["src", "."]
