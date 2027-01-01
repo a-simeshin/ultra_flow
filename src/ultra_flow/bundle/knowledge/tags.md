@@ -29,11 +29,15 @@ type: Dictionary
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
+- opentofu: OpenTofu
+- opentofu113: OpenTofu 1.13 and later
 - python: Python
 - python312: Python 3.12 and later
 - react: React
 - rust: Rust
 - rust185: Rust 1.85 and later
+- terraform: Terraform
+- terraform19: Terraform 1.9 and later
 - testing: Test design and implementation
 - tokio: Tokio
 - tokio1: Tokio 1.x

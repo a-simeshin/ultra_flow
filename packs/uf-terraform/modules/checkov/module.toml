@@ -1,0 +1,8 @@
+id = "checkov"
+description = "Check Terraform security policies"
+events = ["task_end"]
+scope = ["**/*.tf", "**/*.tf.json", "**/*.tofu", "**/*.tofu.json", "**/*.tftest.hcl", "**/*.tofutest.hcl", "**/*.tftest.json", "**/*.tofutest.json"]
+command = ["python", "{dir}/../validate.py", "checkov", "-d", ".", "--framework", "terraform"]
+
+[params]
+timeout = 120

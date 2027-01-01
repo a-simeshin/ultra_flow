@@ -1,0 +1,40 @@
+versions = ">=1.9"
+knowledge = "knowledge"
+validators = ["terraform-validate", "tflint", "trivy", "checkov"]
+
+[detect]
+markers = ["main.tf", "main.tf.json", "versions.tf", "providers.tf", "variables.tf", "outputs.tf", "main.tofu", "main.tofu.json", "versions.tofu", "providers.tofu", "variables.tofu", "outputs.tofu", ".terraform.lock.hcl"]
+
+[commands]
+bootstrap = ["terraform", "init", "-backend=false"]
+format = ["terraform", "fmt", "{files}"]
+lint = ["tflint", "--recursive"]
+typecheck = ["terraform", "validate", "-no-color"]
+audit = ["trivy", "config", "--exit-code", "1", "."]
+test = ["terraform", "test", "-junit-xml=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["terraform", "test", "-junit-xml=junit.xml"]
+full = ["terraform", "test", "-junit-xml=junit.xml"]
+
+[paths]
+tests = ["**/tests/**", "**/*.tftest.hcl", "**/*.tftest.json", "**/*.tofutest.hcl", "**/*.tofutest.json"]
+generated = ["**/.terraform/**", "**/*.tfstate", "**/*.tfstate.backup", "**/*.tfplan"]
+lockfiles = [".terraform.lock.hcl"]
+
+[grammar]
+package = "tree-sitter-hcl"
+comments = ["#", "//", "/*"]
+
+[tokens.mock_framework]
+rules = [
+    { id = "mock_provider", pattern = 'mock_provider', in = "code" },
+    { id = "override_resource", pattern = 'override_resource', in = "code" },
+]
+
+[tokens.clock_random]
+rules = [
+    { id = "timestamp", pattern = 'timestamp(', in = "code" },
+    { id = "uuid", pattern = 'uuid(', in = "code" },
+]
