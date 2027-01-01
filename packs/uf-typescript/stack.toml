@@ -1,3 +1,48 @@
+versions = ">=6,<8"
+knowledge = "knowledge"
+validators = ["eslint", "tsc", "prettier"]
+
+[detect]
+markers = ["tsconfig.json"]
+dependencies = ["typescript"]
+
+[commands]
+bootstrap = ["npm", "ci"]
+format = ["npx", "--no", "--", "prettier", "--write", "{files}"]
+lint = ["node", "-e", """
+const major = parseInt(require('typescript/package.json').version)
+const lint = major >= 7 ? 'biome lint --error-on-warnings' : 'eslint'
+require('node:child_process').execSync('npx --no -- ' + lint + ' .', {stdio: 'inherit'})
+"""]
+typecheck = ["npx", "--no", "--", "tsc", "--noEmit"]
+audit = ["npm", "audit"]
+test = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["npm", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows]
+bootstrap = ["npm.cmd", "ci"]
+format = ["npx.cmd", "--no", "--", "prettier", "--write", "{files}"]
+typecheck = ["npx.cmd", "--no", "--", "tsc", "--noEmit"]
+audit = ["npm.cmd", "audit"]
+test = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows.check]
+fast = ["npm.cmd", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[paths]
+tests = ["**/__tests__/**", "**/tests/**", "**/*.test.ts", "**/*.spec.ts", "**/*.test.tsx", "**/*.spec.tsx"]
+generated = ["**/node_modules/**", "**/dist/**", "**/coverage/**", "**/*.generated.ts", "**/*.tsbuildinfo"]
+lockfiles = ["package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock"]
+
+[grammar]
+package = "tree-sitter-typescript"
+comments = ["//", "/*", "// eslint-disable*", "// @ts-expect-error", "// @ts-ignore", "/// <reference>", "/* webpackChunkName */", "// prettier-ignore"]
+
 [tokens.mock_framework]
 rules = [
     { id = "jest.mock", pattern = 'jest.mock', in = "code" },

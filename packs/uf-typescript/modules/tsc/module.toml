@@ -1,0 +1,5 @@
+id = "tsc"
+description = "Type-check the TypeScript project"
+events = ["task_end"]
+scope = ["**/*.ts", "**/*.tsx"]
+command = ["python", "{dir}/../validate.py", "tsc"]

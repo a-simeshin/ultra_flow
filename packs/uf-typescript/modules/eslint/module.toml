@@ -1,0 +1,5 @@
+id = "eslint"
+description = "Lint changed TypeScript files with ESLint or Biome"
+events = ["task_end"]
+scope = ["**/*.ts", "**/*.tsx"]
+command = ["python", "{dir}/../validate.py", "eslint"]

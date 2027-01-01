@@ -25,4 +25,7 @@ type: Dictionary
 - python312: Python 3.12 and later
 - react: React
 - testing: Test design and implementation
+- typescript: TypeScript
+- typescript6: TypeScript 6
+- typescript7: TypeScript 7
 - typing: Static types and type checking
