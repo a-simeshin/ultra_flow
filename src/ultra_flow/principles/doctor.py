@@ -6,7 +6,7 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from ultra_flow import approval_cli, coexist, config, state
+from ultra_flow import approval_cli, coexist, config, sources, state
 from ultra_flow.doctor_platform import check_platform
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.b11 import linters
@@ -189,11 +189,16 @@ def readiness(root: Path, as_json: bool, verify: bool = False) -> int:
 
         if (project.state / "uf.lock").exists():
             rows.append(lock.row(project))
-        if verify:
+        if verify and not sources.offline(config._read(config.user_file())):
             rows.extend(lock.verify(project))
         rows += coexist.rows(project.root)
     except (OSError, ValueError) as exc:
         rows.append({"id": "config", "status": "fail", "detail": str(exc), "fix": t("Check configuration and rerun uf doctor")})
+    try:
+        settings = config._read(config.user_file())
+        rows.extend(sources.check(project.state, settings))
+    except (OSError, ValueError) as exc:
+        rows.append({"id": "sources", "status": "fail", "detail": str(exc), "fix": "Check installation sources"})
     status, detail, fix = check_platform(project.root)
     rows.append({"id": "platform", "status": status, "detail": detail, "fix": fix})
     if as_json:

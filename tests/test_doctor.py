@@ -84,7 +84,7 @@ def test_weakened_json_and_language_fallback(tmp_path):
     assert doctor(root).splitlines()[0] == "Weakened guarantees: approval warn"
     data = json.loads(doctor(root, "--json"))
     assert data["weakened"] == "Weakened guarantees: approval warn"
-    assert [row["id"] for row in data["checks"]] == ["A1", "A3", "A4", "T11", "enforcement", "platform"]
+    assert [row["id"] for row in data["checks"]] == ["A1", "A3", "A4", "T11", "enforcement", "sources", "platform"]
     assert data["checks"][0]["status"] == "warn"
     assert all(set(row) == {"id", "status", "detail", "fix"} for row in data["checks"])
 
