@@ -9,8 +9,17 @@ from ultra_flow import coexist
 
 FIXTURES = Path(__file__).parent / "fixtures" / "coexist"
 DESCRIPTORS = sorted(coexist.shipped().glob("*.toml")) + sorted(FIXTURES.glob("*/.ultra_flow/coexist/*.toml"))
-# Detect fixtures: project tree id -> (framework id, version). Later issues add rows.
-TREES = {"example": ("example", "1.4.2")}
+# Each fixture directory is named after its framework. None means no version source.
+TREES = {
+    "example": "1.4.2",
+    "superpowers": None,
+    "matt-pocock-skills": None,
+    "gsd-core": None,
+    "openspec": None,
+    "ponytail": "4.8.4",
+    "impeccable": None,
+    "diagram-design": None,
+}
 
 
 def uf(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
@@ -42,12 +51,12 @@ def test_check_types_and_ranges():
 
 
 @pytest.mark.parametrize("tree", TREES)
-def test_detect_fixture(tree):
+def test_detect_fixture(tree, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(FIXTURES / tree / ".claude"))
     result = uf("-C", str(FIXTURES / tree), "coexist", "detect", "--json")
     assert result.returncode == 0, result.stdout + result.stderr
     found = {f["id"]: f["version"] for f in json.loads(result.stdout)["frameworks"]}
-    fid, version = TREES[tree]
-    assert found == {fid: version}
+    assert found == {tree: TREES[tree]}
 
 
 def _project(tmp_path: Path, version: str) -> Path:

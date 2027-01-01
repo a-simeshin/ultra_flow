@@ -1,0 +1,13 @@
+schema_version = 1
+id = "diagram-design"
+name = "Diagram Design"
+version_range = ">=2.6,<2.7"
+write_mcp_tools = []
+
+[detect]
+plugin_ids = ["diagram-design"]
+files = [".agents/skills/diagram-design/SKILL.md", ".claude/skills/diagram-design/SKILL.md"]
+
+[source]
+checked_on = "2026-12-31"
+checked_version = "2.6"

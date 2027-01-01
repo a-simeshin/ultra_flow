@@ -1,0 +1,13 @@
+schema_version = 1
+id = "ponytail"
+name = "Ponytail"
+version_range = ">=4.8,<4.9"
+write_mcp_tools = []
+
+[detect]
+plugin_ids = ["ponytail"]
+files = [".agents/skills/ponytail/SKILL.md", ".claude/skills/ponytail/SKILL.md"]
+
+[source]
+checked_on = "2026-12-31"
+checked_version = "4.8.4"

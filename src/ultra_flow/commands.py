@@ -29,6 +29,7 @@ from ultra_flow import (
     runtimes,
     scaffold,
     slot_cli,
+    sources,
     stacks,
     status_cli,
     tracker,
@@ -147,6 +148,7 @@ COMMANDS["approve"] = ("request or record approval of a change", approval_cli.ad
 COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch is green", done.add, done.run)
 COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
+COMMANDS["install-route"] = ("print installation commands for the selected sources", lambda p: None, sources.run)
 COMMANDS["profile"] = ("setup interview answers, and discipline profiles: list, show <name>, for <file>", profile_cli.add, profile_cli.run)
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
@@ -187,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command not in ("hook", "init"):
         _recover_b3(Path(args.project))
-    if args.command not in ("update", "hook", "init") and sys.stdin.isatty() and sys.stdout.isatty():
+    if args.command not in ("update", "hook", "init", "doctor", "install-route") and sys.stdin.isatty() and sys.stdout.isatty():
         update.check(Path(args.project))
     return COMMANDS[args.command][2](args)
 

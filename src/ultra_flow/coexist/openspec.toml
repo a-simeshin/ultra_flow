@@ -1,0 +1,44 @@
+schema_version = 1
+id = "openspec"
+name = "OpenSpec"
+version_range = ">=2.5,<2.6"
+write_mcp_tools = []
+bookkeeping_paths = ["openspec/specs/**"]
+
+[detect]
+plugin_ids = ["openspec"]
+dirs = ["openspec"]
+
+[[lifecycle]]
+skill = "openspec-apply-change"
+route_to = "ultra_flow:uf build"
+reason = "Build the approved uf change. Run /ultra_flow:uf build."
+applies_to = "uf_changes"
+
+[[lifecycle]]
+skill = "openspec-archive"
+route_to = "ultra_flow:uf done"
+reason = "Finish the uf change before archiving it. Run /ultra_flow:uf done."
+applies_to = "uf_changes"
+
+[[lifecycle]]
+skill = "openspec-ff"
+route_to = "ultra_flow:uf groom"
+reason = "Prepare the change for uf review. Run /ultra_flow:uf groom."
+applies_to = "uf_changes"
+
+[[lifecycle]]
+skill = "openspec-continue"
+route_to = "ultra_flow:uf groom"
+reason = "Continue planning the uf change. Run /ultra_flow:uf groom."
+applies_to = "uf_changes"
+
+[[lifecycle]]
+skill = "openspec-update"
+route_to = "ultra_flow:uf groom"
+reason = "Review changes to the uf plan before building. Run /ultra_flow:uf groom."
+applies_to = "uf_changes"
+
+[source]
+checked_on = "2026-12-31"
+checked_version = "2.5"
