@@ -62,6 +62,16 @@
       "name": "uf-tokio",
       "source": "./packs/uf-tokio",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-csharp",
+      "source": "./packs/uf-csharp",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-aspnetcore",
+      "source": "./packs/uf-aspnetcore",
+      "version": "0.1.0"
     }
   ]
 }

@@ -1,0 +1,24 @@
+versions = ">=10"
+knowledge = "knowledge"
+validators = ["aspnetcore-analyzers"]
+
+[detect]
+markers = ["appsettings.json", "appsettings.Development.json", "Startup.cs"]
+
+# Doctor checks each pack independently of its base.
+[commands]
+junit = true
+
+[commands.check]
+fast = ["dotnet", "test", "--logger", "junit;LogFilePath=TestResults/{assembly}-{framework}.xml"]
+full = ["dotnet", "test", "--configuration", "Release", "--logger", "junit;LogFilePath=TestResults/{assembly}-{framework}.xml"]
+
+[tokens.database_fake]
+rules = [
+    { id = "EFCore.InMemory", pattern = 'UseInMemoryDatabase(', in = "code" },
+]
+
+[tokens.service_provider]
+rules = [
+    { id = "DI.BuildServiceProvider", pattern = 'BuildServiceProvider(', in = "code" },
+]

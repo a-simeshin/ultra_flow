@@ -4,11 +4,15 @@ type: Dictionary
 # Knowledge tags
 
 - api: API design, implementation and contracts
+- aspnetcore: ASP.NET Core
+- aspnetcore10: ASP.NET Core 10 and later
 - build: Build tools and dependency management
 - ci: Continuous integration
 - code: Coding conventions and language features
 - concurrency: Concurrent and asynchronous execution
 - config: Project and tool configuration
+- csharp: C#
+- csharp14: C# 14 and later
 - data: Data models and test data
 - db: Databases and persistence
 - django: Django
