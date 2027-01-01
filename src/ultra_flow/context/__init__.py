@@ -36,7 +36,7 @@ def page(text: str) -> tuple[dict, str]:
             key, _, value = line.partition(":")
             if key == "tags":
                 fields[key] = [scalar(v) for v in value.strip().strip("[]").split(",") if v.strip()]
-            elif key in ("topic", "enforce", "version", "timestamp"):
+            elif key in ("topic", "restricts", "kind", "enforce", "version", "timestamp"):
                 fields[key] = scalar(value)
     return fields, text[match.end():]
 
@@ -83,10 +83,11 @@ def provide(layer: str, req: dict) -> dict:
             item = {
                 "source": layer, "path": str(path), "version": version, "timestamp": fields.get("timestamp"),
                 "tags": sorted(tags), "topic": fields.get("topic") or ",".join(sorted(tags)),
-                "enforce": fields.get("enforce", "").lower() == "true", "body": body, "explicit_topic": "topic" in fields,
+                "enforce": fields.get("enforce", "").lower() == "true", "body": body,
+                **{k: fields[k] for k in ("kind", "restricts") if k in fields},
             }
             if operation == "fetch" and str(path) == req.get("path"):
-                return {"item": {k: v for k, v in item.items() if k != "explicit_topic"}}
+                return {"item": item}
             if tags and tags <= requested:
                 items.append(item)
     if operation == "fetch":
@@ -113,11 +114,54 @@ def providers(directory: Path | None) -> list[modules.Manifest]:
     return sorted(found, key=lambda m: (order.index(m.id) if m.id in BUILTIN else len(order), m.id))
 
 
-def select(directory: Path | None, requested: set[str], vocab: bool = False) -> tuple[list, list[tuple[str, str]]]:
-    """Ask every provider in order (project, user, bundle, then custom ones); returns the result and (mode, line)
-    for each unavailable provider, which fails open with no items."""
+PRIORITY = {"project": 0, "user": 1, "context7": 2, "knowledge-context7": 2, "provider-context7": 2, "bundle": 4}
+
+
+def render(item: dict) -> str:
+    suffix = ", stale" if item["stale"] else ""
+    return f"[{item['source']}] {item['path']} ({item['version']}{suffix})\n{item['body']}\n"
+
+
+def report(items: list[dict], requested: set[str], budget: int | None) -> dict:
+    """Resolve topics before budgeting so an oversized winner cannot revive a lower rule."""
+    def rank(item):
+        return PRIORITY.get(item["source"], 3), -len(requested.intersection(item.get("tags", [])))
+
+    api_topics = {i["topic"] for i in items if i.get("kind") == "api" and PRIORITY.get(i["source"]) == 2}
+    winners, overrides = {}, {}
+    selected, overflow = [], []
+    remaining = None if budget is None else budget * 4
+    for item in sorted(items, key=rank):
+        source, topic = item["source"], item["topic"]
+        restriction = source in ("project", "user") and item.get("restricts") == topic and topic in api_topics
+        if topic and not restriction:
+            winner = winners.setdefault(topic, source)
+            if winner != source:
+                overrides[f"{winner} overrides {source} on {topic}"] = None
+                continue
+        if remaining is not None:
+            size = len(render(item))
+            if size > remaining:
+                overflow.append({k: item[k] for k in ("source", "path", "version", "topic")})
+                continue
+            remaining -= size
+        selected.append(item)
+    return {"items": selected, "overrides": list(overrides), "overflow": overflow}
+
+
+def valid_page(item: object) -> bool:
+    return (isinstance(item, dict)
+            and all(isinstance(item.get(k), str) for k in ("body", "path", "version"))
+            and isinstance(item.get("tags", []), list)
+            and all(isinstance(tag, str) for tag in item.get("tags", []))
+            and (item.get("topic") is None or isinstance(item["topic"], str)))
+
+
+def select(directory: Path | None, requested: set[str], vocab: bool = False,
+           budget: int | None = None) -> tuple[list | dict, list[tuple[str, str]]]:
+    """Collect provider results and report unavailable providers separately."""
     cfg = config.load(directory)
-    items, known, unavailable, topics = [], set(), [], {}
+    items, known, unavailable = [], set(), []
     for m in providers(directory):
         mode = config.mode(cfg, m.id)
         if mode == "off":
@@ -132,19 +176,17 @@ def select(directory: Path | None, requested: set[str], vocab: bool = False) -> 
                 raise protocol.CallError("executable pack code stays off until uf trust exists")
             out = provide(BUILTIN[m.id], req) if own else protocol.call(m, req, Path.cwd(), params.get("timeout"), strict=True)
             got = out.get("items", [])
-            if not isinstance(got, list) or not all(isinstance(i, dict) and isinstance(i.get("body"), str) for i in got):
-                raise protocol.CallError("items: expected a list of pages with a body")
+            if not isinstance(got, list) or not all(valid_page(i) for i in got):
+                raise protocol.CallError("items: expected a list of pages with body, path, version and valid topic metadata")
         except (protocol.CallError, OSError, ValueError) as exc:
             unavailable.append((mode, f"provider {m.id} unavailable: {exc}"))
             continue
         for item in got:
-            topic = item.pop("explicit_topic", True) and item.get("topic")
-            # A page with its own topic hides the same topic from farther providers; tag-only pages all stay.
-            if topic and topics.setdefault(topic, m.id) != m.id:
-                continue
-            items.append({**item, "source": item["source"] if own else m.id, "stale": stale(item, params.get("freshness_days"))})
+            topic = item.get("topic") or ",".join(sorted(set(item.get("tags", []))))
+            items.append({**item, "topic": topic, "source": item["source"] if own else m.id,
+                          "stale": stale(item, params.get("freshness_days"))})
         known.update(v for v in out.get("vocab", []) if isinstance(v, str))
-    return (sorted(known) if vocab else items), unavailable
+    return (sorted(known) if vocab else report(items, requested, budget)), unavailable
 
 
 def task_tags(directory: Path | None, ref: str) -> set[str]:
@@ -168,10 +210,14 @@ def add(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--tags", metavar="a,b", help="add comma-separated tags to the selection")
     parser.add_argument("--task", metavar="CHANGE/TASK", help="read tags from a contract task")
     parser.add_argument("--vocab", action="store_true", help="list known tags")
+    parser.add_argument("--budget", type=int, metavar="TOKENS", help="limit builder text to roughly four characters per token")
     parser.add_argument("--json", action="store_true")
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.budget is not None and args.budget < 0:
+        print("uf: --budget must be nonnegative", file=sys.stderr)
+        return 2
     if not (args.tags or args.task or args.vocab):
         print("uf: expected --tags, --task or --vocab", file=sys.stderr)
         return 2
@@ -181,7 +227,7 @@ def run(args: argparse.Namespace) -> int:
         tags = {t.strip() for t in (args.tags or "").split(",") if t.strip()}
         if args.task:
             tags.update(task_tags(directory, args.task))
-        result, unavailable = select(directory, tags, args.vocab)
+        result, unavailable = select(directory, tags, args.vocab, args.budget)
     except (OSError, ValueError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1
@@ -192,6 +238,8 @@ def run(args: argparse.Namespace) -> int:
     elif args.vocab:
         print("\n".join(result))
     else:
-        for item in result:
-            print(f"[{item['source']}] {item['path']} ({item['version']}{', stale' if item['stale'] else ''})\n{item['body']}")
+        for item in result["items"]:
+            print(render(item), end="")
+        for item in result["overflow"]:
+            print(f"uf: overflow: [{item['source']}] {item['path']}", file=sys.stderr)
     return int(any(mode == "block" for mode, _ in unavailable))
