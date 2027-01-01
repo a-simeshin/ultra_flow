@@ -150,14 +150,25 @@ def detect(root: Path, descriptors: dict[str, dict]) -> list[dict]:
     for fid, d in sorted(descriptors.items()):
         rule = d["detect"]
         hits = [p for p in rule.get("plugin_ids", []) if p in plugins]
-        present = hits or any((root / x).is_dir() for x in rule.get("dirs", [])) or any((root / x).is_file() for x in rule.get("files", []))
-        if not present:
+        if not (hits or _on_disk(root, rule)):
             continue
         version = _version(root, rule.get("version_from")) or next((plugins[h] for h in hits if plugins[h]), None)
         inside = None if version is None else health.in_range(version, d["version_range"])
         out.append({"id": fid, "name": d["name"], "version": version, "range": d["version_range"], "in_range": inside,
                     "collisions": d.get("name_collisions", [])})
     return out
+
+
+def _on_disk(root: Path, rule: dict) -> bool:
+    return any((root / x).is_dir() for x in rule.get("dirs", [])) or any((root / x).is_file() for x in rule.get("files", []))
+
+
+def asking(root: Path) -> list[str]:
+    """Detected frameworks with question_skills: their yes or no questions make a plain "yes" ambiguous."""
+    descriptors, _ = load(root)
+    plugins = _plugins()
+    return [fid for fid, d in sorted(descriptors.items()) if d.get("question_skills")
+            and (any(p in plugins for p in d["detect"].get("plugin_ids", [])) or _on_disk(root, d["detect"]))]
 
 
 def mode(found: list[dict]) -> str:
