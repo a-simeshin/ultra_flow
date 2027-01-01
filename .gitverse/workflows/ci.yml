@@ -20,7 +20,6 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           python-version: ${{ matrix.python }}
-      - run: command -v openspec && openspec --version || true
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest -q

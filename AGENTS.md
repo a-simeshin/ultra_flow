@@ -24,6 +24,13 @@ uv run pytest -q
 
 CI (`.github/workflows/ci.yml`) runs both. A change is done when CI is green.
 
+Every branch and tag is mirrored to GitVerse (`gitverse.ru/saddecember/ultra_flow`,
+`.github/workflows/gitverse-mirror.yml`), which runs the Linux half of CI from
+`.gitverse/workflows/ci.yml`. When GitHub Actions is down or blocked, a green
+GitVerse run of the same commit counts as green CI; push the branch there with
+`git push git@gitverse.ru:saddecember/ultra_flow.git <branch>` if the mirror
+could not run. A change to `ci.yml` steps is mirrored in the GitVerse file.
+
 ## Rules
 
 - All documentation is in English only: `docs/`, reference files, flow
