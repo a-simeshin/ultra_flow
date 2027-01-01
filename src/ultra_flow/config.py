@@ -35,6 +35,15 @@ def _read(path: Path) -> dict:
         raise ConfigError(f"{path}: {exc}") from exc
 
 
+def user_okf_path() -> Path | None:
+    value = _read(user_file()).get("okf_path")
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"{user_file()}: okf_path must be a non-empty string")
+    return Path(value).expanduser()
+
+
 def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict:
     flat = {}
     for key, value in data.items():

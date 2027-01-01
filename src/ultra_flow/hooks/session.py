@@ -28,3 +28,10 @@ def count(event: Event) -> None:
     if event.session_id:
         events = read(event.session_id).get("events", {})
         remember(event.session_id, events=events | {event.kind: events.get(event.kind, 0) + 1})
+
+
+def mismatch(directory: Path, runtime: str) -> Path:
+    """A different uf installation version gets a fresh chance to parse the dialect."""
+    from ultra_flow import __version__
+
+    return directory / "runs" / f"format-{runtime}-{__version__}.broken"
