@@ -39,6 +39,8 @@ def validate(data: dict) -> list[str]:
         problems.append("b1.limit: a positive integer")
     if not isinstance(b1.get("exclude", []), list) or not all(isinstance(g, str) for g in b1.get("exclude", [])):
         problems.append("b1.exclude: a list of globs")
+    if not isinstance(b1.get("count_tests", False), bool):
+        problems.append("b1.count_tests: true or false")
     return problems
 
 

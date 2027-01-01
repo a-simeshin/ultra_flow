@@ -127,9 +127,9 @@ def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[obje
     return merged
 
 
-def product(state: Path | None) -> tuple[str, list[str] | None, list[str]]:
-    """What B1 counts under the selected profile: the product kind, product globs (None: every file), exclude globs."""
-    name = load(state).get("profile", (None,))[0]
+def product(state: Path | None, name: str | None = None) -> tuple[str, list[str] | None, list[str]]:
+    """What B1 counts under a profile (default: the selected one): product kind, product globs (None: every file), exclude globs."""
+    name = name or load(state).get("profile", (None,))[0]
     if not name:
         return "software", None, []
     from ultra_flow import profiles
