@@ -55,6 +55,22 @@ Without `--no-push`, a clean validation in a Git base with a remote publishes
 Markdown changes to `origin` (or the first available remote). A failed push
 exits with code 2. Run the same command again to retry the push.
 
+## Splitting project notes into pages
+
+`python plugins/okf-wiki/tools/split_notes.py BASE --dry-run` prints, for every
+`knowledge/<project>-notes.md` that still has `## ` sections, the section count,
+a SHA-256 of the normalised section text and the pages it would create. It
+writes nothing. Without `--dry-run` each section becomes
+`knowledge/<project>/<slug>.md` with the file's `type` and `tags`, the heading
+as `title` and the original text; relative links are rebased to the new
+location. The notes file keeps its front matter and preamble and becomes an
+index of the pages, so inbound links still resolve. Afterwards the script runs
+the `okf_reindex.py` validation (without publishing) and checks that the page
+count and the text hash are unchanged. It exits 1 on any problem and refuses
+to start if a target page already exists. Review the diff in the base and run
+`okf_reindex.py` to publish. Running the migration on a real base is a manual
+step for its owner.
+
 ## Corporate knowledge
 
 Configure a read-only command or MCP server in user or project config. Only
