@@ -1,0 +1,4 @@
+# Resolve only installed gems so doctor can run offline.
+gem 'rspec'
+gem 'rspec_junit_formatter'
+gem 'rubocop'
