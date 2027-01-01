@@ -62,7 +62,7 @@ def _snapshot(project: Project) -> list[dict]:
     paths = [state / "changes", state / "config.toml", state / "principles.toml", config.user_file(), state / "uf.lock", state / "modules",
              state / "profiles", *state.glob("profiles/*/profile.toml")]
     for change in sorted((state / "changes").glob("*/")):
-        paths += [change, change / "contract.json", change / "approval.json", change / "journal.jsonl"]
+        paths += [change, change / "contract.json", change / "approval.json", change / "review.md", change / "journal.jsonl"]
     inputs = snapshot.stat([str(p) for p in paths])  # before reading, so an edit in between leaves the snapshot stale
     changes = open_changes(project)
     if snapshot.load(state) is None:
