@@ -1,0 +1,6 @@
+[tool.pytest.ini_options]
+python_files = ["spec.py"]
+pythonpath = ["src"]
+
+[tool.ty.environment]
+python-version = "3.12"

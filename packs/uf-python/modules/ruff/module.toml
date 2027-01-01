@@ -1,0 +1,5 @@
+id = "ruff"
+description = "Lint changed Python files"
+events = ["task_end"]
+scope = ["**/*.py"]
+command = ["python", "{dir}/../validate.py", "ruff", "check", "--extend-select", "S602"]

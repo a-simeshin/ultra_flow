@@ -64,3 +64,34 @@ def test_without_configured_models_the_recorded_ones_decide(tmp):
     record(tmp, "opus", "PASS")
     assert status(tmp)["verdict"] == "PASS"
     assert uf(tmp, "status", "nope").returncode == 1
+
+
+def _approval(tmp):
+    from ultra_flow import approval
+
+    return approval.read(tmp / "proj/.ultra_flow", NAME)
+
+
+def test_auto_mode_and_a_pass_review_approve_automatically(tmp):
+    from test_auto import typed
+
+    typed(tmp, f"/ultra_flow:auto {NAME}")
+    r = record(tmp, "opus", "PASS")
+    assert r.returncode == 0 and f"APPROVED {NAME} (auto)" in r.stdout, r.stderr
+    a = _approval(tmp)
+    assert a["status"] == "approved" and a["by"] == "auto" and a["hash"] and a["authorized_by"] == f"/ultra_flow:auto {NAME}"
+
+
+def test_auto_mode_and_a_fail_review_do_not_approve(tmp):
+    from test_auto import typed
+
+    typed(tmp, f"/ultra_flow:auto {NAME}")
+    r = record(tmp, "opus", "FAIL", "The plan misses tests.")
+    assert r.returncode == 0 and "APPROVED" not in r.stdout
+    assert _approval(tmp) is None
+
+
+def test_a_pass_review_without_auto_mode_does_not_approve(tmp):
+    r = record(tmp, "opus", "PASS")
+    assert r.returncode == 0 and "APPROVED" not in r.stdout
+    assert _approval(tmp) is None

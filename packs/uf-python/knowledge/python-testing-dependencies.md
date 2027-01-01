@@ -3,7 +3,7 @@ type: Reference
 title: "Test Dependencies"
 topic: python-testing-dependencies
 version: 1
-tags: [python, testing, build]
+tags: [python, python312, testing, build]
 ---
 # Part 12: Test Dependencies
 

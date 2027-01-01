@@ -82,7 +82,7 @@ def _tools(project, answers, t):
         elif brew:
             install = f"brew install {cli}"
         else:
-            install = f"sudo {'dnf' if 'dnf' in managers else 'apt'} install {cli}"
+            install = f"{'dnf' if 'dnf' in managers else 'apt'} install {cli} (needs admin: ask IT)"  # uf never runs privileged
         yield tool(cli, t("uf uses the forge CLI to read CI results"), t("review changes"), install,
                    [cli, "--version"], admin=windows or not brew)
 
@@ -117,7 +117,7 @@ def _items(project, rows, answers, t):
             fix = t("Type in chat: Set up uf hooks for {runtime}").format(runtime=runtime)
             why = t("Hooks stop changes outside the approved scope")
         check = "uf doctor --plan --verify" if key.startswith("verify ") else "uf doctor --plan"
-        yield _item(key, part, why, tasks, fix, check, admin="needs admin" in fix or "sudo " in fix)
+        yield _item(key, part, why, tasks, fix, check, admin="needs admin" in fix)
     yield from _tools(project, answers, t)
 
 

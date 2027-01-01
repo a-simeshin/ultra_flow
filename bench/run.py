@@ -20,6 +20,11 @@ from pathlib import Path
 
 import live
 
+sys.path.insert(0, str(live.ROOT / "src"))
+import metrics
+
+from ultra_flow import runtimes
+
 BENCH = Path(__file__).resolve().parent
 RESULTS = BENCH / "results"
 CONFIGS = {p.stem: p for p in (BENCH / "configs").glob("*.toml")}
@@ -81,7 +86,12 @@ def runtime_command(args, tmp, proj, env, prompt):
     config = args.config
     uf = "uf" in config
     if args.runtime == "claude-code":
-        plugins = []
+        spy = tmp / "spy"
+        live.render(live.ROOT / "bench/spy", spy)
+        hooks = spy / "hooks/hooks.json"
+        start = json.loads(hooks.read_text())["hooks"]["SessionStart"]
+        hooks.write_text(json.dumps({"hooks": {"SessionStart": start}}))
+        plugins = [spy]
         if uf:
             live.render(live.ADAPTERS / args.runtime, tmp / "uf-plugin")
             plugins.append(tmp / "uf-plugin")
@@ -128,22 +138,34 @@ def run(args, task, spec, repeat):
         checkout(task, spec, proj, env)
         prompt = args.config["prompt"].format(prompt=spec["prompt"])
         cmd = runtime_command(args, tmp, proj, env, prompt)
-        deadline = time.monotonic() + spec["timeout"]
+        source = runtimes.load(args.runtime)["usage"]
+        env.update(UF_BENCH="1", UF_SPY_LOG=str(raw / "events.jsonl"), UF_USAGE_LOG=str(raw / f"{source}.jsonl"))
+        before = metrics.snapshot(proj)
+        previous_children = metrics.child_names(proj / ".ultra_flow") if "uf" in args.config else set()
+        start = time.monotonic()
+        deadline = start + spec["timeout"]
+        prompts = []
         status = 0
         if "auto" in args.config:
             (proj / ".ultra_flow").mkdir(exist_ok=True)
             # The prompt hook only recognizes a standalone command.
             auto = [args.config["auto"] if arg == prompt else arg for arg in cmd]
+            prompts.append(args.config["auto"])
             status = execute(auto, proj, env, spec["timeout"], agent)
             cmd.append("--continue")
         if status == 0:
+            prompts.append(prompt)
             status = execute(cmd, proj, env, deadline - time.monotonic(), agent)
+        elapsed = time.monotonic() - start
+        measured = metrics.measure(source, raw, "\n".join(prompts), "claude-sonnet-4-6" if args.runtime == "claude-code" else None)
+        edits = metrics.changes(proj, before, None if "uf" in args.config else spec["allowed_paths"], previous_children)
         hidden = spec["hidden_tests"]
         source = task / hidden["path"]
         shutil.copytree(source, proj / source.name)
         result = execute(hidden["command"], proj, env, spec["timeout"], tests)
         passed, total = score(tests, result)
     return {"task": task.name, "config": args.name, "runtime": args.runtime, "repeat": repeat,
+            **measured, **edits, "wall_seconds": elapsed,
             "exit": status, "hidden_pass": passed, "hidden_total": total,
             "raw": {"runtime": str(agent.relative_to(RESULTS)), "hidden": str(tests.relative_to(RESULTS))}}
 

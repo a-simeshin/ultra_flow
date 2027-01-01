@@ -1,0 +1,13 @@
+# MIT license. See LICENSE at the pinned revision.
+repo = "https://github.com/vercel/ms.git"
+sha = "4ff48cec099f0514c3e9bbca18706c9c21122bfb"
+profile = "software"
+prompt = """
+Fix negative half-unit rounding in both short and long duration formatting.
+Round ties away from zero at every unit from seconds through years. Keep
+the existing thresholds, pluralization and sub-second precision. Edit only src/index.ts."""
+timeout = 600
+
+[hidden_tests]
+path = "hidden"
+command = "node hidden/check.mjs"

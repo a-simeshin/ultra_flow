@@ -131,6 +131,8 @@ def record(state_dir: Path, change: str, by: str, message: str, session: str | N
             "principles_hash": _principles(state_dir), "review_hash": _review(state_dir, change),
             "approver": _git_user(state_dir.parent), "branch": _git_branch(state_dir.parent), "message": message, "session": session, "prompt": prompt,
             "requested_at": pending.get("requested_at"), "at": datetime.now(UTC).isoformat(timespec="seconds")}
+    if by == "auto":
+        data["authorized_by"] = message  # the human message that enabled autonomous mode
     state.write_json(_change(state_dir, change) / "approval.json", data)
     journal.append(state_dir, change, "approved", by=by, approver=data["approver"], hash=h)
     return data

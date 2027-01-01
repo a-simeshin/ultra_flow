@@ -1,0 +1,40 @@
+schema_version = 1
+id = "superpowers"
+name = "Superpowers"
+version_range = ">=7.1,<7.2"
+write_mcp_tools = []
+bookkeeping_paths = ["docs/superpowers/plans/**", "docs/superpowers/specs/**"]
+question_skills = ["brainstorming"]
+
+[detect]
+plugin_ids = ["superpowers"]
+dirs = ["docs/superpowers"]
+
+[[lifecycle]]
+skill = "writing-plans"
+route_to = "ultra_flow:uf groom"
+reason = "Use the plan as input to the uf change. Run /ultra_flow:uf groom."
+
+[[lifecycle]]
+skill = "executing-plans"
+route_to = "ultra_flow:uf build"
+reason = "Build from the approved uf plan. Run /ultra_flow:uf build."
+
+[[lifecycle]]
+skill = "subagent-driven-development"
+route_to = "ultra_flow:uf build"
+reason = "Let uf dispatch builders for the approved tasks. Run /ultra_flow:uf build."
+
+[[lifecycle]]
+skill = "finishing-a-development-branch"
+route_to = "ultra_flow:uf done"
+reason = "Let uf check CI before finishing the branch. Run /ultra_flow:uf done."
+
+[crosswalk]
+systematic-debugging = "build"
+test-driven-development = "build"
+verification-before-completion = "verify"
+
+[source]
+checked_on = "2026-12-31"
+checked_version = "7.1"

@@ -1,9 +1,9 @@
 {
- "session_id": "3c63ece8-5148-4cb9-b487-b4e6e9f090f1",
+ "session_id": "59c5aa70-4cd7-497d-b262-18e641ad2485",
  "transcript_path": "@TRANSCRIPT@",
  "cwd": "@TMP@/proj",
- "prompt_id": "3c974075-b681-4635-bcec-39606f5a4790",
+ "prompt_id": "6752f73e-e6bd-4dea-997f-7a6b64183161",
  "permission_mode": "acceptEdits",
  "hook_event_name": "UserPromptSubmit",
- "prompt": "approve 927e"
+ "prompt": "approve 94f2"
 }

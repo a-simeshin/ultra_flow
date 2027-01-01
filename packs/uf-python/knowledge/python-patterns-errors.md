@@ -3,7 +3,7 @@ type: Reference
 title: "Error Handling"
 topic: python-patterns-errors
 version: 1
-tags: [python, errors]
+tags: [python, python312, errors]
 ---
 # Part 4: Error Handling
 

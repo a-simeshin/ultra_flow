@@ -11,6 +11,9 @@ FIXTURE = Path(__file__).resolve().parent / "fixtures/projects/minimal"
 def _private_cache(tmp_path_factory, monkeypatch):
     """Hooks keep per-session memory in the user cache; tests never touch the real one."""
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path_factory.mktemp("cache")))
+    # Doctor must never probe the developer's or CI runner's package index.
+    for env in ("UV_DEFAULT_INDEX", "UV_INDEX_URL", "PIP_INDEX_URL"):
+        monkeypatch.delenv(env, raising=False)
     for env in ("CLAUDE_CONFIG_DIR", "GIGACODE_HOME"):  # uf doctor reads installed runtime hooks; never the real ones
         monkeypatch.setenv(env, str(tmp_path_factory.mktemp(env.lower())))
 

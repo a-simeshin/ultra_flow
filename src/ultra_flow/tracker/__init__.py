@@ -5,11 +5,13 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from ultra_flow import config, forge, modules
 from ultra_flow.modules import protocol
 from ultra_flow.project import STATE, Project, find
+from ultra_flow.tracker.issue import normalize
+from ultra_flow.tracker.local import Local
 
 
 def _remote_url(remote: str):
@@ -48,30 +50,6 @@ def detect(root: Path) -> str:
     return fallback
 
 
-def _triage_roles(path: Path, labels: list) -> list[str]:
-    names = {label["name"] for label in labels}
-    roles = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        cells = [cell.strip().strip("`") for cell in line.strip().strip("|").split("|")]
-        if len(cells) >= 2 and cells[1] in names:
-            roles.append(cells[0])
-    return roles
-
-
-def _contract(data: dict) -> str:
-    for comment in reversed(data["comments"]):
-        text = comment["body"].strip()
-        match = re.match(r"^#{1,6}[ \t]+agent[ -]brief[ \t]*:?[ \t]*\r?\n", text, re.IGNORECASE)
-        if match and (brief := text[match.end():].strip()):
-            return brief
-    return data["body"]
-
-
-def _blockers(body: str) -> list[int]:
-    groups = re.findall(r"\bblocked by[ \t]*:?[ \t]*(#\d+(?:[ \t]*,[ \t]*#\d+)*)", body, re.IGNORECASE)
-    return list(dict.fromkeys(int(n) for group in groups for n in re.findall(r"#(\d+)", group)))
-
-
 class GitHub:
     def __init__(self, project: Project):
         self.project = project
@@ -95,13 +73,7 @@ class GitHub:
         mapped = mapping.is_file()
         fields = "body,comments,labels" if mapped else "body,comments"
         data = json.loads(self._issue("view", str(issue), "--json", fields))
-        if not isinstance(data, dict) or not isinstance(data.get("body"), str) or not isinstance(data.get("comments"), list):
-            raise TypeError("invalid issue body or comments")
-        data["contract"] = _contract(data)
-        data["blockers"] = _blockers(data["body"])
-        if mapped:
-            data["triage_roles"] = _triage_roles(mapping, data["labels"])
-        return data
+        return normalize(self.project.root, data)
 
     def create(self, title, body):
         return self._issue("create", "--title", title, body=body)
@@ -131,14 +103,85 @@ class GitHub:
         return self._issue("close", str(issue))
 
 
-ADAPTERS = {"github": GitHub}
+class GitLab:
+    def __init__(self, project: Project):
+        self.project = project
+        self.remote = forge._git(project, "remote", "get-url", "origin")
+        url = _remote_url(self.remote)
+        self.repo = url.path.strip("/").removesuffix(".git")
+        if not url.hostname or "/" not in self.repo:
+            raise ValueError("cannot determine GitLab repository from origin")
+        self.host = url.hostname
+
+    def _run(self, *args, body=None):
+        result = forge._run(["glab", *args], self.project, body)
+        if result.returncode:
+            raise ValueError(result.stderr.strip() or f"glab {args[0]} exited {result.returncode}")
+        return result.stdout.strip()
+
+    def _issue(self, *args, body=None):
+        return self._run("issue", *args, "--repo", self.remote, body=body)
+
+    def _api(self, issue, resource, *args):
+        path = f"projects/{quote(self.repo, safe='')}/issues/{int(issue)}/{resource}"
+        return self._run("api", path, "--hostname", self.host, *args)
+
+    def _view(self, issue):
+        return json.loads(self._issue("view", str(issue), "--output", "json"))
+
+    def read(self, issue):
+        data = self._view(issue)
+        notes = json.loads(self._api(issue, "notes", "--method", "GET", "--raw-field", "order_by=created_at",
+                                     "--raw-field", "sort=asc", "--paginate"))
+        links = json.loads(self._api(issue, "links", "--paginate"))
+        result = {
+            "body": data["description"] or "",
+            "comments": [note for note in notes if not note.get("system")],
+            "blockers": [link["iid"] for link in links if link["link_type"] == "is_blocked_by"],
+        }
+        if (self.project.root / "docs/agents/triage-labels.md").is_file():
+            result["labels"] = [{"name": name} for name in data["labels"]]
+        return normalize(self.project.root, result)
+
+    def create(self, title, body):
+        return self._issue("create", "--title", title, "--description-file", "-", "--yes", body=body)
+
+    def link_blocking(self, a, b):
+        return self._api(a, "links", "--method", "POST", "--raw-field", f"target_project_id={self.repo}",
+                         "--field", f"target_issue_iid={int(b)}", "--raw-field", "link_type=blocks")
+
+    def comment(self, issue, text):
+        return self._issue("note", str(issue), body=text)
+
+    def set_status(self, issue, status):
+        labels = self._view(issue)["labels"]
+        target = "status:" + status.removeprefix("status:")
+        args = [] if target in labels else ["--label", target]
+        for name in labels:
+            if name.startswith("status:") and name != target:
+                args.extend(["--unlabel", name])
+        return self._issue("update", str(issue), *args) if args else ""
+
+    def close(self, issue):
+        return self._issue("close", str(issue))
+
+
+ADAPTERS = {"github": GitHub, "gitlab": GitLab, "local": Local}
 
 
 def _call(project: Project, operation: str, *args):
-    if config.mode(config.load(project.state), "tracker") == "off":
+    cfg = config.load(project.state)
+    if config.mode(cfg, "tracker") == "off":
         return None
     try:
-        kind = forge.kind(project)
+        if "tracker.kind" in cfg:
+            kind = cfg["tracker.kind"][0]
+        elif "tracker.local.dir" in cfg:
+            kind = "local"
+        elif "forge.kind" not in cfg and (project.root / "docs/agents/issue-tracker.md").is_file():
+            kind = detect(project.root)
+        else:
+            kind = forge.kind(project)
         if kind not in ADAPTERS:
             raise ValueError(f"unsupported tracker forge: {kind}")
         backend = ADAPTERS[kind](project)
@@ -158,7 +201,7 @@ def read(project: Project, issue):
 
 
 def create(project: Project, title: str, body: str):
-    """Return the URL of the new issue."""
+    """Return the URL or local path of the new issue."""
     return _call(project, "create", title, body)
 
 

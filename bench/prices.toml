@@ -1,0 +1,15 @@
+# USD per million tokens, standard API rates, 2027-01-01.
+# https://platform.claude.com/docs/en/about-claude/pricing
+[claude-sonnet-4-6]
+input = 3
+output = 15
+cache_read = 0.30
+cache_write = 3.75
+cache_hour = 6
+
+[claude-sonnet-5-6]
+input = 2
+output = 10
+cache_read = 0.10
+cache_write = 2.50
+cache_hour = 4

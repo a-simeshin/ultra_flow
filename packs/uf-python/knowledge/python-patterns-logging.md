@@ -3,7 +3,7 @@ type: Reference
 title: "Logging"
 topic: python-patterns-logging
 version: 1
-tags: [python, logging]
+tags: [python, python312, logging]
 ---
 # Part 5: Logging
 

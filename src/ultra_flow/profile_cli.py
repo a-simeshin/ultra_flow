@@ -46,7 +46,11 @@ NETWORK = {
 
 def add(p: argparse.ArgumentParser) -> None:
     sub = p.add_subparsers(dest="action", required=True)
-    sub.add_parser("show").add_argument("--json", action="store_true")
+    show = sub.add_parser("show", help="setup answers, or with a name a discipline profile with the source of each value")
+    show.add_argument("name", nargs="?")
+    show.add_argument("--json", action="store_true")
+    sub.add_parser("list", help="discipline profiles and where each is defined")
+    sub.add_parser("for", help="the discipline profiles for a repository-relative file").add_argument("file")
     edit = sub.add_parser("set")
     edit.add_argument("key", help="question key, language, or sources.index/tap/mirror/fork")
     edit.add_argument("value", help="text, true/false, or a JSON array for lists")
@@ -136,7 +140,40 @@ def answers() -> dict:
     return answers
 
 
+def _discipline(args: argparse.Namespace) -> int:
+    from ultra_flow import profiles
+
+    p = project.find(Path(args.project))
+    state = p.state if p else None
+    if args.action == "list":
+        for name, path in profiles.names(state).items():
+            print(f"{name}\t{path}")
+    elif args.action == "for":
+        print("\n".join(profiles.for_file(state, args.file)))
+    else:
+        data, sources = profiles.resolve(state, args.name)
+        rows = {key: [value, sources[key]] for key, value in _flat(data).items()}
+        if args.json:
+            print(json.dumps(rows, ensure_ascii=False))
+        for key, (value, source) in ({} if args.json else rows).items():
+            print(f"{key} = {json.dumps(value, ensure_ascii=False)}\t{source}")
+    return 0
+
+
+def _flat(data: dict, prefix: str = "") -> dict:
+    out = {}
+    for key, value in data.items():
+        out |= _flat(value, f"{prefix}{key}.") if isinstance(value, dict) and value else {f"{prefix}{key}": value}
+    return out
+
+
 def run(args: argparse.Namespace) -> int:
+    if args.action in ("list", "for") or args.action == "show" and args.name:
+        try:
+            return _discipline(args)
+        except (OSError, ValueError) as exc:
+            print(f"uf: {exc}", file=sys.stderr)
+            return 1
     user = config.user_file()
     profile = user.with_name("profile.toml")
     try:

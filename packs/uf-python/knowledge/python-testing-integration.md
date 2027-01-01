@@ -3,7 +3,7 @@ type: Reference
 title: "Integration Tests"
 topic: python-testing-integration
 version: 1
-tags: [python, testing, integration]
+tags: [python, python312, testing, integration]
 ---
 # Part 5: Integration Tests
 

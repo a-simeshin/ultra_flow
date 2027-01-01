@@ -121,6 +121,10 @@ def run(args) -> int:
         if args.action == "record":
             text = sys.stdin.read() if args.findings == "-" else Path(args.findings).read_text(encoding="utf-8")
             print(f"uf: {args.change}: {args.model} {args.verdict} recorded in cycle {record(p, args.change, args.model, args.verdict, text)}")
+            from ultra_flow import auto
+
+            if line := auto.approve_after_review(p, args.change):
+                print(line)
             return 0
         s = status(p, args.change)
     except (OSError, state.StateError) as exc:

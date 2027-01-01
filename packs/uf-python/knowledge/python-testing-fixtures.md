@@ -3,7 +3,7 @@ type: Reference
 title: "Fixtures"
 topic: python-testing-fixtures
 version: 1
-tags: [python, testing]
+tags: [python, python312, testing]
 ---
 # Part 3: Fixtures
 

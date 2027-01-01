@@ -1,0 +1,17 @@
+diff --git a/src/cachetools/__init__.py b/src/cachetools/__init__.py
+index 6ae1cf6..7bfbda1 100644
+--- a/src/cachetools/__init__.py
++++ b/src/cachetools/__init__.py
+@@ -346,6 +346,12 @@ class LRUCache(Cache):
+         Cache.__init__(self, maxsize, getsizeof)
+         self.__order = collections.OrderedDict()
+
++    def peek(self, key, default=None):
++        """Look up a value without updating recency or invoking __missing__."""
++        if key in self:
++            return Cache.__getitem__(self, key)
++        return default
++
+     def __getitem__(self, key, cache_getitem=Cache.__getitem__):
+         value = cache_getitem(self, key)
+         try:
