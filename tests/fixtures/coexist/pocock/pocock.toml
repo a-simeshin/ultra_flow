@@ -1,0 +1,10 @@
+# Test fixture, not a shipped descriptor: the guard list is the frozen git-guardrails-claude-code hook
+# as docs/backlog.md describes it (Matt Pocock skills 1.3.2 row).
+schema_version = 1
+id = "pocock"
+name = "Matt Pocock skills"
+version_range = ">=1.3,<2"
+git_guards = ["git push", "git reset --hard", "git clean", "git branch -D", "git checkout .", "git restore ."]
+
+[detect]
+dirs = ["docs/agents"]
