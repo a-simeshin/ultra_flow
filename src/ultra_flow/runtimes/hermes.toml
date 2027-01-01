@@ -43,6 +43,12 @@ outcome_events = ["completed", "review_requested", "review_reopened", "blocked",
                   "protocol_violation", "spawn_failed", "reclaimed", "stale"]
 watch_replays_on_restart = false  # watch starts at the tail: replay missed events with show --json after a reconnect
 
+[live]
+# See claude-code.toml. No adapter yet (later E7 issues): an empty run skips live scenarios.
+run = []
+home_env = "HERMES_HOME"
+install = "unverified"
+
 [facts]
 # E7 facts, see claude-code.toml. Nothing here is live-checked yet (E7-03 onward).
 status = "conditional"

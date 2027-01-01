@@ -45,6 +45,12 @@ run_shell_command = "shell"
 # Estimated durations in seconds.
 ci = 480
 
+[live]
+# See claude-code.toml.
+run = ["gigacode", "-p", "{prompt}", "--approval-mode", "auto-edit", "-o", "text", "--include-directories", "{proj}"]
+home_env = "GIGACODE_HOME"
+install = "user-settings"
+
 [facts]
 # E7 facts, see claude-code.toml. Values from the backlog tables wait for live checks (E7-03 onward).
 status = "conditional"

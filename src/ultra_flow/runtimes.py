@@ -7,11 +7,12 @@ from pathlib import Path
 
 CANONICAL = {"write", "edit", "multi_edit", "notebook_edit", "agent", "skill", "read", "shell", "plan_exit"}
 TRI = {True, False, "unverified"}
+LIVE_INSTALL = {"plugin-dir", "user-settings", "unverified"}
 SPEC = re.compile(r"^\s*(==|!=|<=|>=|<|>|~=)\s*[0-9][0-9A-Za-z.*+-]*\s*$")
 SCHEMA: dict[str, type | tuple[type, ...]] = {
     "id": str, "tested": str, "config_dir": str, "config_env": str, "local_dir": str, "command_style": str,
     "namespace": str, "hooks": list, "dialect": str, "hook_form": str, "tool_map": dict, "path_keys": list,
-    "hook_timeout_seconds": int, "version_command": list, "on_failure": str, "usage": str, "hooks_in_sandbox": (bool, str), "wait_defaults": dict,
+    "hook_timeout_seconds": int, "version_command": list, "on_failure": str, "usage": str, "hooks_in_sandbox": (bool, str), "wait_defaults": dict, "live": dict,
 }
 CHOICES = {
     "namespace": {"plugin", "flat"},
@@ -41,6 +42,12 @@ def validate(data: dict, source: str) -> dict:
         fail("hooks_in_sandbox", "true, false or 'unverified'")
     if not all(SPEC.match(part) for part in data["tested"].split(",")):
         fail("tested", f"{data['tested']!r} is not a version range")
+    live = data["live"]
+    if not (isinstance(live.get("run"), list) and all(isinstance(a, str) for a in live["run"])
+            and isinstance(live.get("home_env"), str) and live.get("install") in LIVE_INSTALL):
+        fail("live", f"expected run (argv list), home_env (str) and install in {sorted(LIVE_INSTALL)}")
+    if live["run"] and "{prompt}" not in live["run"]:
+        fail("live.run", "needs {prompt}")
     bad = {v for v in data["tool_map"].values() if v not in CANONICAL}
     if bad:
         fail("tool_map", f"unknown canonical names {sorted(bad)}")

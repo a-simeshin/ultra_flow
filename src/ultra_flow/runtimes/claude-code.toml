@@ -46,14 +46,20 @@ Bash = "shell"
 # Estimated durations in seconds.
 ci = 480
 
+[live]
+# bench/live.py: headless argv ({prompt}, {proj}), the variable that isolates the runtime home ("" = none), adapter install kind.
+run = ["claude", "-p", "{prompt}", "--setting-sources", "project", "--permission-mode", "bypassPermissions", "--model", "sonnet", "--add-dir", "{proj}"]
+home_env = ""  # the login lives in the real home; the adapter loads with --plugin-dir and project settings only
+install = "plugin-dir"
+
 [facts]
 # E7 facts: status verified, unverified or false (checked and does not hold); verified and false need evidence,
 # a bench/results/live-<id>.json#<scenario> run of bench/live.py or a docs URL. Checked by uf runtimes validate.
 status = "full"
 skill_hookable = { status = "verified", evidence = "bench/results/live-claude-code.json#route" }
 expansion_hookable = { status = "verified", evidence = "bench/results/live-claude-code.json#route_command" }
-composition = { status = "verified", value = "matching hooks run in parallel, the most restrictive decision wins", evidence = "https://code.claude.com/docs/en/hooks" }
-loop_events = { status = "unverified" }
+composition = { status = "verified", value = "matching hooks run in parallel, the most restrictive decision wins", evidence = "bench/results/live-claude-code.json#composition" }
+loop_events = { status = "verified", value = "headless /loop fires SessionStart, UserPromptSubmit, UserPromptExpansion, PreToolUse, PostToolUse, Stop", evidence = "bench/results/live-claude-code.json#loop_events" }
 subagents = { status = "verified", value = "Agent, parallel, background", evidence = "https://code.claude.com/docs/en/sub-agents" }
 parallel_isolation = { status = "verified", value = "isolation: worktree", evidence = "https://code.claude.com/docs/en/sub-agents" }
 engine = { status = "unverified", value = "Workflow (agent(), parallel(), pipeline())" }

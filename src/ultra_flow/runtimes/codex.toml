@@ -28,6 +28,12 @@ Bash = "shell"
 [wait_defaults]
 # unverified
 
+[live]
+# See claude-code.toml. No adapter yet (later E7 issues): an empty run skips live scenarios.
+run = []
+home_env = "CODEX_HOME"
+install = "unverified"
+
 [facts]
 # E7 facts, see claude-code.toml. Nothing here is live-checked yet (E7-03 onward).
 status = "conditional"

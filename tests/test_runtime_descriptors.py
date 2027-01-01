@@ -28,8 +28,8 @@ def _copy(tmp_path: Path, old: str, new: str) -> Path:
 
 
 def test_missing_key_exits_1(tmp_path):
-    r = _validate(_copy(tmp_path, 'loop_events = { status = "unverified" }\n', ""))
-    assert r.returncode == 1 and "facts.loop_events: missing" in r.stdout
+    r = _validate(_copy(tmp_path, 'usage = { status = "unverified" }\n', ""))
+    assert r.returncode == 1 and "facts.usage: missing" in r.stdout
 
 
 def test_verified_needs_evidence(tmp_path):
