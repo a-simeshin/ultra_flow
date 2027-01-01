@@ -100,6 +100,27 @@ APPROVAL = ("Approval: nothing outside openspec/changes/ is written before the h
             "by typing `approve <code>` from its Next block or running the approve command; uf records it.")
 
 
+def crosswalk(root) -> list[str]:
+    """Detected frameworks and where their process skills land in uf: facts for routing, not commands."""
+    from ultra_flow import coexist
+
+    descriptors, _ = coexist.load(root)
+    found = [descriptors[f["id"]] for f in coexist.detect(root, descriptors)]
+    if not found:
+        return []
+    steps: dict[str, list[str]] = {}
+    for d in found:
+        for rule in d.get("lifecycle", []):
+            steps.setdefault(rule["route_to"].split()[-1], []).append(rule["skill"])
+    lines = [f"Other frameworks here: {', '.join(d['id'] for d in found)}."]
+    if steps:
+        lines.append("Their process skills map to uf steps: " + "; ".join(f"{step}: {', '.join(skills)}" for step, skills in steps.items()) + ".")
+    techniques = [f"{skill} ({step})" for d in found for skill, step in d.get("crosswalk", {}).items()]
+    if techniques:
+        lines.append("Their techniques run inside a uf step: " + ", ".join(techniques) + ".")
+    return lines
+
+
 def bootstrap(req: dict) -> dict:
     """The session bootstrap: project, open changes and states, how approval works, the session.bootstrap slot."""
     from pathlib import Path
@@ -115,6 +136,7 @@ def bootstrap(req: dict) -> dict:
     lines = [f"ultra_flow is active in {p.root} (session {session_id or 'unknown'}).",
              "Open changes: " + (", ".join(f"{s['change']} ({s['state']})" for s in states) or "none") + ".",
              APPROVAL, "Run `uf next` for the next step at any time."]
+    lines += crosswalk(p.root)
     lines += health.read(p.state).get("lines", [])
     building = [s["change"] for s in states if s["state"] == "building"]
     if req.get("include_next"):
