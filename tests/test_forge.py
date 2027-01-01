@@ -131,3 +131,16 @@ def test_timeout_prints_the_next_block(tmp, proj, monkeypatch):
     (proj.state / "config.toml").write_text('[forge]\nkind = "github"\n[b9]\ntimeout = 0\n')
     r = uf_done(proj)
     assert r.returncode == 1 and "did not finish within 0 minutes" in r.stderr
+
+
+def test_a_detected_push_guard_makes_done_ask_the_human_to_push(tmp, proj, monkeypatch):
+    from pathlib import Path
+
+    tool(tmp, monkeypatch, "gh", GH["success"])
+    kind(proj, "github")
+    assert "yourself" not in uf_done(proj, "--no-wait").stdout
+    (proj.state / "coexist").mkdir()
+    (proj.state / "coexist/pocock.toml").write_text((Path(__file__).parent / "fixtures/coexist/pocock/pocock.toml").read_text())
+    (proj.root / "docs/agents").mkdir(parents=True)
+    r = uf_done(proj, "--no-wait")
+    assert "Next: push main yourself (git push blocks the agent), then I wait for CI" in r.stdout
