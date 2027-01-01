@@ -5,10 +5,14 @@ type: Dictionary
 
 - api: API design, implementation and contracts
 - build: Build tools and dependency management
+- c: C
+- c17: C17 and later
 - ci: Continuous integration
 - code: Coding conventions and language features
 - concurrency: Concurrent and asynchronous execution
 - config: Project and tool configuration
+- cpp: C++
+- cpp20: C++20 and later
 - data: Data models and test data
 - db: Databases and persistence
 - django: Django

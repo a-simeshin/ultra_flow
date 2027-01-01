@@ -1,0 +1,8 @@
+id = "cpp-clang-tidy"
+description = "Analyze changed files using the compilation database"
+events = ["task_end"]
+scope = ["**/*.cpp", "**/*.cc", "**/*.cxx", "**/*.hpp", "**/*.hh", "**/*.hxx", "**/*.h"]
+command = ["python", "{dir}/../validate.py", "clang-tidy"]
+
+[params]
+timeout = 120

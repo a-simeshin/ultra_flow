@@ -62,6 +62,16 @@
       "name": "uf-tokio",
       "source": "./packs/uf-tokio",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-c",
+      "source": "./packs/uf-c",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-cpp",
+      "source": "./packs/uf-cpp",
+      "version": "0.1.0"
     }
   ]
 }

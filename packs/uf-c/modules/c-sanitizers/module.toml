@@ -1,0 +1,8 @@
+id = "c-sanitizers"
+description = "Run tests with address and undefined behavior sanitizers"
+events = ["task_end"]
+scope = ["**/*.c", "**/*.h"]
+command = ["python", "{dir}/../validate.py", "sanitizers"]
+
+[params]
+timeout = 120

@@ -1,0 +1,8 @@
+id = "cpp-cppcheck"
+description = "Check the build for unsafe operations"
+events = ["task_end"]
+scope = ["**/*.cpp", "**/*.cc", "**/*.cxx", "**/*.hpp", "**/*.hh", "**/*.hxx", "**/*.h"]
+command = ["python", "{dir}/../validate.py", "cppcheck"]
+
+[params]
+timeout = 120
