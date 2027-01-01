@@ -91,6 +91,8 @@ def diagnose(runtime: str, write: dict) -> None:
 
 def add(parser):
     parser.add_argument("-C", dest="project", metavar="PATH", default=argparse.SUPPRESS)
+    parser.add_argument("--plan", action="store_true", help="refresh the setup readiness plan")
+    parser.add_argument("--dismiss", metavar="ID", help="hide a setup step from the plan and Next")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
     output.add_argument("--perf", action="store_true", help="measure PreToolUse latency")
@@ -98,10 +100,13 @@ def add(parser):
 
 
 def run(args) -> int:
+    if (args.dismiss is not None and not args.plan) or (args.plan and args.perf):
+        print("uf: --dismiss requires --plan, which cannot be combined with --perf", file=sys.stderr)
+        return 2
     if not args.perf:
         from ultra_flow.principles.doctor import readiness
 
-        return readiness(Path(args.project), args.json, args.verify)
+        return readiness(Path(args.project), args.json, args.verify, plan=args.plan, dismiss=args.dismiss)
 
     from ultra_flow.modules.builtins import PLAN
 
