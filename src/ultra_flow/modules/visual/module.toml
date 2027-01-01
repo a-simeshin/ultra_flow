@@ -1,0 +1,6 @@
+id = "visual"
+description = "The change's visual.html passes the diagram-design checkers before approval and at change end"
+events = ["change_end"]
+command = ["uf", "module", "run", "visual"]
+default_mode = "block"
+fixtures = ["fixtures/fail", "fixtures/pass"]

@@ -249,6 +249,15 @@ def b8(req: dict) -> dict:
     return check(root, req.get("contract") or {}, config.read(p.state if p else root / project.STATE))
 
 
+def visual(req: dict) -> dict:
+    from pathlib import Path
+
+    from ultra_flow import visual as v
+
+    change = req.get("change") or (req.get("contract") or {}).get("name")
+    return v.check(Path(req["project"]), change) if change else {"verdict": "pass"}
+
+
 def b3(req: dict) -> dict:
     from pathlib import Path
 
@@ -286,7 +295,7 @@ def _knowledge(layer: str):
     return provider
 
 
-BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "b6": b6, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13, "tracker": tracker}
+BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "b6": b6, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13, "tracker": tracker, "visual": visual}
 
 
 def main(module_id: str) -> int:
