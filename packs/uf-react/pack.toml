@@ -1,0 +1,4 @@
+name = "uf-react"
+version = "0.1.0"
+kind = "framework"
+base = "uf-typescript"

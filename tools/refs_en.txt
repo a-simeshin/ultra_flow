@@ -1,0 +1,1433 @@
+@ java-patterns-basics Java coding conventions
+68 // BAD: Manual if/throw
+79 // GOOD: Spring Assert: clear and readable
+93 **Spring Assert methods:**
+121 Declare every variable that is never reassigned `final`, including method parameters.
+124 // BAD: It is unclear whether this variable changes later
+130     // What if later code contains: order = modifyOrder(order); ???
+133 // GOOD: final shows that the variable cannot change
+141 // GOOD: Lambda parameters are effectively final (compiler checked)
+148 **Rule:** Use `final` by default. Refactor code that seems to require reassignment.
+151 // BAD: Mutable variables, break and a global constant
+153     Response response = null;  // ❌ Mutable
+154     int attempt = 0;           // ❌ Mutable
+156     while (attempt < MAX_RETRY_ATTEMPTS) {  // ❌ Reads an external variable
+160             break;  // ❌ break: hard to read
+166 // GOOD: Return the result and leave handling to the caller
+167 /** Execute the request with retries. */
+174         log.warn("Attempt {} of {} failed", attempt, maxRetries);
+179 // The caller decides how to handle the result:
+182     throw new RetryExhaustedException("Request failed");
+187 **Method parameters are ALWAYS final:**
+189 // BAD: A parameter can be reassigned accidentally
+191     order = enrichOrder(order);  // Dangerous! This changes the input parameter
+195 // GOOD: The compiler prevents reassignment
+199     final Order enrichedOrder = enrichOrder(order);  // ✅ New variable
+241 No essays. State: WHY, WHERE used, WHAT for. **Javadoc Russian is allowed.**
+243 **Document the following:**
+244 - Classes
+245 - Public methods
+246 - **All class fields** (including private)
+249 // BAD: Too verbose
+257 // BAD: Undocumented fields
+266 // GOOD: Concise and relevant (translated from Russian OK)
+267 /** Convert a UserDTO from an external API into a domain entity User. */
+271  * Order processing service.
+272  * Used by OrderController for REST API.
+278     /** Database repository for orders. */
+281     /** Notification service (email, push). */
+284     /** Monitoring metrics (Prometheus/Grafana). */
+287     /** Maximum number of order processing attempts. */
+290     /** Delay between attempts. */
+295 **For Lombok @Data/@Value classes as well:**
+297 /** User data for REST API. */
+302     /** Unique user identifier (UUID). */
+305     /** Email for authentication and notifications. */
+308     /** Display name in the UI. */
+311     /** User roles for RBAC. */
+@ java-patterns-java17 Modern Java Features (17+)
+5 Use records for DTOs and value objects. They replace Lombok @Value.
+8 // GOOD: Record for DTO
+9 /** Order data for REST API. */
+16     // Compact constructor for validation (fail-fast!)
+27 // Usage:
+29 String id = order.id();  // Accessor without get-prefix
+32 ## 10. Pattern Matching for instanceof
+34 Removes the explicit cast after instanceof.
+37 // BAD: Old style with cast
+40         String str = (String) obj;  // Redundant cast
+60 Expression instead of a statement. Returns a value.
+63 // BAD: Switch statement with break
+72             result = "Weekday";
+76             result = "Weekend";
+79             result = "Unknown";
+87         case MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY -> "Weekday";
+88         case SATURDAY, SUNDAY -> "Weekend";
+89     };  // The compiler checks exhaustiveness for enum!
+95 For multiline strings: SQL, JSON, YAML.
+98 // BAD: Concatenation
+@ java-patterns-errors Error handling in Spring Boot
+1 ## 13. Error handling in Spring Boot
+3 **Sealed classes / Result pattern are unnecessary.** Spring Boot handles exceptions automatically.
+5 ### Custom exceptions with `@ResponseStatus`:
+8 /** Entity not found → 404. */
+16 /** Business rule conflict → 409. */
+25 ### `@ControllerAdvice` for global handling:
+28 /** Global exception handler. */
+33     /** Assert.xxx() throws IllegalArgumentException → 400. */
+36         log.warn("Validation error: {}", e.getMessage());
+41     /** Bean Validation errors → 400. */
+52 /** Error response. */
+56 ### The service throws exceptions:
+59 /** Find an order by ID. */
+61     Assert.hasText(id, "id cannot be blank");  // → 400 via @ControllerAdvice
+64         .orElseThrow(() -> new NotFoundException("Order not found: " + id));  // → 404
+67 /** Cancel an order. */
+72         throw new ConflictException("Cannot cancel a shipped order");  // → 409
+80 ### Keep the controller free of try/catch:
+85     return orderService.createOrder(dto);  // @Valid → 400 if invalid
+@ java-patterns-java17-2 Named constants and resource management
+3 No magic numbers/strings.
+25 Close resources automatically. Always use this for I/O.
+28 // BAD: Manual cleanup
+36             reader.close();  // May throw exception!
+48 // Multiple resources
+@ java-patterns-java21 Java 21 features
+1 # Java 21 features
+3 ## 16. Pattern Matching in Switch ⚠️ Java 21
+5 Full pattern matching with exhaustiveness check.
+11         case Success<Order>(Order order) -> "Order created: " + order.id();
+13             log.error("Error: {}", msg, cause);
+14             yield "Error: " + msg;
+16     };  // The compiler checks ALL cases!
+19 // Guard clauses in switch
+22         case Integer i when i > 0 -> "Positive: " + i;
+23         case Integer i when i < 0 -> "Negative: " + i;
+24         case Integer i -> "Zero";
+26         default -> "Not a number";
+33 Lightweight threads for I/O-bound tasks.
+39 // Programmatically
+56 Common API for first and last elements.
+59 // Java 21: New collection methods
+67 List<String> reversed = list.reversed();  // View, not a copy
+@ java-testing-philosophy Testing philosophy
+1 ## Testing philosophy
+4 ┌────────────────────────────────────────────────────────────────────────┐
+5 │           REAL INTEGRATION TESTS                                       │
+6 │         (HTTP, Kafka, JDBC with Testcontainers)                        │
+7 │                                                                        │
+8 │    → Primary suite for common scenarios                                │
+9 │    → Stable feedback during agent development                          │
+10 │    → Catch real bugs                                                   │
+11 └────────────────────────────────────────────────────────────────────────┘
+13 ┌────────────────────────────────────────────────────────────────────────┐
+14 │              UNIT TESTS WITH MOCKS                                     │
+15 │            (Mockito, edge cases)                                       │
+16 │                                                                        │
+17 │    → Bring coverage up to 80/80 JaCoCo                                 │
+18 │    → Edge cases that are hard to reproduce                             │
+19 │    → Fast feedback loop                                                │
+20 └────────────────────────────────────────────────────────────────────────┘
+23 ## Integration testing guidelines
+25 ### 1. Research real uses of the API
+27 For **medium/hard** features, **understand how callers will use the API**:
+30 Typical code (CRUD, REST)?
+31   → Use standard test suites (see below)
+33 Unusual code (integrations, complex logic)?
+34   → Context7: find library documentation and test examples
+35   → Identify real usage scenarios
+38 **Example of integrating with Kafka**
+40 # For unusual code, look up testing guidance in Context7
+45 **Goal:** Design tests that reflect real usage beyond basic code coverage.
+47 ### 2. Scenario priority
+50 ┌────────────────────────────────────────────────────────────────────────┐
+51 │  1. POSITIVE SCENARIOS (first!)                                        │
+52 │     → Happy path: valid request → successful response                  │
+53 │     → The main business flow works                                     │
+54 └────────────────────────────────────────────────────────────────────────┘
+56 ┌────────────────────────────────────────────────────────────────────────┐
+57 │  2. CRITICAL FAILURE CASES                                             │
+58 │     → 404: resource not found                                          │
+59 │     → 400: invalid data (empty ID, null)                               │
+60 │     → 409: business rule conflict                                      │
+61 │     → 401/403: unauthorized/forbidden (if using auth)                  │
+62 └────────────────────────────────────────────────────────────────────────┘
+64 ┌────────────────────────────────────────────────────────────────────────┐
+65 │  3. EDGE CASES (unit tests with mocks)                                 │
+66 │     → Boundary values                                                  │
+67 │     → Concurrent updates                                               │
+68 │     → Retry logic                                                      │
+69 └────────────────────────────────────────────────────────────────────────┘
+72 ### 3. What to exclude from integration tests
+75 // ❌ Avoid performance benchmarks
+86 // ❌ Do not test throughput
+88 void api_shouldHandle100RequestsPerSecond() { ... }  // ❌ For JMeter/Gatling
+90 // ✅ Test functionality independently of speed
+@ java-testing-structure Basic patterns
+1 # Part 1: Basic patterns
+6 // Format: method_condition_expectedResult
+19 The comments `// given`, `// when`, `// then` are **required**.
+38 // Collections
+44 // Exceptions
+49 // Objects
+61 @Epic("Orders")
+62 @Feature("Create an order")
+66     @Story("Successful creation")
+67     @Description("Check order creation with valid data and the calculated total")
+74     @Story("Validation")
+75     @Description("Check that orders without items are rejected")
+83 ### Allure @Step for readable reports
+87 @Story("Full order lifecycle")
+101 @Step("Create an order")
+108 @Step("Pay for the order {orderId}")
+113 @Step("Ship the order {orderId}")
+118 @Step("Deliver the order {orderId}")
+123 @Step("Check order status {orderId} = {expectedStatus}")
+132 Group tests by scenario for readability in Allure.
+135 @Epic("Orders")
+144         @Story("Successful creation")
+158         @Story("Validation")
+172         @Story("Validation")
+192         @Story("Successful lookup")
+205         @Story("Error handling")
+218         @Story("Successful cancellation")
+231         @Story("Business rules")
+239                 .hasMessageContaining("shipped");
+@ java-testing-integration Real integration tests
+1 # Part 2: Real integration tests
+5 **Use Podman instead of Docker.** Setup by operating system:
+10 # ~/.bashrc or ~/.zshrc
+17 # ~/.bashrc or ~/.zshrc
+22 ### Rootless mode (disable Ryuk)
+25 # Ryuk does not work in rootless mode
+29 ### Verification
+32 # Podman running?
+35 # Testcontainers detect Podman?
+43  * Base class for integration tests.
+44  * Start real PostgreSQL and Kafka instances with Testcontainers.
+51     /** PostgreSQL container shared across all tests. */
+56     /** Kafka container shared across all tests. */
+63     /** HTTP client for testing REST API. */
+67     /** Kafka consumer to verify sent messages. */
+71     /** Repository for preparing test data. */
+86   # Testcontainers configures this automatically via @ServiceConnection
+88     # Will be overridden Testcontainers
+90     # Will be overridden Testcontainers
+@ java-testing-http HTTP Integration Tests
+13         @Story("Successful creation")
+44         @Story("Validation")
+70         @Story("Successful request")
+88         @Story("Error handling")
+@ java-testing-kafka Kafka Integration Tests
+8     /** Topic for order events. */
+11     /** Consumer to read messages from Kafka. */
+21     @Story("Publish events")
+30         // then: verify that the event reached Kafka
+44     @Story("Handle incoming events")
+50         // when: send an event to Kafka
+53         // then: verify that the database reflects the order update
+@ java-testing-jdbc JDBC Integration Tests
+13         @Story("Find by status")
+31         @Story("Find by customer")
+48         @Story("Aggregation")
+70         @Story("Rollback on failure")
+@ java-testing-wiremock External API Tests (WireMock)
+10     @Story("Successful payment")
+43     @Story("Gateway error")
+66     @Story("Timeout")
+@ java-testing-mockito Unit tests with mocks for coverage
+1 # Part 3: Unit tests with mocks for coverage
+3 ## 12. Mockito for Edge Cases
+7  * Unit tests to reach the target coverage.
+8  * Edge cases that are difficult to reproduce in integration tests.
+64             // then: the order was saved despite the notification failure
+@ java-testing-e2e Browser tests and test data builders
+5 For frontend projects, run E2E tests with **Selenide** and **BrowserWebDriverContainer**.
+9  * Base class for E2E tests.
+10  * Launch a headless browser in a Docker or Podman container.
+17     /** Spring Boot assigns the application port at startup. */
+22      * Containerized browser.
+23      * seleniarm: for ARM64 (Apple M1/M2/M3).
+24      * VNC available on port 5900 for debugging.
+32     /** Chrome options for headless mode. */
+46         // Connect Selenide to the browser in the container
+49         // Allure integration for screenshots
+59         // host.containers.internal: for Podman (localhost does not work inside the container)
+62         // Timeouts
+74 ### Key points
+76 | Aspect | Solution |
+78 | **ARM64 Mac** | `seleniarm/standalone-chromium` instead of `selenium/standalone-chrome` |
+79 | **Podman** | `host.containers.internal` instead of `localhost` |
+81 | **Allure** | `AllureSelenide` for screenshots and page source |
+87 @Feature("Catalog")
+91     @DisplayName("Product catalog")
+95         @Story("Load the catalog")
+102             $("h1").shouldHave(text("Catalog"));
+107         @Story("Search for products")
+123         @Story("Filtering")
+140     @DisplayName("Product card")
+144         @Story("Open a product")
+160         @Story("Add to cart")
+176 ## 15. E2E with authentication
+180 @Feature("My account")
+190         // Wait for the redirect after successful authentication
+191         $("h1").shouldHave(text("My account"));
+195     @Story("User profile")
+203     @Story("Edit profile")
+217 ## 16. Page Objects (optional)
+220 /** Page Object for the catalog page. */
+239     @Step("Search for products: {query}")
+245     @Step("Filter by category: {category}")
+253 Usage:
+263 ## 17. Dependencies for E2E
+290 ## 18. Docker Images for different platforms
+293 // Detect the architecture at runtime
+316 ## 19. Reusable builders
+320  * Builders for test data.
+321  * Use a separate class for reuse.
+331     /** Build a valid order creation request. */
+342     /** Build a test order with default values. */
+354     /** Build an order with the given status. */
+361     /** Build an order for the given customer. */
+368     /** Build an order with the given amount. */
+376     /** Build a shipped order (for cancellation tests). */
+385     /** Build a test product. */
+390     /** Build a valid product. */
+403     /** Convert an object to JSON. */
+411 Usage in tests:
+@ java-testing-maven Package Structure & Maven Configuration
+3 ## 20. Separate unit and Integration Tests
+14         ├── unit/                          # Unit tests (Surefire)
+18         └── integration/                   # Integration tests (Failsafe)
+29 - `*Test.java`: Unit tests → **Surefire** (mvn test)
+30 - `*IT.java`: Integration tests → **Failsafe** (mvn verify)
+42     <!-- JaCoCo writes its -javaagent here, empty by default -->
+55         <!-- Writes -javaagent to property argLine -->
+74 **Quality gate (in a separate profile or in pluginManagement):**
+119             ${argLine} = JaCoCo writes its own -javaagent
+120             -XX:+EnableDynamicAgentLoading = for Java 21+
+121             -javaagent:aspectjweaver = for Allure @Step
+148 **Usually in a separate profile `integration-tests`:**
+207 ## 26. Run commands
+210 # Unit tests only (fast, no Docker)
+213 # Integration tests (profile)
+219 # Allure report
+256     <!-- Awaitility for async tests -->
+263     <!-- WireMock for external APIs -->
+279     <!-- AspectJ for Allure @Step -->
+293 **Test structure:**
+295 - [ ] Given-When-Then with comments
+296 - [ ] AssertJ assertions (not JUnit)
+299 **Organization:**
+300 - [ ] @Nested classes to group tests by method
+301 - [ ] TestDataBuilders for reuse
+302 - [ ] Separate packages for `unit/` and `integration/`
+305 - [ ] `*Test.java`: Unit tests (Surefire, mvn test)
+306 - [ ] `*IT.java`: Integration tests (Failsafe, mvn verify)
+308 **Integration tests (primary suite):**
+309 - [ ] For unusual code, check Context7 for real uses of the API
+310 - [ ] Design realistic test scenarios (go beyond coverage)
+311 - [ ] **Start with positive** scenarios (happy path)
+312 - [ ] **Then critical failure cases** (404, 400, 409, 401/403)
+313 - [ ] **Avoid performance benchmarks** (for JMeter/Gatling)
+314 - [ ] **Podman** configured: `DOCKER_HOST`, `TESTCONTAINERS_RYUK_DISABLED=true`
+315 - [ ] BaseIntegrationTest with Testcontainers
+316 - [ ] HTTP endpoints via TestRestTemplate
+317 - [ ] Kafka through a real broker (Testcontainers)
+318 - [ ] JDBC through a real PostgreSQL (Testcontainers)
+319 - [ ] External APIs via WireMock
+321 **Unit tests (for coverage):**
+322 - [ ] Edge cases with Mockito
+326 **E2E tests (if using frontend):**
+330 - [ ] Podman: `host.containers.internal` instead of localhost
+332 - [ ] Allure-Selenide: screenshots on failure
+333 - [ ] Page Objects for reuse
+336 - [ ] Properties: `<argLine></argLine>` (empty until JaCoCo populates it)
+337 - [ ] JaCoCo: prepare-agent (writes to argLine)
+339 - [ ] Failsafe in profile `integration-tests`
+340 - [ ] Allure: allure-maven for reports
+345 - [ ] JaCoCo check on merged.exec
+@ python-patterns-layout Project Layout & Toolchain
+3 ## 1. src/ Layout: required
+5 `src/` layout is Python's equivalent of `src/main/java`. Importing `myservice` requires `pip install -e .`, exposing bugs that "work locally but fail in production".
+9 ├── pyproject.toml           # central configuration (pom.xml/build.gradle)
+10 ├── uv.lock                  # lockfile (uv) or poetry.lock
+15 │       ├── domain/          # value objects, entities (without I/O!)
+17 │       ├── infrastructure/  # Database, HTTP and queue implementations of protocols
+28 **Prohibited:**
+29 - `setup.py`: legacy, absent from modern templates
+30 - `requirements.txt` without a lockfile
+31 - top-level package at repository root
+32 - Mixing `domain/` and `infrastructure/` imports (keep database details out of the domain)
+34 ## 2. pyproject.toml: central configuration
+36 One file for dependencies, linting, tests and coverage. Avoid `setup.cfg`, `.flake8`, `tox.ini`, `mypy.ini`.
+85     "D203",    # one-blank-line-before-class (conflicts with D211)
+86     "D213",    # multi-line-summary-second-line (conflicts with D212)
+87     "COM812",  # missing-trailing-comma (conflicts with formatter)
+88     "ISC001",  # implicit-string-concat (conflicts with formatter)
+109     "unit: fast tests without I/O",
+110     "integration: tests with real dependencies (database, HTTP)",
+111     "e2e: end-to-end tests",
+112     "slow: tests taking over five seconds",
+136 | Purpose | Tool | Java equivalent |
+138 | Dependency manager | **uv** (or Poetry/PDM) | Maven/Gradle |
+139 | Linter and formatter | **Ruff** | Checkstyle + Spotless |
+140 | Static analyzer | **Pyright** (strict) | SpotBugs / ErrorProne |
+141 | Security | **Bandit** + **pip-audit** | OWASP Dependency-Check |
+142 | Tests | **pytest** | JUnit 5 |
+145 | Containers in tests | **testcontainers-python** | Testcontainers |
+148 **Ruff replaces** flake8, isort, pylint, pyupgrade, autoflake, pep8-naming, pydocstyle, eradicate and bugbear. One binary, about 50× faster.
+@ python-patterns-typing Type System
+3 Type hints define a contract. In CI, `pyright --strict` works like `javac -Werror`.
+7 Annotate all functions, module variables, parameters and return types without exception.
+10 # BAD: Missing types hide the contract
+18 # GOOD: Explicit types
+24         start=Decimal("0"),  # IMPORTANT without start, int 0 causes TypeError on Decimal
+29 **Rules:**
+31 from __future__ import annotations  # defer type evaluation in every file
+33 # Collections use built-in generic (Python 3.9+)
+38 # Optional: via union (PEP 604, Python 3.10+)
+44 # ALWAYS declare the return type (including None)
+50 ## 6. Avoid Any in production code
+52 `Any` disables type checking. If unavoidable, use `# type: ignore[reason]` with an explanation.
+55 # BAD: Any weakens the contract
+59 # GOOD: Concrete types or TypedDict
+67 The modern Python type system is Java `final`, `@Override`, sealed types, type-safe IDs.
+72 # === Final: Java `final` for attributes and constants ===
+74     """Application config with immutable fields after init."""
+82 MAX_RETRY_ATTEMPTS: Final = 3  # type inferred as Literal[3]
+84 # === Self: for fluent APIs and factory methods (PEP 673, 3.11+) ===
+90     def where(self, condition: str) -> Self:  # returns the correct subclass
+105         # the checker verifies the method exists on the parent
+108 # === Literal: type-safe string constants ===
+111 def set_level(level: LogLevel) -> None:  # mypy/pyright catches typos
+117 # === NewType: type-safe ID types instead of plain int ===
+125 transfer(user_id, order_id, user_id)  # ❌ type error: OrderId passed instead of UserId
+128 ## 8. Protocol: structural typing
+130 `Protocol` (PEP 544) = Java interface without explicit `implements`. Any class with a matching signature qualifies.
+136     """Notification contract."""
+140 # Any class with a matching method implements the protocol
+142     """Send email via SMTP."""
+147     """Send SMS through a gateway."""
+153     """Accepts any class implementing Protocol."""
+164 # Protocol: duck typing with type checking (for DI)
+169 # ABC: for shared logic (template method)
+173     """Base repository with shared logic."""
+182         """Shared implementation to find or raise NotFoundError."""
+189 ## 9. assert_never: exhaustive checks
+191 `typing.assert_never` = Java `sealed switch` exhaustiveness check. Pyright flags missing cases.
+199     """Pyright checks that all values are covered."""
+202             return "Pending"
+204             return "Shipped"
+206             return "Delivered"
+208             return "Cancelled"
+210             assert_never(status)  # ❌ the type checker flags missing cases
+213 # Similarly for discriminated unions
+233             assert_never(result)  # exhaustive check
+236 ## 10. TYPE_CHECKING to break circular imports
+243     # Import needed only for type checking, outside runtime
+248     def for_user(self, user: User) -> list[Order]:  # types as strings until runtime
+@ python-patterns-data Data Modeling
+3 ## 11. Immutable by default
+5 Set `frozen=True, slots=True, kw_only=True` on all data containers. This is Java `record`.
+8 # BAD: Mutable, positional arguments, no slots
+13     # Allows mutation, extra attributes and positional mistakes
+16 money.amount = Decimal("999")  # ❌ Silent mutation
+19 # GOOD: Fully protected dataclass
+22     """Money: immutable value object."""
+26 money = Money(amount=Decimal("100"), currency="USD")  # explicit names
+28 money.extra = "foo"            # ❌ AttributeError (slots blocks extra)
+31 **What each flag does:**
+32 - `frozen=True`: immutability and hashing, similar to Java `final` fields.
+33 - `slots=True`: fixed schema, about 30% memory savings, prevents extra attributes.
+34 - `kw_only=True`: requires named arguments to avoid long positional lists.
+38 | Type | When to use |
+40 | **`@dataclass`** | Internal value objects and DTOs between layers, domain entities |
+41 | **Pydantic BaseModel** | System boundaries such as HTTP requests and responses, JSON and queues |
+42 | **`NamedTuple`** | Lightweight immutable tuples (points, coordinates, pairs) |
+43 | **`TypedDict`** | JSON shape without runtime validation (e.g. a response from API) |
+49     """Calculated order cost."""
+58     """HTTP-order creation response."""
+63 # === NamedTuple: lightweight tuples ===
+68 # === TypedDict: shape for unvalidated data ===
+75 ## 13. Enum: avoid magic strings
+78 # BAD: Magic strings turn typos into runtime bugs
+82 set_status(order, "actve")  # Typo goes unnoticed until a later failure
+85 # GOOD: StrEnum (Python 3.11+): serializes as a string automatically
+89     """Order lifecycle states."""
+104 # IntEnum: for numeric constants
+111 **When to use `Literal` versus `Enum`:**
+112 - `Enum`: behavior, methods, iteration or identity matter.
+113 - `Literal["a", "b"]`: lightweight set of options without methods, purely type-level.
+@ python-patterns-errors Error Handling
+5 Use a Java-style exception hierarchy with an application base class and domain subclasses.
+8 # BAD: Bare exceptions without context
+12         raise Exception("not found")  # Which user? How should we respond?
+15 # GOOD: Hierarchy with context
+17     """Base application exception. Never inherit directly from BaseException."""
+26     """Business rule errors (distinct from technical errors)."""
+30     """Infrastructure errors (database, network, files)."""
+34     """Entity not found."""
+38             message=f"{entity} with id={entity_id} not found",
+46     """Input validation error."""
+50             message=f"Field '{field}': {reason}",
+57 # Informative usage
+65 ## 15. raise from: preserve the cause
+67 Always use `raise X from original` to preserve the chain, as in Java `caused by`.
+70 # BAD: Lose the original error
+75         raise InfrastructureError("DB error")  # ❌ lost stack trace
+78 # GOOD: from preserves the cause
+83         raise InfrastructureError("DB error") from exc  # ✅ full chain
+86 # GOOD: from None: to deliberately hide details (security or abstraction)
+91         # hide the precise reason the token is invalid
+95 ## 16. ExceptionGroup: multiple errors at once
+97 Python 3.11+: raise several errors together (e.g. all validation errors).
+101     """Collect ALL validation errors before raising."""
+105         errors.append(ValidationError("customer_id", "required field"))
+107         errors.append(ValidationError("total", "cannot be negative"))
+109         errors.append(ValidationError("items", "at least one item"))
+112         raise ExceptionGroup("Order validation errors", errors)
+115 # Handle with except*
+123 ## 17. Avoid empty `except:` or `except Exception:` handlers
+126 # BAD: Swallows everything, including SystemExit, KeyboardInterrupt
+130     pass  # ❌ hides bugs indefinitely
+133 # BAD: Swallows Exception without logging
+137     pass  # ❌ silent failure is worse than a crash
+140 # GOOD: Log and rethrow or handle deliberately
+145     raise  # rethrow
+147 # GOOD: Only when recovery is possible
+151     # cache unavailable, log and continue without it
+155 ## 18. Avoid bare assertions in production
+157 `assert` is disabled by `python -O`. Check invariants with `raise`.
+160 # BAD: assert in production code
+162     assert amount > 0, "amount must be positive"  # ❌ disappears under -O
+166 # GOOD: explicit exception
+169         raise ValidationError("amount", "must be positive")
+173 `assert` OK **only** in tests and for type narrowing inside functions.
+@ python-patterns-logging Logging
+3 ## 19. structlog: structured logs
+5 `print()` is reserved for CLI code. Structured logging is required.
+8 # BAD: print invisible in production, lacks levels and context
+15 # GOOD: structlog: JSON logs with bound context
+33 **Event naming conventions:**
+34 - snake_case in the past tense or present continuous: `payment_completed`, `user_created`, `request_started`
+35 - Avoid sentences like `"Payment was completed"`. Use these for the message instead of the event
+39 If structlog is unavailable, use stdlib `logging` with lazy formatting.
+46 # GOOD: lazy formatting saves CPU when DEBUG is disabled
+47 logger.info("Processing payment: order=%s, amount=%s", order_id, amount)
+49 # BAD: f-string runs even when the log entry is filtered out
+50 logger.info(f"Processing payment: order={order_id}, amount={amount}")  # ❌
+@ python-patterns-io I/O & Resources
+5 `pathlib.Path`: the only API for files and paths.
+8 # BAD: os.path: unreadable string operations
+17 # GOOD: pathlib: cross-platform object API
+25         raise FileNotFoundError(f"Configuration not found: {config_path}")
+29 **Useful methods:**
+33 path.mkdir(parents=True, exist_ok=True)  # Create parent directories
+34 path.iterdir()                           # Iterate over contents
+35 path.glob("*.csv")                       # Find files
+36 path.rglob("**/*.py")                    # Search recursively
+39 path.with_suffix(".json")                # Replace extension
+46 ## 22. Context Managers: required for resources
+49 # BAD: Manual management risks forgetting cleanup
+55         f.close()  # An exception in close() may leave the file open
+58 # GOOD: with: automatic cleanup
+64 **Custom context manager with contextlib:**
+72     """Measure operation duration."""
+83     """Transaction with automatic rollback on failure."""
+@ python-patterns-idiom Functional Idioms
+3 ## 23. Comprehensions: readable and flat
+5 Use one level. Split nested comprehensions into functions.
+8 # BAD: Unreadable nested comprehension
+18 # GOOD: Break into steps
+20     """Check whether the product matches price and category criteria."""
+41 # generator expression: for large collections (avoids materializing a list)
+47 Python 3.10+ pattern matching: more expressive than Java switch for recursive structures.
+50 # Simple literal match
+67 # Pattern matching on structures: destructuring
+95 # Pattern matching on dictionaries (for JSON parsing)
+108 ## 25. functools: caching and multiple dispatch
+113 # === @cache: unbounded, for pure functions ===
+120 # === @lru_cache(maxsize=N): bounded memory ===
+123     """Cache up to 1,024 users."""
+126 # === @cached_property: per-instance cache ===
+128     """Order. Compute items_count once."""
+134         """Cache this expensive calculation on the instance."""
+137 # === @singledispatch: multimethods (like @overload in Java) ===
+140     raise NotImplementedError(f"Cannot serialize {type(value).__name__}")
+155 ## 26. Async/Await: only for I/O
+157 `async` for actual I/O. For CPU-bound work use `concurrent.futures.ProcessPoolExecutor`).
+160 # BAD: async without a reason adds overhead
+162     return amount * Decimal("0.20")  # Pure calculation needs no async
+165 # GOOD: async for actual I/O
+167     """Load a user from the database."""
+174 # GOOD: sync for calculations
+176     """Calculate tax with a pure function without I/O."""
+180 **Concurrent I/O: gather/TaskGroup:**
+182 # BAD: Sequential requests (slow)
+185     orders = await fetch_orders(user_id)    # Waits user!
+186     balance = await fetch_balance(user_id)  # Waits orders!
+189 # GOOD: asyncio.gather: concurrently
+199 # GOOD: TaskGroup (Python 3.11+): structured concurrency
+205     # Failure of any task automatically cancels the rest
+@ python-patterns-fastapi FastAPI Patterns
+3 ## 27. APIRouter: modular structure
+5 Group endpoints by router. Keep `main.py` for assembly.
+8 # BAD: Everything in main.py, 500 lines of endpoints
+16 # ... 50 more endpoints
+19 # GOOD: Routers by domain
+30     """Look up a user by ID."""
+46 ## 28. Pydantic v2: validate at the boundary
+53     """Order item."""
+60     """Order creation data."""
+61     customer_id: int = Field(..., gt=0, description="ID of the customer")
+69         """Ensure unique products in an order."""
+72             raise ValueError("Duplicate products in order")
+77         """Enforce the order limit."""
+80             raise ValueError("Order exceeds the one million limit")
+86         """Total item count."""
+90 ## 29. Depends(): DI in FastAPI
+98     """Database session with automatic cleanup."""
+102 # Type alias for reuse
+107     """User service with injected session."""
+115     """Dependencies are injected automatically."""
+125     """User data response."""
+130     model_config = ConfigDict(from_attributes=True)  # allows conversion from ORM
+133     """Paginated list."""
+144     summary="Create a user",
+147     """Create a user and return their data."""
+158     """Paginated user list."""
+164     user_id: Annotated[int, Path(gt=0, description="ID of the user")],
+167     """Look up a user by ID."""
+173 Consistent error response format.
+181     """Base application error with HTTP status."""
+190             message=f"{entity} with id={entity_id} not found",
+209 # The service raises meaningful exceptions
+217 ## 32. Lifespan for startup/shutdown
+227     """Application lifecycle."""
+235     yield  # application running
+245 ## 33. BackgroundTasks: lightweight background tasks
+256     """Create an order. Send email in the background after responding."""
+263     """Background delivery. Avoid rethrowing to protect the main flow."""
+270 ⚠️ Use Celery, RQ or Dramatiq for jobs lasting minutes or hours. Reserve BackgroundTasks for short operations.
+272 ## 34. Middleware: logic shared across endpoints
+274 CORS, logging and authorization belong in middleware instead of individual handlers.
+280 # Standard CORS
+291     """Log all HTTP requests with elapsed time."""
+311 ## 35. Settings via pydantic-settings
+318     """Application configuration from environment variables and a .env file."""
+326     # Required
+327     database_url: str = Field(..., description="URL for the database connection")
+328     secret_key: SecretStr = Field(..., description="Secret key for JWT")
+330     # With defaults
+343     """Settings singleton."""
+@ python-patterns-concurrency Async Concurrency & FastAPI Performance
+3 Production FastAPI rules. Many failures arise from misusing the event loop, thread pool, connection pools and cancellation.
+7 FastAPI/uvicorn = **one process = one event loop = one thread**. A blocking call in `async def` stalls **all** requests on that loop until it returns.
+11   ├─ request 1: await db.fetch()       ← await releases loop
+12   ├─ request 2: await http.get()       ← can run concurrently
+13   ├─ request 3: time.sleep(5)          ← ❌ BLOCKS all other requests for five seconds!
+14   └─ request 4: waiting... waiting... waiting...
+17 **What blocks the loop:**
+18 - `time.sleep()` instead of `asyncio.sleep()`
+19 - `requests.get()` instead of `httpx.AsyncClient.get()`
+20 - `psycopg2` (sync) instead of `asyncpg` or async SQLAlchemy
+21 - `redis-py` sync API instead of `redis.asyncio`
+22 - `boto3` (sync) instead of `aioboto3`
+23 - `pymongo` (sync) instead of `motor`
+24 - Reading and writing files with `open()` without `aiofiles` or `asyncio.to_thread`
+25 - CPU-bound > 10ms (regex on long strings or gigabytes of JSON, ML inference)
+26 - `subprocess.run()` instead of `asyncio.create_subprocess_exec`
+27 - Expensive `json.dumps()` / `json.loads()` on large structures
+29 **Detecting blocking calls:**
+31 # Event loop lag metric in production
+33     """Above 100 ms, check for blocking calls."""
+43 # uvloop: replacement for the built-in event loop, 2-4 times faster
+49 FastAPI runs them **differently**:
+51 | Endpoint | Execution context | When to use |
+53 | `async def` | On event loop | Async I/O (asyncpg, httpx, redis.asyncio) |
+54 | `def` (sync) | In the AnyIO thread pool (40 threads by default) | Sync libraries that would otherwise block the loop |
+57 # GOOD: async def with async libraries
+64 # GOOD: sync def if a dependency is sync
+67     """psycopg2 sync: let FastAPI run it in the threadpool."""
+72 # CRITICAL BAD: sync library inside async def blocks the event loop!
+75     user = sync_db.query(User).filter_by(id=user_id).one()  # ❌ BLOCKS the entire loop!
+79 **Rule:** If an endpoint makes **even one blocking call**, declare it with `def` or wrap blocking operations in `asyncio.to_thread()`.
+83 AnyIO threadpool defaults to **40 threads**. Each sync endpoint occupies one thread during execution. When all 40 are busy, sync requests queue up.
+90     # Increase the limit for many sync endpoints / DB sessions
+96 **Sizing guidelines:**
+97 - Pure async service → keep the default (40 is ample).
+98 - Mix sync/async → `max(40, average number of concurrent sync operations × 2)`.
+99 - If a sync endpoint holds DB connection → `total_tokens >= db_pool.max_size`.
+101 ⚠️ Excessive limits increase thread stack memory (1 MB × N) and context switches.
+103 ## 39. Async Libraries: replacements
+105 | Sync (avoid in async def) | Async alternative |
+108 | `urllib.request` | **`httpx.AsyncClient`** or `aiohttp` |
+109 | `psycopg2` / `psycopg` (sync) | **`asyncpg`** or `psycopg[async]` |
+111 | `redis-py` sync API | **`redis.asyncio`** (same package) |
+112 | `pymongo` | **`motor`** or `pymongo` async (3.13+) |
+113 | `boto3` | **`aioboto3`** or `aiobotocore` |
+117 | File I/O (`open()`) | **`aiofiles`** or `asyncio.to_thread(path.read_bytes)` |
+123 ## 40. asyncio.to_thread: wrapping sync
+125 When no async alternative exists, run the call in a thread pool.
+130 # GOOD: asyncio.to_thread (Python 3.9+): simple case
+132     """Sync credit_check_sdk has no async version."""
+136 # Type-safe wrapper
+144     """Run a blocking function in the threadpool."""
+148 **When `to_thread` cannot help:**
+149 - CPU-bound in pure Python retains the GIL and can still block.
+150 - Very fast calls (< 1 ms) may cost more to dispatch than they save.
+166     """PDF rendering is CPU-bound, use a separate process."""
+176 ⚠️ Arguments must be picklable. Consider Celery or a separate service for computations lasting more than a second.
+180 Reuse clients across requests to avoid repeated HTTPS handshakes and preserve connection pooling.
+183 # BAD: new client per request
+191 # GOOD: singleton via lifespan
+217     # Graceful shutdown: reverse order
+235 **Separate clients for different services:**
+237 # Different timeouts and limits per backend
+240     timeout=httpx.Timeout(60.0, connect=10.0),  # payment gateways are slow
+251 ## 43. Timeouts: for every operation
+253 A network call without a timeout can hang indefinitely. Stalled requests can exhaust the connection pool, then the thread pool and eventually the service.
+256 # BAD: no timeout, could hang for hours
+261 # GOOD: explicit timeout by phase
+264         connect=5.0,    # establish TCP+TLS
+265         read=30.0,      # read after connect
+266         write=10.0,     # write (for POST)
+267         pool=5.0,       # wait for a free connection in the pool
+273 # asyncio.timeout(): Python 3.11+, overall block timeout
+284 # Before 3.11: asyncio.wait_for
+288 **DB query timeouts**: are essential. One expensive query without a timeout can exhaust the entire pool.
+309 | Operation | Connect | Read | Total |
+311 | Internal LAN service | 1s | 5s | 10s |
+312 | External API | 5s | 10s | 30s |
+313 | Payment gateway | 10s | 30s | 60s |
+316 | DB query (report) | 1s | 30s | 60s |
+319 Each endpoint should have a **total budget** below the sum of internal timeouts.
+323 Pool size **should not** follow CPU count. For async workloads, size the pool for expected concurrent operations.
+369 **Formula pool size:**
+373 Example with 200 RPS, 10 ms queries and two queries per request → four on average → add headroom 5x → pool_size = 20
+376 **Metric:** `pool.in_use / pool.size`. Increase capacity if consistently above 80%. Reduce it below 10%.
+381 # gather: independent tasks and partial failures OK
+391 # Tolerate partial failures
+393     """Keep other results if one user service fails."""
+401 # TaskGroup (3.11+): structured concurrency
+402 # If any task fails, all others are cancel
+416 # Handle group errors: except*
+428 **Choosing an approach:**
+429 - `gather`: independent tasks that tolerate partial failure.
+430 - `TaskGroup`: related tasks that must succeed together.
+431 - `as_completed`: process results in completion order.
+433 ⚠️ Without `return_exceptions=True`, gather propagates the first exception **while other tasks continue in the background** (resources may stay open).
+435 ## 46. Semaphore: limit concurrency
+438 # Limit concurrent calls to an external API
+450 # Process a batch with bounded concurrency
+452     """Run at most 20 operations at once."""
+464 When a client disconnects, FastAPI can cancel the task → `asyncio.CancelledError`.
+467 # CRITICAL BAD: swallows CancelledError and prevents cancellation
+471     except Exception:  # ❌ also catches CancelledError
+476 # GOOD: explicitly propagate CancelledError
+482         raise  # REQUIRED for the task to stop
+488 # GOOD: cleanup on cancellation via try/finally
+494         await resource.release()  # runs even on CancelledError
+497 # asyncio.shield(): protect critical operations from cancellation
+499     """Once the commit starts, the transfer must finish."""
+506             # client disconnected, do not cancel commit
+510 ## 48. Fire-and-forget tasks safely
+512 `asyncio.create_task()` without a strong reference the task may be collected by GC.
+515 # BAD: task may be lost
+517     asyncio.create_task(send_email())  # ❌ no reference → possible GC
+520 # GOOD: TaskManager for fire-and-forget
+522     """Fire-and-forget task manager with guaranteed lifecycle."""
+545 # Usage
+561 - `BackgroundTasks`: after the response in the same process. **Process failure loses the task**.
+562 - `create_task` + TaskManager: similar, independent of request.
+563 - **Celery / Dramatiq / Arq / Taskiq**: for reliability (persistent queue, retries). Use for critical work (confirmation emails, billing).
+565 ## 49. Database in async code
+581     expire_on_commit=False,  # critical for async
+595 **Lazy loading is prohibited** due to `MissingGreenlet` or hidden blocking.
+598 # BAD: lazy loading in async
+600 print(user.orders)  # ❌ implicit IO in async context
+603 # GOOD: eager loading via selectinload (separate SELECT)
+613 # joinedload: JOIN for one-to-one
+621 **Strategies eager loading:**
+622 - `selectinload`: separate `SELECT WHERE id IN (...)`. Good for one-to-many.
+623 - `joinedload`: JOIN. For one-to-one and small one-to-many.
+625 **Transactions:**
+637     # commit on exit, rollback on exception
+640 **Bulk operations:**
+642 # 10K records
+657 ## 50. Race Conditions: async ≠ no race
+659 Async: concurrent, runs on one thread. Tasks can switch at `await` points → race conditions.
+668         if self._count < limit:        # ← a switch can occur here
+669             await asyncio.sleep(0)     # ← between check and act
+670             self._count += 1           # ← race! May exceed limit
+673 # GOOD: asyncio.Lock for the critical section
+688 **Distributed locks** across pods using Redis:
+691     """Return a token if the lock was acquired."""
+698     """Release only if the token matches (protect other owners)."""
+711 | Pattern | When |
+713 | Pessimistic (`SELECT FOR UPDATE`) | Frequent conflicts and short transactions |
+714 | Optimistic (version column) | Rare conflicts, readers remain unblocked |
+715 | Idempotency keys | External APIs, safe re-try |
+718 # Idempotency using a request key
+726     """Return the previous result for a processed key."""
+739 `threading.local` does not isolate coroutines sharing one thread.
+742 # BAD: threading.local: all coroutines see the same value
+747 # GOOD: contextvars: propagates across await points, isolated per-task
+755 # Middleware sets request_id for the entire request
+768 # structlog with contextvars included in each entry
+773         structlog.contextvars.merge_contextvars,  # collects all ContextVar
+778     cache_logger_on_first_use=True,  # significant perf bonus
+782 # Bind context in middleware
+790     # all logs for this request automatically include request_id, path, method
+793 ## 52. Logging without blocking
+795 `FileHandler.emit()` calls synchronous `write()`. Busy disks or network file systems can block the event loop.
+798 # BAD: file writes block the loop
+802 # GOOD: QueueHandler + QueueListener: asynchronous writes
+824 ⚠️ In Docker or Kubernetes, **stdout** usually suffices. The orchestrator handles.
+828 `return huge_dict` loads 1 GB into memory. For large datasets: `StreamingResponse`.
+831 # BAD: materialize a million records in memory
+834     orders = await db.execute(select(Order))  # ❌ everything in memory
+839 # GOOD: streaming via async generator
+843     """Stream CSV rows as the database returns them."""
+860 # Upload large files in chunks
+865     """Stream the file to disk."""
+875 | Profile | Workers | Reasoning |
+877 | **I/O-bound** (90% async) | 1-2 per pod, scale via replicas | Async scales within one worker |
+878 | **Mix sync/async** | `cpu_count` | Sync endpoints in the thread pool block worker |
+879 | **CPU-bound** | `cpu_count + 1` | Use an internal process pool or Celery |
+905 `--max-requests` is required to recycle workers after N requests and limit leaks.
+907 **Graceful shutdown**: on `SIGTERM`:
+908 1. Stop accepting new connections.
+909 2. Wait for in-flight requests (with a deadline).
+910 3. Close pools in reverse order.
+923     # Shutdown: reverse order
+925     await app.state.tasks.shutdown(timeout=30)        # 1. wait for background
+926     await app.state.http_client.aclose()              # 2. close HTTP
+927     await app.state.db_pool.close()                   # 3. close the database
+931 ⚠️ In Kubernetes, set `terminationGracePeriodSeconds` to > graceful timeout.
+933 **Health checks safely:**
+937     """Check process health without checking dependencies.
+938     On failure, Kubernetes restarts the pod."""
+944     """Check dependencies before accepting traffic.
+945     On failure, Kubernetes removes the pod from service endpoints."""
+970 ⚠️ **Keep liveness checks lightweight** to prevent cascading restarts when a dependency flaps.
+975 # Concurrency limit per server
+977 # Above 1,000 concurrent connections, reject requests with 503
+978 # Fail fast to avoid prolonged overload
+981 **Rate limiting** via fastapi-limiter:
+1001 **Circuit breaker** for unreliable upstream:
+1013     """After five consecutive failures, the breaker opens for 30 seconds to fail fast."""
+1017 Alternatives for async: `aiocircuitbreaker`, `purgatory`.
+1019 **Retries with exponential backoff:**
+1039 # ─── Sync client in async ────────────────────────────────────────
+1042     response = requests.get(url)            # blocking event loop
+1049 # ─── Creating a client in handler ─────────────────────────────────
+1052     async with httpx.AsyncClient() as c:    # new pool every time
+1055 # ✅ ALWAYS: singleton via lifespan
+1058 # ─── Requests without timeouts ───────────────────────────────────────
+1071     time.sleep(1)                           # blocking event loop
+1078 # ─── except Exception without re-raise CancelledError ────────────
+1094 # ─── Lazy loading in async SQLAlchemy ────────────────────────────
+1105 # ─── threading.local in async ────────────────────────────────────
+1115 # ─── fire-and-forget without keeping a reference ───────────────────────
+1117 asyncio.create_task(send_email())           # GC may kill
+1119 # ✅ ALWAYS: TaskManager with _tasks: set[Task]
+1122 # ─── Global mutable state without Lock ──────────────────────────
+1127     _counter += 1                           # race between await
+1129 # ✅ ALWAYS: asyncio.Lock or Redis INCR
+1134 await asyncio.gather(*(fetch(u) for u in 100_000_users))  # 100K sockets
+1136 # ✅ ALWAYS: Semaphore or batch
+1139 # ─── sync session in async endpoint ──────────────────────────────
+1143     users = db.query(User).all()            # sync IO in async!
+1151 # ─── BackgroundTasks for critical operations ─────────────────────
+1155     bg.add_task(charge_card, ...)           # lost if the pod fails
+1157 # ✅ ALWAYS: Celery/Dramatiq/Arq with persistent queue
+@ python-testing-philosophy Testing philosophy
+1 ## Testing philosophy
+4 ┌────────────────────────────────────────────────────────────────────────┐
+5 │           REAL INTEGRATION TESTS                                       │
+6 │      (HTTP via httpx, Postgres/Kafka via testcontainers)               │
+7 │                                                                        │
+8 │    → Primary suite for common scenarios                                │
+9 │    → Stable feedback during agent development                          │
+10 │    → Catch real bugs (migrations, schemas, serialization)              │
+11 └────────────────────────────────────────────────────────────────────────┘
+13 ┌────────────────────────────────────────────────────────────────────────┐
+14 │           UNIT TESTS WITH PROTOCOL-FAKES / pytest-mock                 │
+15 │              (edge cases, validation branches)                         │
+16 │                                                                        │
+17 │    → Bring coverage up to 80/80 (line + branch)                        │
+18 │    → Edge cases: concurrent updates, retries, partial failures         │
+19 │    → Fast feedback for domain logic                                    │
+20 └────────────────────────────────────────────────────────────────────────┘
+22 ┌────────────────────────────────────────────────────────────────────────┐
+23 │              PROPERTY-BASED TESTS (Hypothesis)                         │
+24 │                                                                        │
+25 │    → Invariants include serialization round trips and idempotence      │
+26 │    → Automatically find minimal counterexamples                        │
+27 │    → One property can catch bugs missed by 50 examples                 │
+28 └────────────────────────────────────────────────────────────────────────┘
+31 ## Testing guidelines
+33 ### 1. Never mock databases, queues or HTTP servers
+35 `testcontainers-python` starts real Postgres/Redis/Kafka in Docker. Mocking a database =
+36 the test passes but production migration fails.
+39 Infrastructure (databases, queues, HTTP API) → testcontainers / respx
+40 Internal services (your own classes) → Protocol fake or pytest-mock
+41 Time → freezegun / time-machine
+42 External HTTP APIs (payments, GigaChat, etc.) → respx (httpx) or responses (requests)
+45 ### 2. Scenario priority
+48 ┌────────────────────────────────────────────────────────────────────────┐
+49 │  1. POSITIVE SCENARIOS (first!)                                        │
+50 │     → Happy path: valid request → successful response                  │
+51 │     → The main business flow works end-to-end                          │
+52 └────────────────────────────────────────────────────────────────────────┘
+54 ┌────────────────────────────────────────────────────────────────────────┐
+55 │  2. CRITICAL FAILURE CASES                                             │
+56 │     → 404: resource not found                                          │
+57 │     → 422: Pydantic validation errors                                  │
+58 │     → 409: business rule conflict                                      │
+59 │     → 401/403: unauthorized/forbidden                                  │
+60 └────────────────────────────────────────────────────────────────────────┘
+62 ┌────────────────────────────────────────────────────────────────────────┐
+63 │  3. EDGE CASES (unit + property-based)                                 │
+64 │     → Boundary values via Hypothesis                                   │
+65 │     → Concurrent updates, race conditions                              │
+66 │     → Retry/timeout logic                                              │
+67 └────────────────────────────────────────────────────────────────────────┘
+70 ### 3. What to exclude from tests
+73 # ❌ Avoid performance benchmarks
+79     assert duration < 5.0  # ❌ Flaky! Hardware dependent CI
+81 # ❌ Do not test throughput / latency
+82 async def test_api_handles_100_rps(): ...  # ❌ Use locust/k6 outside pytest
+84 # ❌ Avoid mocking your own business logic
+88     result = mock_service.create(Mock())  # ❌ Testing a mock of a mock
+89     assert result.id == 1  # ❌ Meaningless
+91 # ✅ Test functionality
+@ python-testing-structure Basic patterns
+1 # Part 1: Basic patterns
+5 Format is `test_<unit>_<scenario>_<expected>`. Use English names. Russian is acceptable for docstring.
+8 # Format: test_method_condition_expectedResult
+18 **Files:**
+19 - Mirror `src/` in tests. Use `tests/unit/services/test_order_service.py` for `src/myservice/services/order_service.py`.
+20 - `*_test.py` or `test_*.py` (pytest auto-discovery).
+24 AAA separate blocks with blank lines. Let structure replace `# arrange` comments.
+27 # BAD: A wall of code obscures test phases
+37 # GOOD: Clear AAA blocks
+39     """Creating an order calculates the correct total."""
+54 **Alternatively, use given/when/then via docstring:**
+58     Given: order with status SHIPPED
+59     When: attempt cancellation
+60     Then: raises ConflictError
+64     with pytest.raises(ConflictError, match="shipped"):
+68 ## 3. pytest assertions with introspection
+70 Plain `assert`. pytest shows failure details automatically. Avoid `assertEqual`.
+85 # Check collections
+91 # Check object fields with separate assertions instead of chaining
+97 # Check the entire structure with ==
+106 **Assertion messages:**
+108 # Add context to complex checks
+109 assert result.id > 0, f"Invalid order ID: {result.id}"
+115 ## 4. pytest.raises: check exceptions
+118 # Check the exception type
+124 # Check type and message via regex
+126     with pytest.raises(ValidationError, match=r"must be positive"):
+130 # Access the exception to check attributes
+150 ## 5. pytest.approx: floating-point numbers
+153 # BAD: float equality: flaky
+163 # For collections
+167 # Compare Decimal values exactly without approx
+171 ## 6. Grouping by class
+173 Group tests for a method or endpoint in one class, like `@Nested` in Java.
+177     """Tests for OrderService."""
+180         """create(): order creation."""
+183             """Valid data returns an order."""
+194             """Empty item list raises ValidationError."""
+201         """cancel(): order cancellation."""
+206             """Pending order can be cancelled."""
+214             """Cannot cancel a shipped order."""
+215             with pytest.raises(ConflictError, match="shipped"):
+219 ⚠️ Pytest classes **must omit** `__init__`. Pass fixtures as method arguments.
+@ python-testing-config pytest Configuration
+3 ## 7. pyproject.toml: pytest settings
+8     "-ra",                  # show reasons skip/xfail
+9     "--strict-markers",     # a typo like @pytest.mark.unti raises an error instead of a skip
+10     "--strict-config",      # configuration typos raise errors
+11     "--showlocals",         # show local variables on failure
+15 asyncio_mode = "auto"        # async tests without @pytest.mark.asyncio
+16 xfail_strict = true          # xfail that unexpectedly passes raises an error
+20     "unit: fast tests without I/O",
+21     "integration: tests with real dependencies (database, HTTP)",
+22     "e2e: end-to-end tests",
+23     "slow: tests taking over five seconds",
+27     "ignore::DeprecationWarning:pkg_resources.*",       # external libraries
+31 **What each flag does:**
+32 - `--strict-markers`: `@pytest.mark.untegration` (typo) raises an error instead of going unnoticed.
+33 - `--strict-config`: unknown option in `pyproject.toml` raises an error.
+34 - `xfail_strict=true`: An unexpected pass fails the run so you can remove obsolete `xfail` markers.
+35 - `filterwarnings=["error"]`: DeprecationWarning fails the test to prevent code decay.
+37 ## 8. conftest.py: hierarchy
+39 Use one conftest.py per level. Keep files small.
+43 ├── conftest.py             # shared: settings, app, client
+45 │   ├── conftest.py         # service mocks
+49 │   ├── conftest.py         # database fixtures via testcontainers
+55     └── conftest.py         # full stack
+59 # tests/conftest.py: root
+70     """Test settings."""
+80     """HTTP-client for testing API."""
+89 # tests/integration/conftest.py: real database fixtures
+92     """PostgreSQL via testcontainers, one per session."""
+98 # tests/integration/api/conftest.py: API test fixtures
+101     """Authorization headers for protected endpoints."""
+@ python-testing-fixtures Fixtures
+3 ## 9. Fixture Scopes: performance
+5 Choose scope for speed. Create expensive resources **once**.
+8 # BAD: Recreate an expensive fixture for each test (10 minutes instead of 30 seconds)
+11     engine = create_engine(TEST_DB_URL)  # 500ms each time × 1,000 tests!
+17 # GOOD: Session-scoped expensive resource with transaction isolation
+20     """One database engine per test session."""
+30     """New database session per test with transaction rollback."""
+38     transaction.rollback()  # Isolation between tests
+42 **Scope reference:**
+44 | Scope | When |
+46 | `session` | Once per pytest run. Docker containers and database engines. |
+47 | `module` | Once per test file. File-specific test data. |
+48 | `class` | Once per test class. Rarely needed. |
+49 | `function` | Per test (default). Database sessions, mocks and mutable data. |
+54 # pytest-asyncio with asyncio_mode="auto", async fixtures work without a decorator
+58     """Async database session with rollback."""
+75     """database with test data."""
+87 Use factories to cover multiple combinations with one fixture.
+90 # BAD: One fixture per case means 20 fixtures for 20 combinations
+102 # ... 17 more fixtures
+105 # GOOD: Compact, flexible factory fixture
+110     """User factory with defaults."""
+133 # Compact usage
+148 ## 12. Polyfactory: factories for Pydantic
+150 Prefer `polyfactory` for Pydantic, dataclass and SQLAlchemy models.
+156     """Generate all fields automatically User."""
+159     # Override selected fields
+165     user = UserFactory.build()  # all fields contain valid values
+179     users = UserFactory.batch(size=10)  # 10 users in one call
+183 ## 13. Cleanup via yield
+189     """Temporary directory with automatic cleanup."""
+201     """Kafka consumer with automatic cleanup."""
+@ python-testing-parametrize Parametrization
+3 ## 14. parametrize instead of copy and paste
+5 One test with many inputs. Equivalent to JUnit `@ParameterizedTest`.
+8 # BAD: 10 identical tests
+17 # ... another 7
+20 # GOOD: parametrize with meaningful ids
+35     """Validate email across inputs."""
+39 ⚠️ **id is required**. Without IDs, CI reports show `test_validate_email[user@example.com-True]`,
+40 with IDs, `test_validate_email[standard]` is easier to read.
+42 ## 15. parametrize with marks
+62             marks=pytest.mark.skip(reason="requires limit-checker"),
+69 ## 16. Parametrize multiple arguments
+71 Each `@pytest.mark.parametrize` multiplies the cases:
+74 # 3 × 2 = 6 tests automatically
+83 ## 17. Indirect parametrize: parametrized fixtures
+88     """Fixture that creates an order with the requested status."""
+@ python-testing-integration Integration Tests
+3 ## 18. testcontainers-python: real dependencies
+6 # BAD: SQLite instead of Postgres misses PostgreSQL-specific bugs
+9     return create_engine("sqlite:///:memory:")  # No JSON, ARRAY or GIN indexes
+12 # GOOD: Real Postgres via testcontainers
+20     """PostgreSQL container per session (about three seconds to start)."""
+27     """Async engine, create the schema once."""
+41     """Roll back each session for isolation via savepoint."""
+53 **Other containers:**
+73 `httpx.AsyncClient` via `ASGITransport` without requests or an external server.
+76 # BAD: requests + running server
+80     resp = requests.get("http://localhost:8000/users/1")  # ❌ requires a server
+94     """HTTP-client calls FastAPI directly without a network stack."""
+104     """User lookup returns correct fields."""
+114     """User creation returns 201."""
+130     """Tests for /api/orders."""
+138             """Valid request creates an order with status 201 and the expected body."""
+156             """Empty list items: 422 Unprocessable Entity."""
+168             """Order visible in database after POST."""
+195 ## 21. respx: mocking external HTTP API
+197 For external APIs (payments, GigaChat, etc.), use `respx` for httpx and `responses` for requests.
+200 # BAD: real payment calls in tests are flaky, slow and potentially expensive
+202     response = await client.post("/api/orders/1/pay")  # ❌ real request!
+205 # GOOD: respx for httpx
+213     """Successful gateway payment."""
+226     # check that the request body was correct
+236     """Payment gateway error: 502 Bad Gateway."""
+250     """Payment gateway timeout: 504 Gateway Timeout."""
+265     """OrderRepository integration with real Postgres."""
+268         """Save and retrieve by ID."""
+281         """Status filter returns only matches."""
+293         """Aggregate by customer."""
+@ python-testing-unit Unit Tests with Mocks
+5 `pytest-mock` provides the `mocker` fixture with automatic cleanup. Prefer it to direct `unittest.mock` use.
+8 # BAD: unittest.mock with manual management
+17 # GOOD: pytest-mock: auto-cleanup, cleaner
+26 ## 24. autospec: required
+28 `Mock(spec=Class)` or `mocker.create_autospec(Class)` to catch signature changes.
+31 # BAD: plain Mock keeps the test "green"
+34     repo.save_order_lol_typo.return_value = order  # ❌ Mock accepts any name!
+37     repo.save_order_lol_typo.assert_called()  # ❌ passes but fails in production
+40 # GOOD: autospec: Mock checks that the method exists
+49     repo.save_order_lol_typo  # ❌ AttributeError: method does not exist
+52 ## 25. Protocol-based fakes: over mocks
+54 A small Protocol fake can be simpler than configuring Mock.
+57 # Protocol defines the contract
+64 # Simple in-memory fake
+66     """In-memory fake for tests is clearer than mocks."""
+86 # A test with a fake reads like ordinary code
+98 **Choosing between a fake and mock:**
+99 - **Fake**: for simple dependencies with 2-5 methods (CRUD).
+100 - **Mock**: when you must verify *exactly how* a call was made to (assert_called_with).
+102 ## 26. Edge Cases: a use case for mock
+106     """Edge cases to reach target coverage."""
+111         """Concurrent update: retry, then succeed on the second attempt."""
+129         """Notification failure leaves order creation intact."""
+137         assert result is not None  # order saved despite failure notifier
+143         """Partial payment updates remaining_amount."""
+159 ## 27. freezegun: freeze time
+166     """created_at = current time."""
+172     """JWT token expires in one hour."""
+181 # Advance time within a test
+186         frozen.tick(timedelta(days=30))  # +30 days
+192 ⚠️ Alternatively, `time-machine` is faster on large projects with the same API.
+@ python-testing-property Property-Based Testing (Hypothesis)
+3 ## 28. Why property-based
+5 Hypothesis generates thousands of inputs, minimizes counterexamples and saves regressions in `.hypothesis/`. One property test can expose bugs missed by 50 examples.
+7 **Use for:**
+8 - Round-trip serialization (`from_json(to_json(x)) == x`)
+9 - Idempotence (`f(f(x)) == f(x)`)
+10 - Monotonicity (`a < b → f(a) <= f(b)`)
+11 - Symmetry (`merge(a, b) == merge(b, a)`)
+12 - Parsing (`parse(stringify(x)) == x`)
+13 - Business invariants
+21     """Money → JSON → Money preserves the value."""
+30 # Idempotence
+40 # Invariant
+53     """Total always equals the sum of quantity times price across items."""
+60 ## 29. Strategies: data generators
+65 # Basics
+78 # Composition
+84 # st.builds: generation dataclass/Pydantic
+91 # Custom composite strategies
+94     """Custom strategy for valid email."""
+100 ## 30. Settings and regression cases
+106 @settings(max_examples=500, deadline=None)  # more examples without a deadline
+107 @example(amount=Decimal("0"))                # always check zero
+108 @example(amount=Decimal("0.01"))             # minimum value
+109 @example(amount=Decimal("999999.99"))        # boundary
+115 Hypothesis **automatically saves** failures in `.hypothesis/examples/` and checks them first on the next run. Commit this directory.
+@ python-testing-snapshot Snapshot Testing
+3 Use `syrupy` or `inline-snapshot` for serializers, parsers and text or JSON generators. Get readable diffs and one-command updates instead of 200 manual assertions.
+9     """OrderResponse.model_dump() matches snapshot."""
+17 # Run with snapshot updates:
+21 Snapshots live in `__snapshots__/` beside the test. Commit changes with the code so reviewers see the diff.
+25 Snapshot directly in test code:
+44 # Update: pytest --inline-snapshot=update
+47 Small snapshots stay visible in the same file.
+@ python-testing-async Async Tests
+3 ## 33. pytest-asyncio with asyncio_mode="auto"
+7 asyncio_mode = "auto"  # all async tests run automatically
+11 # With asyncio_mode = "auto", omit decorators
+13     """Get a user from the database."""
+23 ## 34. Concurrent scenarios: TaskGroup
+27     """API handles five concurrent requests correctly."""
+38 ## 35. anyio for backend-independent tests
+41 # For code using AnyIO (FastAPI, asyncpg), test with anyio
+44     """Test runs on both asyncio and Trio backends."""
+@ python-testing-test-data Test Data Builders
+3 ## 36. Complete builders
+5 Like Java TestDataBuilders, use a separate reusable module.
+28     """Create a test Order with overridable fields."""
+45     """Create an OrderItem with defaults."""
+62 # Requests (for API tests)
+66     """Valid request body for POST /api/orders."""
+76 Usage:
+88 ## 37. Faker: realistic data
+95     """Faker with a fixed seed for reproducibility."""
+102     """Create a user with realistic data."""
+@ python-testing-ci CI & Quality Gates
+3 ## 38. Coverage with branch
+7 branch = true                              # branch coverage, beyond line
+15 fail_under = 80                            # CI fails if < 80%
+29 # Run locally with a report
+32 # HTML report
+40 ## 39. diff-cover: coverage on changed lines PR
+42 100% coverage of legacy code may be unrealistic. Cover all new code.
+45 # Coverage only for lines changed in PR
+49 In CI, require 80% overall and 90% on changed lines.
+51 ## 40. Parallel execution: pytest-xdist
+54 # Run in parallel by number of CPU
+57 # Explicit worker count
+61 ⚠️ Parallel failures can reveal shared state. Fix test dependencies and keep xdist enabled.
+63 ## 41. pytest-randomly: random order
+65 Randomize test order to reveal order dependencies.
+73 # Use the seed printed in the output to reproduce a failure
+77 ## 42. pytest-timeout: prevent hangs
+81 timeout = 60                # global timeout of 60 seconds
+86 # Locally for a specific test
+91 # Disable timeout (e.g. for slow integration)
+97 ## 43. Markers: filtering
+115 # Run by marker
+116 pytest -m unit                          # fast only
+117 pytest -m "integration and not slow"    # integration exclude slow tests
+118 pytest -m "not e2e"                     # everything except e2e
+122 ## 44. CI gate: minimum requirements
+124 For every PR (`.github/workflows/ci.yml` or equivalent):
+@ python-testing-dependencies Test Dependencies
+6     # Core
+11     # Run quality
+18     "respx>=0.22",                # mocks httpx
+19     # "responses>=0.25",          # requests mocks (when using requests)
+21     # Real dependencies
+24     # Time
+26     # "time-machine>=2.16",       # faster alternative to freezegun
+33     # "inline-snapshot>=0.18",    # alternative syrupy
+36     "polyfactory>=2.18",          # factories for Pydantic / dataclass
+37     "faker>=33.1",                # realistic data
+@ react-patterns-core React components and hooks
+3 Use function components exclusively. Avoid class components.
+6 // BAD: Legacy class component
+13 // GOOD: Explicitly typed function component
+15   /** User display name. */
+17   /** Email for the link mailto. */
+19   /** Callback when the card is clicked. */
+33 **Rules:**
+34 - Always use a `function` declaration (avoid `const Component = () => {}` for top-level components)
+35 - Props interface goes above the component in a separate declaration
+36 - `export` on the component or at file end, consistently throughout the project
+40 Move logic into custom hooks. Keep rendering in the component.
+43 // BAD: Logic scattered throughout the component
+76 // GOOD: Separate hook and component
+116 **Rule:** Extract a hook when a component needs multiple `useState` calls and `useEffect`.
+120 Declare props with an `interface`. Avoid `any`, `object` and inline types.
+123 // BAD: Inline types, any and missing documentation
+128 // BAD: React.FC: hides children and complicates generics
+133 // GOOD: Explicit interface with JSDoc comments
+135   /** Orders to display. */
+137   /** Callback when an order is selected. */
+139   /** CSS class for the container (optional). */
+156 **Rules:**
+157 - Avoid `React.FC`, a legacy practice that complicates generics
+158 - Children pass explicitly: `children: React.ReactNode`
+159 - Event handlers declare the type as `onClick: (id: string) => void` instead of `Function`
+163 `useState` for simple values. Use `useReducer` for related state.
+166 // BAD: Many related useState calls can drift out of sync
+179     // Easy to forget to reset one value...
+183 // GOOD: useReducer for related form state
+224   // All state transitions are atomic and predictable
+228 **When to use each:**
+229 - `useState`: boolean flags, strings and individual numbers
+230 - `useReducer`: forms, wizards, shopping carts and other related state
+234 Always clean up. Keep dependencies explicit and minimal.
+237 // BAD: Missing cleanup leaks memory, race condition
+244 // BAD: Object dependency causes an infinite loop
+247 }, [filters]); // filters = { page: 1, search: '' }: new object on every render!
+249 // GOOD: Cleanup to cancel requests and prevent race condition
+278 // GOOD: Primitive dependencies instead of objects
+281 }, [page, search]); // Primitives are stable dependencies
+284 **Rules:**
+285 - Every `useEffect` requires cleanup (or a comment explaining why it is unnecessary)
+286 - Use only primitives, stable refs or memoized values as dependencies
+287 - An empty array `[]` runs the effect once on mount
+291 Memoize selectively in the following cases.
+294 // BAD: Unnecessary memoization adds overhead
+304 // GOOD: useMemo only for expensive computations
+306   // Filtering and sorting thousands of rows justifies memoization
+315 // GOOD: useCallback when passing callbacks to a memoized child
+319   // Without useCallback, ExpensiveChild rerenders on each change to count
+337   // Expensive render justifies memo and useCallback on props
+342 **When to memoize:**
+343 - `useMemo`: filtering or sorting large arrays and expensive calculations
+344 - `useCallback`: callback passed to a `memo()` component or used as a dependency of `useEffect`
+345 - **Skip for:** simple calculations and handlers directly on JSX elements
+349 Use composition instead of drilling props through three or more levels.
+352 // BAD: Prop drilling: theme passes through three components
+364 // GOOD: Context for global state (theme, authentication, locale)
+386 // Component reads context directly without prop drilling
+396 // GOOD: Composition pattern: pass children instead of prop drilling
+415 **Rules:**
+416 - Prop drilling through two or more intermediate components calls for refactoring
+417 - Context for themes, auth, locale, feature flags
+418 - `children` pattern for layout components
+422 Wrap each major UI section in an Error Boundary.
+425 // BAD: One error crashes the entire application
+430       <Dashboard />  {/* An error here breaks the entire App */}
+436 // GOOD: Error boundary isolates errors, the only permitted class component
+438   /** Fallback UI on failure. */
+440   /** Nested components. */
+468 // Isolate each section
+485 **Rule:** Error boundaries are the only permitted class components (React lacks a hook equivalent for `getDerivedStateFromError`).
+489 `Suspense` + `React.lazy` for code splitting. Combine `Suspense` with framework data fetching.
+492 // BAD: Manual loading state per component
+504 // GOOD: React.lazy + Suspense for code splitting
+521 // GOOD: Nested Suspense for granular loading
+537 **Rules:**
+538 - `React.lazy()` for all route-level components
+539 - `Suspense` with a meaningful fallback (a skeleton instead of just spinner)
+540 - Nested `Suspense` for parallel section loading
+544 Use stable unique keys. Avoid `index` for dynamic lists.
+547 // BAD: Index as key breaks sorting, deletion and insertion
+552         <li key={index}>{todo.text}</li>  // Removing an item mixes up React state
+558 // BAD: Unstable key remounts on every render
+563         <li key={Math.random()}>{todo.text}</li>  // New key creates a new DOM node every time
+569 // GOOD: Stable unique ID from the data
+586 // OK: Index only for static lists (menus, navigation)
+600 **Rules:**
+601 - `key` = unique ID from the data (`todo.id`, `user.uuid`)
+602 - `index` as a key only for static lists without sorting or filtering
+603 - Always handle empty lists by rendering EmptyState
+@ react-patterns-nextjs Next.js App Router
+3 Default to server components. Use `'use client'` only for interactivity.
+6 // BAD: 'use client' on every component defeats the purpose of SSR
+7 'use client';  // Unnecessary without interactivity
+21 // GOOD: Server Component: direct data access without useState/useEffect
+25   // Direct database query without API routes or useEffect
+37 // GOOD: 'use client' only for interactive components
+43   /** Callback when the search query changes. */
+59 **When `'use client'`:**
+60 - `useState`, `useReducer`, `useEffect` and other hooks
+63 - Third-party libraries without server support
+65 **When to use a Server Component (default):**
+66 - Fetching data (fetch, database queries)
+67 - Accessing server resources (file system, env)
+68 - Rendering static content
+72 Each file in `app/` has a specific purpose. Distinguish.
+76   layout.tsx     : Shared layout wraps children and persists across navigations
+77   page.tsx       : UI for this route segment
+78   loading.tsx    : Suspense fallback (shown during loading page)
+79   error.tsx      : Error boundary for the route segment (must be 'use client')
+80   not-found.tsx  : UI for 404 errors (triggered via notFound())
+81   template.tsx   : Similar to layout but remounts on navigation (rarely needed)
+85 // app/layout.tsx: Root layout, REQUIRED
+105 // app/dashboard/page.tsx: Server Component by default
+111 // app/dashboard/loading.tsx: Shown while the page loads
+116 // app/dashboard/error.tsx: MUST be 'use client'
+137 Server Actions for data mutations only.
+140 // BAD: API route + fetch for simple record creation
+156 // GOOD: Server Action: call the server function directly
+180 // app/posts/new/page.tsx: Server Component with a form
+193 // GOOD: Server Action in a client component with useActionState
+217 Fetch data directly in Server Components. Avoid useEffect!
+220 // BAD: useEffect fails in a Server Component
+222   const [posts, setPosts] = useState([]);  // Error! Client hooks cannot run in Server Components
+223   useEffect(() => { fetch(...)}, []);       // Error!
+226 // GOOD: Direct async/await in Server Component
+230   // Direct database query without an API route or useEffect
+246 // GOOD: Fetch with cache control
+248   // Static data cached indefinitely (default)
+253   // Dynamic data bypasses the cache
+258   // Revalidate data every 60 seconds
+269 Declare metadata via `export const metadata` or `generateMetadata`.
+272 // BAD: <Head> from next/head belongs to the Pages Router instead of the App Router
+284 // GOOD: Static metadata
+301 // GOOD: Dynamic metadata (depends on params)
+335 Route handlers for external APIs and webhooks. For internal mutations use: Server Actions.
+360 // app/api/users/[id]/route.ts: REST endpoint for external clients
+381 Middleware for auth, redirects and i18n. Runs before rendering.
+384 // middleware.ts: at the project root (next to app/)
+391   // Skip static files and API
+413 // matcher: specifies which paths to match middleware
+416     // All paths except static files
+424 `revalidatePath` and `revalidateTag` to invalidate caches after mutations.
+427 // BAD: Missing revalidation leaves stale data
+432   // Page displays stale data!
+435 // GOOD: revalidatePath: invalidates the cache for a specific path
+443   revalidatePath('/posts');           // Invalidate the list page
+444   revalidatePath(`/posts/${id}`);     // Invalidate the post page
+447 // GOOD: revalidateTag: invalidates by tag (more flexible)
+450 // Assign a tag when fetching data
+465 // Invalidate by tag on mutation
+468   revalidateTag(`post-${id}`);  // Only this post
+473   revalidateTag('posts');  // Entire post list
+479 Dynamic segments `[slug]` and prerendering via `generateStaticParams`.
+490 // Static generation for known slugs
+501     notFound(); // Returns 404 via app/posts/[slug]/not-found.tsx
+525 Parallel routes for complex layouts. Intercepting routes for modals.
+529   @analytics/      : Parallel slot (renders alongside page)
+532   @sidebar/         : Second parallel slot
+534   layout.tsx        : Receives slots as props
+539 // app/layout.tsx: Parallel routes as props
+560 // Intercepting routes for modals:
+561 // app/posts/(..)posts/[id]/page.tsx: intercepts /posts/[id] from feed
+562 // Show the post in a modal when navigating from the list,
+563 // and a full page for direct access via URL
+@ react-patterns-vite Vite and React Router
+3 `createBrowserRouter` + `RouterProvider`. Object-based route configuration.
+6 // BAD: Legacy JSX-based routing
+18 // GOOD: createBrowserRouter with object configuration
+60 Loaders for GET data and Actions for mutations. Replace useEffect for data fetching.
+63 // BAD: useEffect to load data in the component
+76 // GOOD: Loader loads data before rendering the component
+79 // Loader: runs before rendering so data is immediately available
+85     signal: request.signal,  // Cancel on navigation
+95 // Action: handles POST/PUT/DELETE
+114 // Component renders preloaded data
+130 Lazy-load route components. Keep small UI elements eager.
+133 // BAD: All components in one large initial load
+139 // GOOD: lazy() for route-level components
+145 // GOOD: React Router v7 built-in lazy
+154         // Module exports: Component, loader, action, errorElement
+163           // Load loader and Component separately
+172 // GOOD: Suspense with a meaningful fallback
+182 **Rules:**
+183 - `lazy()` only for pages and large modules. Keep buttons and icons eager
+184 - React Router v7 `lazy` preferred over `React.lazy` for routes
+185 - Fallback = skeleton of the page instead of a bare spinner
+189 Client variables require the `VITE_` prefix. Declare types via `env.d.ts`.
+192 // BAD: Missing VITE_ prefix excludes the variable from the client bundle
+199 // GOOD: Prefix client variables with VITE_ and leave server variables unprefixed
+203 DATABASE_URL=postgres://...     # Server only (build scripts)
+205 // GOOD: Declare types via env.d.ts
+219 // Typed usage with autocomplete
+225 Dev proxy to avoid CORS issues. Use relative paths in code.
+228 // BAD: Hardcoded URLs differ across environments and cause CORS issues
+234 // GOOD: Relative paths + Vite proxy
+256 // Always use relative paths in code
+258   const response = await fetch('/api/posts');  // Proxy forwards to :8080
+268 Split code by route and heavy dependency.
+271 // BAD: Single entry point bundles everything together
+275 // GOOD: Dynamically import heavy dependencies
+280 // GOOD: Manual chunks in vite.config.ts
+287           // Separate vendor chunk (cached independently)
+298 // GOOD: Split by feature module
+307             return 'vendor'; // All other npm packages
+318 Use aliases instead of relative paths like `../../../`. Configure in vite.config.ts + tsconfig.json.
+321 // BAD: Fragile, unreadable relative imports
+326 // GOOD: Aliases via @/
+347 // tsconfig.json (for TypeScript autocomplete)
+360 CSS Modules for style isolation. Use Tailwind for utility classes. Keep approaches separate.
+363 // BAD: Global CSS classes cause name collisions
+364 import './UserCard.css';  // .card { }: may conflict with another .card
+370 // GOOD Option A uses CSS Modules for default isolation
+385 // GOOD Option B uses Tailwind CSS utility classes
+394 // GOOD: clsx/cn for conditional classes (with Tailwind)
+431 Bundle analysis, tree shaking and asset optimization.
+434 // vite.config.ts: Production optimization
+441     // Minimum target to reduce polyfills
+443     // Size warning
+445     // Source maps for production debugging (optional)
+456   // Optimize dependencies for dev server
+464 # Always analyze the bundle before production release
+467 # Check size
+471 **Rules:**
+472 - manualChunks for vendors cached separately from application code
+473 - `optimizeDeps.include` for fast dev server startup
+474 - Check bundle size before every PR adding a dependency
+478 Vite HMR works automatically. Keep exports compatible.
+481 // BAD: Mixing components and other exports in one file breaks Fast Refresh
+483 export const API_URL = '/api';  // Non-component
+485 export function UserCard() {    // Component
+488 // Vite Fast Refresh fails with mixed exports
+490 // GOOD: Separate components and utilities
+494 // UserCard.tsx: component only
+499 // GOOD: One component per file
+501 //   UserCard.tsx       : component
+502 //   UserCard.module.css: styles (optional)
+503 //   UserCard.test.tsx  : tests
+504 //   index.ts           : re-export
+507 **Rules:**
+508 - One component per file (or one hook)
+509 - Keep constants, types and utilities in separate files
+510 - Avoid mixing `export default` with named component exports in one file

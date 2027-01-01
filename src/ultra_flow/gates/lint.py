@@ -20,6 +20,13 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
             openspec.validate(p, name)
         except state.StateError as exc:
             problems.append(f"openspec validate --strict failed: {' '.join(str(exc).splitlines())}")
+        proposal = change / "proposal.md"
+        if proposal.is_file():
+            for line in proposal.read_text(encoding="utf-8").splitlines():
+                if line.strip().startswith("Class:") and not re.fullmatch(
+                    r"Class:\s*(XS|S|M|L)\s+\(\s*\S.*?,\s*see\s+[^\s()]+\)", line.strip()
+                ):
+                    problems.append("proposal.md: expected a reason and page reference in Class: <X> (<reason>, see <page id>)")
         scenarios = openspec.scenarios(change)
         problems += openspec.overlaps(p, name)
         if "plan_hash" in contract and (

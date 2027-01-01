@@ -137,7 +137,7 @@ COMMANDS["update"] = ("update uf within the team version range", update.add, upd
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)
 COMMANDS["coexist"] = ("validate coexistence descriptors or detect other frameworks", coexist.add, coexist.run)
-COMMANDS["stack"] = ("validate pack.toml and stack.toml, or print their reference", stacks.add, stacks.run)
+COMMANDS["stack"] = ("detect stacks, resolve commands, validate manifests or print their reference", stacks.add, stacks.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 

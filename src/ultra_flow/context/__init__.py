@@ -83,10 +83,10 @@ def provide(layer: str, req: dict) -> dict:
             item = {
                 "source": layer, "path": str(path), "version": version, "timestamp": fields.get("timestamp"),
                 "tags": sorted(tags), "topic": fields.get("topic") or ",".join(sorted(tags)),
-                "enforce": fields.get("enforce", "").lower() == "true", "body": body,
+                "enforce": fields.get("enforce", "").lower() == "true", "body": body, "explicit_topic": "topic" in fields,
             }
             if operation == "fetch" and str(path) == req.get("path"):
-                return {"item": item}
+                return {"item": {k: v for k, v in item.items() if k != "explicit_topic"}}
             if tags and tags <= requested:
                 items.append(item)
     if operation == "fetch":
@@ -117,7 +117,7 @@ def select(directory: Path | None, requested: set[str], vocab: bool = False) -> 
     """Ask every provider in order (project, user, bundle, then custom ones); returns the result and (mode, line)
     for each unavailable provider, which fails open with no items."""
     cfg = config.load(directory)
-    items, known, unavailable = [], set(), []
+    items, known, unavailable, topics = [], set(), [], {}
     for m in providers(directory):
         mode = config.mode(cfg, m.id)
         if mode == "off":
@@ -138,6 +138,10 @@ def select(directory: Path | None, requested: set[str], vocab: bool = False) -> 
             unavailable.append((mode, f"provider {m.id} unavailable: {exc}"))
             continue
         for item in got:
+            topic = item.pop("explicit_topic", True) and item.get("topic")
+            # A page with its own topic hides the same topic from farther providers; tag-only pages all stay.
+            if topic and topics.setdefault(topic, m.id) != m.id:
+                continue
             items.append({**item, "source": item["source"] if own else m.id, "stale": stale(item, params.get("freshness_days"))})
         known.update(v for v in out.get("vocab", []) if isinstance(v, str))
     return (sorted(known) if vocab else items), unavailable
