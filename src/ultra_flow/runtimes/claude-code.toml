@@ -45,3 +45,25 @@ Bash = "shell"
 [wait_defaults]
 # Estimated durations in seconds.
 ci = 480
+
+[facts]
+# E7 facts: status verified, unverified or false (checked and does not hold); verified and false need evidence,
+# a bench/results/live-<id>.json#<scenario> run of bench/live.py or a docs URL. Checked by uf runtimes validate.
+status = "full"
+skill_hookable = { status = "verified", evidence = "bench/results/live-claude-code.json#route" }
+expansion_hookable = { status = "verified", evidence = "bench/results/live-claude-code.json#route_command" }
+composition = { status = "verified", value = "matching hooks run in parallel, the most restrictive decision wins", evidence = "https://code.claude.com/docs/en/hooks" }
+loop_events = { status = "unverified" }
+subagents = { status = "verified", value = "Agent, parallel, background", evidence = "https://code.claude.com/docs/en/sub-agents" }
+parallel_isolation = { status = "verified", value = "isolation: worktree", evidence = "https://code.claude.com/docs/en/sub-agents" }
+engine = { status = "unverified", value = "Workflow (agent(), parallel(), pipeline())" }
+headless = { status = "verified", value = "claude -p --output-format json --resume", evidence = "https://code.claude.com/docs/en/headless" }
+tier_m = { status = "unverified", value = 1 }
+usage = { status = "unverified" }
+hooks_in_sandbox = { status = "verified", evidence = "https://code.claude.com/docs/en/sandboxing" }
+teammate_enable = { status = "unverified", value = "enabledPlugins and extraKnownMarketplaces in .claude/settings.json" }
+
+[facts.requirements]
+block = { status = "verified", evidence = "bench/results/live-claude-code.json#S1" }
+artifact = { status = "verified", evidence = "bench/results/live-claude-code.json#S6" }
+prompt_text = { status = "verified", evidence = "bench/results/live-claude-code.json#S7" }

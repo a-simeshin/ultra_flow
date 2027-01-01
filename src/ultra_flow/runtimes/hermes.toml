@@ -42,3 +42,24 @@ statuses = ["triage", "todo", "ready", "running", "review", "blocked", "done", "
 outcome_events = ["completed", "review_requested", "review_reopened", "blocked", "crashed", "timed_out", "gave_up",
                   "protocol_violation", "spawn_failed", "reclaimed", "stale"]
 watch_replays_on_restart = false  # watch starts at the tail: replay missed events with show --json after a reconnect
+
+[facts]
+# E7 facts, see claude-code.toml. Nothing here is live-checked yet (E7-03 onward).
+status = "conditional"
+skill_hookable = { status = "unverified" }
+expansion_hookable = { status = "unverified" }
+composition = { status = "unverified" }
+loop_events = { status = "unverified" }
+subagents = { status = "unverified" }
+parallel_isolation = { status = "unverified" }
+engine = { status = "unverified" }
+headless = { status = "unverified" }
+tier_m = { status = "unverified" }
+usage = { status = "unverified" }
+hooks_in_sandbox = { status = "unverified" }
+teammate_enable = { status = "unverified" }
+
+[facts.requirements]
+block = { status = "unverified" }
+artifact = { status = "unverified" }
+prompt_text = { status = "unverified" }

@@ -44,7 +44,18 @@ from ultra_flow.principles import cli as principles_cli
 COMMANDS: dict[str, tuple[str, Callable[[argparse.ArgumentParser], None], Callable[[argparse.Namespace], int]]] = {}
 
 
+def _runtimes_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("action", nargs="?", choices=["validate"], help="validate: check every descriptor's E7 facts")
+    p.add_argument("--dir", type=Path, default=None, help=argparse.SUPPRESS)
+    p.add_argument("--json", action="store_true")
+
+
 def _runtimes(args: argparse.Namespace) -> int:
+    if args.action == "validate":
+        found = runtimes.validate_dir(args.dir)
+        for name, problems in found.items():
+            print(f"{name}: " + ("ok" if not problems else "\n  ".join(["", *problems])))
+        return 1 if any(found.values()) else 0
     rows = [{"id": d["id"], "tested": d["tested"], "dialect": d["dialect"]} for d in runtimes.load_all().values()]
     print(json.dumps(rows, indent=1) if args.json else "\n".join(f"{r['id']}\t{r['tested']}\t{r['dialect']}" for r in rows))
     return 0
@@ -156,7 +167,7 @@ COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", do
 COMMANDS["coexist"] = ("validate coexistence descriptors or detect other frameworks", coexist.add, coexist.run)
 COMMANDS["tracker"] = ("detect the project issue tracker", _tracker_args, _tracker)
 COMMANDS["stack"] = ("detect stacks, resolve commands, validate manifests or print their reference", stacks.add, stacks.run)
-COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
+COMMANDS["runtimes"] = ("list runtime descriptors", _runtimes_args, _runtimes)
 
 
 def parser() -> argparse.ArgumentParser:
