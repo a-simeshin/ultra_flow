@@ -3,7 +3,7 @@ type: Reference
 title: "Async Concurrency & FastAPI Performance"
 topic: python-patterns-concurrency
 version: 1
-tags: [python, concurrency]
+tags: [python, python312, concurrency]
 ---
 # Part 9: Async Concurrency & FastAPI Performance
 

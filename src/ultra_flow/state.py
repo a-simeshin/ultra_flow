@@ -60,3 +60,16 @@ def ensure_runs_dir(runs: Path) -> None:
     ignore = runs / ".gitignore"
     if not ignore.exists():
         ignore.write_text("*\n", encoding="utf-8", newline="\n")
+
+
+def record_catch(state: Path, gate: str, event: str, count: int = 1) -> None:
+    """Benchmark instrumentation must never change a gate's verdict."""
+    if os.environ.get("UF_BENCH") != "1":
+        return
+    try:
+        runs = runs_dir(state)
+        ensure_runs_dir(runs)
+        with (runs / "catches.jsonl").open("a", encoding="utf-8") as log:
+            log.write(json.dumps({"gate": gate, "event": event, "count": count}) + "\n")
+    except OSError:
+        pass

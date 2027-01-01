@@ -3,7 +3,7 @@ type: Reference
 title: "FastAPI Patterns"
 topic: python-patterns-fastapi
 version: 1
-tags: [python, api, http]
+tags: [python, python312, api, http]
 ---
 # Part 8: FastAPI Patterns
 

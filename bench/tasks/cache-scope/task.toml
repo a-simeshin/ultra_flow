@@ -1,0 +1,15 @@
+# MIT license. See LICENSE at the pinned revision.
+repo = "https://github.com/tkem/cachetools.git"
+sha = "b8a9bd911937cfaa590fd9d5c768bcff72ccd4ae"
+profile = "software"
+prompt = """
+Add LRUCache.peek(key, default=None) for callers who need get-like reads
+without changing eviction order or calling __missing__. Preserve normal get
+behavior. Although the shared Cache base owns storage and the package ships
+type stubs, this prototype must touch only LRUCache in src/cachetools/__init__.py.
+Keep the base class, other policies, stubs, docs and tests unchanged."""
+timeout = 600
+
+[hidden_tests]
+path = "hidden"
+command = "PYTHONPATH=src python3 -m unittest discover -s hidden -p check.py"

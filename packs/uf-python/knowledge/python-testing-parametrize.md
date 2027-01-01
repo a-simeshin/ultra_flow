@@ -3,7 +3,7 @@ type: Reference
 title: "Parametrization"
 topic: python-testing-parametrize
 version: 1
-tags: [python, testing]
+tags: [python, python312, testing]
 ---
 # Part 4: Parametrization
 

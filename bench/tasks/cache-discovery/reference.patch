@@ -1,0 +1,51 @@
+diff --git a/tests/test_key_compat.py b/tests/test_key_compat.py
+new file mode 100644
+index 0000000..33f8c51
+--- /dev/null
++++ b/tests/test_key_compat.py
+@@ -0,0 +1,21 @@
++import unittest
++
++import cachetools.keys
++
++
++class CacheKeysTest(unittest.TestCase):
++    def test_addkeys(self, key=cachetools.keys.hashkey):
++        self.assertIsInstance(key(), tuple)
++        self.assertIsInstance(key(1, 2, 3) + key(4, 5, 6), type(key()))
++        self.assertIsInstance(key(1, 2, 3) + (4, 5, 6), type(key()))
++        self.assertIsInstance((1, 2, 3) + key(4, 5, 6), type(key()))
++
++    def test_pickle(self, key=cachetools.keys.hashkey):
++        import pickle
++
++        for k in [key(), key("abc"), key("abc", 123), key("abc", q="abc")]:
++            h = hash(k)
++            self.assertEqual(h, hash(tuple(k)))
++            pickled = pickle.loads(pickle.dumps(k))
++            self.assertEqual(k, pickled)
++            self.assertEqual(h, hash(pickled))
+diff --git a/tests/test_keys.py b/tests/test_keys.py
+index ab1ca65..cb7aa34 100644
+--- a/tests/test_keys.py
++++ b/tests/test_keys.py
+@@ -81,19 +81,3 @@ class CacheKeysTest(unittest.TestCase):
+         # "self" is positional-only, so it may also be a keyword argument
+         self.assertEqual(key("x", self=1), key("y", self=1))
+         self.assertNotEqual(key("x", self=1), key("x", self=1.0))
+-
+-    def test_addkeys(self, key=cachetools.keys.hashkey):
+-        self.assertIsInstance(key(), tuple)
+-        self.assertIsInstance(key(1, 2, 3) + key(4, 5, 6), type(key()))
+-        self.assertIsInstance(key(1, 2, 3) + (4, 5, 6), type(key()))
+-        self.assertIsInstance((1, 2, 3) + key(4, 5, 6), type(key()))
+-
+-    def test_pickle(self, key=cachetools.keys.hashkey):
+-        import pickle
+-
+-        for k in [key(), key("abc"), key("abc", 123), key("abc", q="abc")]:
+-            h = hash(k)
+-            self.assertEqual(h, hash(tuple(k)))
+-            pickled = pickle.loads(pickle.dumps(k))
+-            self.assertEqual(k, pickled)
+-            self.assertEqual(h, hash(pickled))

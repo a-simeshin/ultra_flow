@@ -1,0 +1,18 @@
+diff --git a/src/index.ts b/src/index.ts
+index d50e3c7..0d6d81d 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -74,6 +74,13 @@ export function parse(str: string): number {
+       `Value provided to ms.parse() must be a string with length between 1 and 99. value=${JSON.stringify(str)}`,
+     );
+   }
++  const clock = /^(-?)([0-9]+):([0-5][0-9]):([0-5][0-9])$/.exec(str);
++  if (clock) {
++    const [, sign, hours, minutes, seconds] = clock;
++    const total = Number(hours) * h + Number(minutes) * m + Number(seconds) * s;
++    return sign === '-' ? -total : total;
++  }
++
+   const match =
+     /^(?<value>-?\d*\.?\d+) *(?<unit>milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|months?|mo|years?|yrs?|y)?$/i.exec(
+       str,

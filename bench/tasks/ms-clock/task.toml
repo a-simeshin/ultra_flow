@@ -1,0 +1,15 @@
+# MIT license. See LICENSE at the pinned revision.
+repo = "https://github.com/vercel/ms.git"
+sha = "4ff48cec099f0514c3e9bbca18706c9c21122bfb"
+profile = "software"
+prompt = """
+Extend parse(string) in src/index.ts to accept H:MM:SS with an optional
+leading minus for the entire duration. Hours have one or more ASCII digits,
+minutes and seconds exactly two digits each from 00 to 59. Reject malformed
+clock strings with NaN. Preserve existing input limits and unit parsing.
+Leave the public types unchanged and edit only src/index.ts."""
+timeout = 600
+
+[hidden_tests]
+path = "hidden"
+command = "node hidden/check.mjs"

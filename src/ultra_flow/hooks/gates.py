@@ -106,6 +106,7 @@ def write_gate(event: Event) -> Verdict | None:
     changes = _snapshot(project)
     for m, mode, run, report in _modules("pre_tool", event, project, changes, [path]):
         if verdict := modules.evaluate(m, mode, run, report):
+            state.record_catch(project.state, m.id, "denied_writes")
             return Verdict("deny", say(verdict, event.agent))
     return None
 
@@ -245,7 +246,11 @@ def approve_by_phrase(event: Event) -> Verdict | None:
         return None
     raw = event.raw
     text = f"/{raw.get('command_name', '')} {raw.get('command_args', '')}" if event.kind == "prompt_expansion" else event.prompt
-    require = config.load(project.state).get("approval.require_nonce", (False, ""))[0]
+    if not (text or "").strip():
+        return None  # GigaCode sends a second, empty UserPromptSubmit
+    from ultra_flow import coexist
+
+    require = config.load(project.state).get("approval.require_nonce", (False, ""))[0] or bool(coexist.asking(project.root))
     extra = {"text": text, "pending": pending, "require_nonce": bool(require), "config_nonce": relaxation and relaxation["nonce"]}
     for _m, _mode, run, _report in _modules(event.kind, event, project, open_changes(project), [], extra):
         out = run()

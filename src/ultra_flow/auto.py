@@ -5,7 +5,7 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ultra_flow import journal, state
+from ultra_flow import approval, journal, state
 from ultra_flow.hooks import session
 from ultra_flow.project import Project
 
@@ -67,3 +67,13 @@ def review_problem(project: Project, change: str) -> str | None:
     if verdict == "stale":
         return f"{change}: the review is for another plan; review the current plan again"
     return None if verdict == "PASS" else f"{change}: the review verdict is {verdict}, not PASS"
+
+
+def approve_after_review(project: Project, change: str) -> str | None:
+    """After uf review record: approve automatically when autonomous mode is on and the review is PASS."""
+    message = authorised_by(project, change)
+    if not message or review_problem(project, change):
+        return None
+    approval.request(project.state, change)  # a new request binds the review that just passed
+    approval.record(project.state, change, "auto", message)
+    return f"APPROVED {change} (auto): the PASS review approved it; autonomous mode was enabled by {message!r}"

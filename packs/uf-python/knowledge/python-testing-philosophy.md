@@ -3,7 +3,7 @@ type: Reference
 title: "Testing philosophy"
 topic: python-testing-philosophy
 version: 1
-tags: [python, testing]
+tags: [python, python312, testing]
 ---
 ## Testing philosophy
 

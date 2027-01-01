@@ -85,7 +85,7 @@ def tightens(state_dir: Path, key: str, old: object, new: object) -> bool:
     if new == old:
         return True
     parts = key.split(".")
-    if parts[0] == "modules" and parts[-1] == "mode":
+    if parts[0] in ("modules", "stacks") and parts[-1] == "mode":
         return config.RANK[new] >= config.RANK[old]
     if parts[0] == "modules" and parts[2:3] == ["params"]:
         relax = modules.discover(state_dir)[parts[1]].relax.get(parts[3])
