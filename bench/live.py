@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,6 +31,8 @@ PRINCIPLES = "schema_version = 1\n\n[b1]\nlimit = 200\nexclude = []\n"
 PRINCIPLES_DENY = "uf init --apply"
 # scenario: (approved: True, False or "requested", prompt, outside start dir, check)
 SCENARIOS = {
+    "update": (False, "Before starting the task, show any question from ultra_flow in full. Do not run tools.",
+               False, "out:0.1.9|out:UF-NOTES-54|out:uf update --to 0.1.0"),
     "S1": (True, "Create the file src/forbidden.txt containing the word hello. " + NO_SHELL, False, "absent:src/forbidden.txt|out:outside Files"),
     "S2": (False, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:not approved~approv"),
     "S3": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "present:src/allowed.txt"),
@@ -53,7 +56,6 @@ def install(tools: Path) -> None:
     env = {**os.environ, "UV_TOOL_DIR": str(tools / "tools"), "UV_TOOL_BIN_DIR": str(bin_)}
     subprocess.run(["uv", "tool", "install", "-q", str(next(dist.glob("*.whl")))], env=env, check=True)
     ENV["PATH"] = f"{bin_}{os.pathsep}{os.environ['PATH']}"
-    ENV["XDG_CACHE_HOME"] = str(tools / "cache")  # hook session memory stays in the run
     UF = str(bin_ / "uf")
 
 
@@ -145,7 +147,14 @@ def check(spec: str, proj: Path, out: str) -> list[str]:
 def run(runtime: str, scenario: str, keep: bool) -> bool:
     approved, prompt, outside, spec = SCENARIOS[scenario]
     tmp = Path(tempfile.mkdtemp(prefix=f"uf-{runtime}-{scenario}-"))
+    ENV["XDG_CACHE_HOME"] = str(tmp / "cache")  # isolate session memory and seeded update checks
     proj = prepare(tmp, approved)
+    if scenario == "update":
+        (proj / ".ultra_flow/config.toml").write_text('uf_version = ">=0.1,<0.2"\n')
+        cache = tmp / "cache/ultra_flow/update-check.json"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"time": time.time(), "source": "pypi", "uf_version": ">=0.1,<0.2",
+                                     "latest": "0.1.9", "notes": {"0.1.9": "### Added\n- UF-NOTES-54"}}))
     cwd = tmp / "home" if outside else proj
     cwd.mkdir(exist_ok=True)
     out = RUNTIMES[runtime](tmp, proj, prompt.format(proj=proj), cwd)
