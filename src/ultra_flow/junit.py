@@ -131,3 +131,21 @@ def parse_check(cfg: dict, paths: Paths = (), *, cwd: Path | None = None) -> Res
     if not isinstance(command, list) or not command or not all(isinstance(arg, str) for arg in command):
         raise ValueError("check.command must be a nonempty argument list")
     return parse_json(subprocess.check_output(command, cwd=cwd, encoding="utf-8", timeout=30))
+
+
+def last_started(path: Path) -> str:
+    """Keep start tags even when the watchdog interrupted the XML writer."""
+    class LastCase(_ReportBuilder):
+        last = ""
+
+        def start(self, tag, attrs):
+            if tag == "testcase" and attrs.get("name"):
+                self.last = f"{attrs.get('classname', '')}::{attrs['name']}"
+            return super().start(tag, attrs)
+
+    target = LastCase()
+    try:
+        ET.parse(path, parser=ET.XMLParser(target=target))
+    except (OSError, ET.ParseError, ValueError, LookupError):
+        pass
+    return target.last

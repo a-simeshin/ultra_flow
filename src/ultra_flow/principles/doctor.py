@@ -14,8 +14,6 @@ from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, V1_MESSAGE, Project, find, is_v1_installed
 from ultra_flow.run import run_project_command
 
-TIMEOUT = 600
-
 
 def commands(project, t):
     paths = config._read(project.state / "config.toml").get("paths", [])
@@ -34,8 +32,10 @@ def commands(project, t):
                 details.append(f"{label}: " + t("missing or invalid command"))
                 failed = True
                 continue
-            result = run_project_command(project, f"{index}-{kind}", cmd, TIMEOUT)
+            result = run_project_command(project, f"{index}-{kind}", cmd, checks.get(f"{kind}_timeout_s"))
             detail = f"{label}: {cmd if isinstance(cmd, str) else ' '.join(cmd)}"
+            if result.detail:
+                detail += f" ({result.detail})"
             if result.exit_code:
                 failed = True
                 detail += t(" (exit {code}, log {log})").format(code=result.exit_code, log=result.log_path)
