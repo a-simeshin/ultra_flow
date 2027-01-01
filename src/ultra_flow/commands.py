@@ -19,6 +19,7 @@ from ultra_flow import (
     lifecycle,
     locate,
     packs,
+    profile_cli,
     release,
     render,
     revert,
@@ -130,6 +131,7 @@ COMMANDS["approve"] = ("request or record approval of a change", approval_cli.ad
 COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch is green", done.add, done.run)
 COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
+COMMANDS["profile"] = ("review or resume the setup interview", profile_cli.add, profile_cli.run)
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)
