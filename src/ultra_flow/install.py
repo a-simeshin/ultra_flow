@@ -7,17 +7,17 @@ import sys
 import tempfile
 from pathlib import Path
 
-from ultra_flow import render, runtimes
+from ultra_flow import config, render, runtimes
 
 MANIFEST = "ultra_flow-manifest.json"
 
 
 def add(parser):
-    parser.add_argument("runtime", choices=["qwen-code"])
+    parser.add_argument("runtime", choices=["codex", "qwen-code"])
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--global", dest="local", action="store_false")
     scope.add_argument("--local", action="store_true")
-    parser.set_defaults(local=False)
+    parser.set_defaults(local=None)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--force", action="store_true")
 
@@ -43,36 +43,73 @@ def merge_settings(old, data):
     return render.dump(settings).encode()
 
 
-def plan(runtime, root, force):
+def codex_shell(data, shell):
+    hooks = json.loads(data)
+    for groups in hooks["hooks"].values():
+        for group in groups:
+            for handler in group["hooks"]:
+                if shell == "bash":
+                    handler["commandWindows"] = f'bash -c "{handler["command"]}"'
+                elif shell == "powershell":
+                    command = handler.get("commandWindows", handler["command"])
+                    handler["command"] = f"pwsh -NoProfile -Command '{command}'"
+    return render.dump(hooks).encode()
+
+
+def plan(runtime, root, force, *, shell=None):
     source = render.adapters_dir() / runtime
     manifest = root / MANIFEST
-    previous = json.loads(manifest.read_bytes()) if manifest.exists() else {}
-    if not (source / "settings.json").is_file():
+    if root.is_symlink() or manifest.is_symlink():
+        raise ValueError(f"refusing to install through a link in {root}")
+    try:
+        previous = json.loads(manifest.read_bytes()) if manifest.exists() else {}
+    except ValueError as exc:
+        raise ValueError(f"cannot read {manifest}: {exc}") from exc
+    if not isinstance(previous, dict):
+        raise TypeError(f"{manifest}: expected a file-to-hash mapping")
+    settings = runtimes.load(runtime).get("artifacts", {}).get("hooks", "settings.json")
+    if not (source / settings).is_file():
         raise ValueError(f"missing packaged adapter for {runtime}")
     files = {}
+    conflicts = {}
     for path in sorted(source.rglob("*")):
         if not path.is_file():
             continue
         rel = path.relative_to(source).as_posix()
         target = root / rel
-        if not target.resolve().is_relative_to(root.resolve()):
+        if target.is_symlink() or not target.resolve().is_relative_to(root.resolve()):
             raise ValueError(f"{target} points outside the installation directory")
         data = path.read_bytes()
+        if rel == "hooks.json" and shell:
+            data = codex_shell(data, shell)
         old = target.read_bytes() if target.exists() else None
         if old is not None and old != data:
             if rel == "settings.json":
                 data = merge_settings(old, data)
             elif not force and digest(old) != previous.get(rel):
-                raise ValueError(f"{target} has local edits, use --force to replace it")
+                if runtime != "codex":
+                    raise ValueError(f"{target} has local edits, use --force to replace it")
+                new = target.with_name(target.name + ".new")
+                if new.is_symlink() or (new.exists() and new.read_bytes() != data):
+                    raise ValueError(f"refusing to overwrite {new}")
+                conflicts[rel + ".new"] = data
         files[rel] = data
+    if conflicts:
+        return conflicts  # Preserve the installed tree and its manifest until the user resolves edits.
     files[MANIFEST] = render.dump({rel: digest(data) for rel, data in files.items()}).encode()
     return files
 
 
 def run(args):
-    root = destination(runtimes.load(args.runtime), args.project, args.local)
+    local = args.local if args.local is not None else args.runtime == "codex"
+    root = destination(runtimes.load(args.runtime), args.project, local)
     try:
-        for rel, data in plan(args.runtime, root, args.force).items():
+        shell = None
+        if args.runtime == "codex":
+            state = Path(args.project) / ".ultra_flow" if local else None
+            shell = config.load(state).get("shell", (None,))[0]
+        files = plan(args.runtime, root, args.force, shell=shell)
+        for rel, data in files.items():
             target = root / rel
             print(target)
             if not args.dry_run:
@@ -81,6 +118,10 @@ def run(args):
                     f.write(data)
                     f.close()
                     Path(f.name).replace(target)
+        if MANIFEST not in files:
+            raise ValueError("preserving local edits. Review the .new files before using --force")
+        if args.runtime == "codex":
+            print("Trust the project and review new or changed hooks with /hooks in Codex.", file=sys.stderr)
     except (OSError, ValueError, AttributeError, TypeError) as exc:
         print(f"uf install: {exc}", file=sys.stderr)
         return 1

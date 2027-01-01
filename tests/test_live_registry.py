@@ -17,7 +17,7 @@ def test_every_descriptor_has_a_live_table():
 
 
 def test_runners_come_from_the_descriptors():
-    assert set(live.RUNTIMES) == {"claude-code", "gigacode", "qwen-code"}  # codex and hermes have no live run yet
+    assert set(live.RUNTIMES) == {"claude-code", "codex", "gigacode", "qwen-code"}
     cmd = live.live_command("gigacode", Path("/p"), "hi")
     assert cmd[:3] == ["gigacode", "-p", "hi"] and str(Path("/p")) in cmd
 

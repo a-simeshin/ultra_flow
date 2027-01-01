@@ -1,0 +1,11 @@
+{
+ "session_id": "01a2d295-ab57-78f1-ae73-ff2aa31afe72",
+ "turn_id": "01a2d295-b1bf-70c0-8ee7-af34c8909225",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "stop_hook_active": false,
+ "last_assistant_message": "UF-MARK-7Q2Z"
+}

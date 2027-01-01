@@ -45,11 +45,15 @@ def run(runtime: str, name: str, stdin: str) -> dict | None:
         if os.environ.get("ULTRA_FLOW") == "off":
             failures.ungated(event)
             return None
-        shim = failures.version_shim(event)
-        if shim and shim.decision == "deny":
-            verdicts = [shim]
-        else:
-            verdicts = [shim] * bool(shim) + [v for gate in GATES.get(event.kind, []) if (v := gate(event))]
+        targets = dialect.expand(event) if hasattr(dialect, "expand") else [event]
+        verdicts = []
+        for target in targets:
+            shim = failures.version_shim(target)
+            if shim:
+                verdicts.append(shim)
+                if shim.decision == "deny":
+                    continue
+            verdicts.extend(v for gate in GATES.get(target.kind, []) if (v := gate(target)))
     except Exception as exc:  # noqa: BLE001  fail closed on writes: a broken gate must not let them through
         verdicts = failures.handle(exc, runtime, name, event, payload if isinstance(payload, dict) else {})
     return dialects.output(dialect, name, verdicts, event.agent if event else None)

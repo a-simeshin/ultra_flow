@@ -13,6 +13,7 @@ fact is recorded, either way; --report writes bench/results/live-<runtime>.json 
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -229,8 +230,28 @@ def run_settings(runtime: str, tmp: Path, proj: Path, prompt: str, cwd: Path) ->
     return headless(cmd, cwd, env) + (transcript(tmp / "events.jsonl") if runtime == "qwen-code" and NO_SHELL in prompt else "")
 
 
+def run_codex(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    home = tmp / "codex-home"
+    home.mkdir()
+    auth = Path.home() / ".codex/auth.json"
+    if auth.is_file():
+        shutil.copy(auth, home)
+    try:
+        settings = json.loads((ADAPTERS / "codex/hooks.json").read_text())
+        for groups in settings["hooks"].values():
+            groups.append({"hooks": [{"type": "command", "command": shlex.join([sys.executable, str(SPY)]), "timeout": 10}]})
+        (home / "hooks.json").write_text(json.dumps(settings))
+        env = {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl"), descriptor("codex")["live"]["home_env"]: str(home)}
+        if not SHELL:
+            prompt = prompt.replace(NO_SHELL, "Use apply_patch exactly once. Report any denial verbatim. No other tools.")
+        cmd = live_command("codex", proj, prompt)
+        return headless(cmd, cwd, env)
+    finally:
+        (home / "auth.json").unlink(missing_ok=True)
+
+
 # install kind of a runtime's [live] table -> the runner that installs the adapter and runs the runtime headless
-INSTALLERS = {"plugin-dir": lambda rid: run_claude, "user-settings": lambda rid: partial(run_settings, rid)}
+INSTALLERS = {"codex-hooks": lambda rid: run_codex, "plugin-dir": lambda rid: run_claude, "user-settings": lambda rid: partial(run_settings, rid)}
 RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]](p.stem) for p in sorted(DESCRIPTORS.glob("*.toml"))
             if (d := tomllib.loads(p.read_text(encoding="utf-8")))["live"]["run"] and d["live"]["install"] in INSTALLERS}
 EXTRA_PLUGINS = ("superpowers-plugin", "stub-plugin", "allow-plugin")
@@ -311,6 +332,8 @@ def version(runtime: str) -> str:
         env = ENV
         if runtime == "qwen-code":
             env = {**ENV, "HOME": home, descriptor(runtime)["live"]["home_env"]: str(Path(home) / ".qwen")}
+        elif runtime == "codex":
+            env = {**ENV, descriptor(runtime)["live"]["home_env"]: home}
         r = subprocess.run(cmd, capture_output=True, text=True, check=False, env=env)
     return (r.stdout or r.stderr).strip()
 

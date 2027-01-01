@@ -24,7 +24,7 @@ def matcher(runtime: dict, tools: list[str]) -> str:
 
 
 def fill(text: str, runtime: dict, slots: dict[str, str] | None = None) -> str:
-    text = text.replace("{{TOOL:read}}", matcher(runtime, ["read"]))
+    text = text.replace("{{TOOL:read}}", runtime.get("read_tool") or matcher(runtime, ["read"]))
     style = runtime["command_style"]
     prefix = PREFIX[runtime["namespace"]]
     text = re.sub(r"{{CMD:([\w.-]+)}}", lambda m: style.replace("x", prefix + m[1]), text)
@@ -105,7 +105,37 @@ def gigacode(runtime: dict, flow: dict) -> dict[str, str]:
     return files
 
 
-FORMATTERS = {"claude-code": claude_code, "gigacode": gigacode, "qwen-code": gigacode}
+def codex(runtime: dict, flow: dict) -> dict[str, str]:
+    hooks: dict[str, list] = {}
+    for h in flow["hooks"]:
+        event = native_event(runtime, h["kind"])
+        if event not in runtime["hooks"]:
+            continue
+        tools = [t for t in h.get("tools", []) if t in ("write", "edit", "skill")]
+        if h.get("tools") and not tools:
+            continue
+        command = f"uf hook codex {event}"
+        handler = {"type": "command", "command": command, "timeout": h["timeout"]}
+        if h["fail_closed"]:
+            handler["timeout"] = runtime["hook_timeout_seconds"]
+            handler["command"] += " || exit 2"
+            handler["commandWindows"] = command + "; if (-not $?) { exit 2 }"
+        group = {"hooks": [handler]}
+        if tools:
+            group["matcher"] = f"^({matcher(runtime, tools)})$"
+        hooks[event] = [group]
+    out = {runtime["artifacts"]["hooks"]: dump({"hooks": hooks})}
+    for path, text in prompts(runtime, flow, "agents").items():
+        _, header, body = text.split("---", 2)
+        name = Path(path).stem
+        description = next(line.removeprefix("description: ") for line in header.splitlines() if line.startswith("description: "))
+        agent_path = runtime["artifacts"]["agents"].replace("*", name)
+        out[agent_path] = (f'name = "{name}"\ndescription = {json.dumps(description)}\n'
+                           f'sandbox_mode = "read-only"\ndeveloper_instructions = {json.dumps(body.strip())}\n')
+    return out
+
+
+FORMATTERS = {"codex": codex, "claude-code": claude_code, "gigacode": gigacode, "qwen-code": gigacode}
 
 
 def load_flow(root: Path = FLOW) -> dict:
@@ -127,7 +157,8 @@ def render_all(root: Path = FLOW) -> dict[str, dict[str, str]]:
     for rid, fmt in FORMATTERS.items():
         runtime = runtimes.load(rid)
         rendered[rid] = fmt(runtime, flow)
-        rendered[rid].update(prompts(runtime, flow, "agents"))
+        if "agents" not in runtime.get("artifacts", {}):
+            rendered[rid].update(prompts(runtime, flow, "agents"))
         rendered[rid].update(prompts(runtime, flow, "skills"))
     return rendered
 

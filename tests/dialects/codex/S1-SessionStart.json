@@ -1,0 +1,9 @@
+{
+ "session_id": "01a2d294-9938-7a12-917b-2c7c2279319d",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "SessionStart",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "source": "startup"
+}
