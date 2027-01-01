@@ -65,6 +65,8 @@ type: Dictionary
 - rust: Rust
 - rust185: Rust 1.85 and later
 - shell: Bash and PowerShell
+- spring-boot: Spring Boot
+- spring-boot4: Spring Boot 4.x
 - swift: Swift
 - swift62: Swift 6.2 and later
 - swiftui: SwiftUI

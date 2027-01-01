@@ -24,6 +24,11 @@
       "version": "0.1.0"
     },
     {
+      "name": "uf-spring-boot",
+      "source": "./packs/uf-spring-boot",
+      "version": "0.1.0"
+    },
+    {
       "name": "uf-python",
       "source": "./packs/uf-python",
       "version": "0.1.0"
