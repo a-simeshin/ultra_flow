@@ -4,6 +4,8 @@ type: Dictionary
 # Knowledge tags
 
 - airflow: Apache Airflow
+- angular: Angular
+- angular22: Angular 22
 - api: API design, implementation and contracts
 - aspnetcore: ASP.NET Core
 - aspnetcore10: ASP.NET Core 10 and later
@@ -48,6 +50,8 @@ type: Dictionary
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
+- nuxt: Nuxt
+- nuxt4: Nuxt 4
 - opentofu: OpenTofu
 - opentofu113: OpenTofu 1.13 and later
 - php: PHP
@@ -80,3 +84,5 @@ type: Dictionary
 - typescript6: TypeScript 6
 - typescript7: TypeScript 7
 - typing: Static types and type checking
+- vue: Vue
+- vue3: Vue 3

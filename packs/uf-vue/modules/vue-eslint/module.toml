@@ -1,0 +1,8 @@
+id = "vue-eslint"
+description = "Check Vue sources with vue-eslint"
+events = ["task_end"]
+scope = ["**/*.vue"]
+command = ["python", "{dir}/../validate.py", "eslint"]
+
+[params]
+timeout = 120
