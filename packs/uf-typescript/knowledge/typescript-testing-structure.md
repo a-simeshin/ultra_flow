@@ -1,22 +1,28 @@
 ---
 type: Reference
-title: "Deterministic TypeScript tests and JUnit reports"
+title: "TypeScript test doubles, time and type-level tests"
 topic: typescript-testing-structure
-version: 1
+version: 2
 tags: [typescript, typescript6, typescript7, testing]
 ---
-# Deterministic TypeScript tests and JUnit reports
+# TypeScript test doubles, time and type-level tests
 
-Assert the observable result of a public operation. For asynchronous work,
-wait for the state change or completion signal. A fixed delay with
-`waitForTimeout` or `setTimeout` makes fast runs slower and can still fail on
-a busy runner. When elapsed time is the behavior under test, control the clock.
+Vitest is the default runner for new TypeScript projects: it shares Vite's
+ESM and TypeScript pipeline with the app. Like Vite, it strips
+types without checking them, so CI runs the compiler as a separate gate.
+Write type-level tests with `expectTypeOf` in `*.test-d.ts` files and run
+them in typecheck mode; they are checked by the compiler, not executed.
 
-Review `jest.mock` and `vi.mock` calls for dependencies that can run directly.
-Exercise persistence against an isolated store. Replace diagnostic
-`console.log` calls with assertions that identify the unexpected value.
+Mock HTTP at the network boundary with MSW instead of `vi.mock` on the
+client module. The code under test keeps its real fetch client and
+serialization, and the handlers double as a description of the API. Module
+mocks under ESM are hoisted and tied to import paths, so they break on a
+refactor that changes nothing observable; keep them for modules with no
+injectable seam, and prefer passing the dependency in.
 
-Use a single run of Vitest with `--reporter=junit` and an explicit XML output
-file. For Jest projects, configure jest-junit and override both check commands
-to use the project's Jest script. Check that the report contains executed
-tests and that a deliberately broken assertion appears as a failure.
+When elapsed time is the behavior, use fake timers and advance them with
+the async variants so pending promises settle between timers. Otherwise wait
+for the state change, never a fixed delay.
+
+When CI reads a JUnit report, prove it once: the report lists the executed
+tests, and a deliberately broken assertion appears in it as a failure.

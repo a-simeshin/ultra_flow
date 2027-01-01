@@ -1,24 +1,28 @@
 ---
 type: Reference
-title: "Type boundaries and compiler directives"
+title: "Type boundaries and exhaustive outcomes"
 topic: typescript-patterns-typing
-version: 1
+version: 2
 tags: [typescript, typescript6, typescript7, code, typing]
 ---
-# Type boundaries and compiler directives
+# Type boundaries and exhaustive outcomes
 
-Treat external data as unknown until validation succeeds. Narrow it once at
-the boundary and pass the validated value to the rest of the application.
-For operations with multiple outcomes, give each outcome a distinct tag and
-handle every case. A new case should expose incomplete callers at compile time.
+Types vanish at runtime, so data that crosses a trust boundary (HTTP
+responses, request bodies, environment variables, storage, model output) is
+`unknown` until parsed. Parse it once, where it enters, with a schema
+library that implements Standard Schema and infer the static type from the
+schema, so the type and the check cannot drift. Zod is the common default;
+Valibot when bundle size matters in the browser or at the edge; ArkType for
+speed, though it builds validators with `new Function`, which a strict
+Content Security Policy blocks. Do not re-validate values that never left
+typed code. A hand-written type guard is enough for a small internal shape,
+but nothing keeps it in sync with the type.
 
-Use the TypeScript grammar for .ts and the TSX grammar for .tsx. Preserve
-directives that tools consume under B11, including `// eslint-disable*`,
-`// @ts-expect-error`, `// @ts-ignore`, `/// <reference>`,
-`/* webpackChunkName */` and `// prettier-ignore`. Keep suppressions narrow.
-Prefer `@ts-expect-error` for a negative type test so a disappearing error
-breaks the test.
+Model operations with several outcomes as a discriminated union and end
+each switch with a `satisfies never` (or an `assertNever` helper) on the
+remaining value. Adding a case then breaks every caller that does not
+handle it, at compile time instead of in production.
 
-Check eslint-plugin-jsdoc for `jsdoc/require-jsdoc` before enforcing B11.
-If the rule mandates comments on internal declarations, agree on a narrower
-scope with the team before changing its configuration.
+Keep suppressions narrow. For a negative type test, use `@ts-expect-error`
+rather than `@ts-ignore`: when the error disappears, the directive itself
+fails and the test catches the change.

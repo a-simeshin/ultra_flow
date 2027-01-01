@@ -2,15 +2,20 @@
 type: Reference
 title: "FastAPI routing"
 topic: fastapi-routing
-version: 1
+version: 2
 tags: [fastapi, fastapi0100, python, api, http]
 ---
 # FastAPI routing
 
-Group routes by resource and mount each router once in the application factory.
-Keep the version prefix at the mount point so a resource cannot accidentally
-publish routes under two versions. Put fixed paths before overlapping parameter
-paths and test both, especially pairs such as a current user and a user by ID.
+Declare a separate Pydantic response model for every public endpoint, never
+the ORM or SQLModel table class. Returning the table model means a new column
+becomes part of the API the moment it is added. The cost is more model
+classes per resource; a shared base class keeps the duplication small.
 
-Validate input at the HTTP boundary and define a public response shape. A new
-database column must never silently become part of the response.
+Put the version prefix only where the router is included, so one resource
+cannot publish under two versions.
+
+Commit the generated OpenAPI schema and compare it in CI (a snapshot test, or
+a breaking-change diff tool such as oasdiff). An accidental field, a route
+registered twice or a removed parameter then shows up in review instead of in
+a client.

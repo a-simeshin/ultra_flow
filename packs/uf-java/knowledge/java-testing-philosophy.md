@@ -2,109 +2,38 @@
 type: Reference
 title: "Testing philosophy"
 topic: java-testing-philosophy
-version: 1
+version: 2
 tags: [java, java17, java25, testing]
 ---
-## Testing philosophy
+# Testing philosophy
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│           REAL INTEGRATION TESTS                                       │
-│         (HTTP, Kafka, JDBC with Testcontainers)                        │
-│                                                                        │
-│    → Primary suite for common scenarios                                │
-│    → Stable feedback during agent development                          │
-│    → Catch real bugs                                                   │
-└────────────────────────────────────────────────────────────────────────┘
-                            +
-┌────────────────────────────────────────────────────────────────────────┐
-│              UNIT TESTS WITH MOCKS                                     │
-│            (Mockito, edge cases)                                       │
-│                                                                        │
-│    → Bring coverage up to 80/80 JaCoCo                                 │
-│    → Edge cases that are hard to reproduce                             │
-│    → Fast feedback loop                                                │
-└────────────────────────────────────────────────────────────────────────┘
-```
+Make integration tests against real dependencies the primary suite for a Java
+service: the production database engine, broker and HTTP stack started in
+Testcontainers and wired through Spring Boot service connections. They catch
+what mocks cannot (SQL dialect, mappings, migrations, serialization,
+transaction boundaries, security filters). The cost is speed and a container
+runtime on every developer machine and CI runner; pay it, and keep each test
+independent so the suite can still run in parallel.
 
-## Integration testing guidelines
+Keep plain unit tests for pure logic (pricing, parsing, state transitions),
+where they are fast and precise without Spring. Use mocks only for
+collaborators whose failures are hard to trigger for real (see the Mockito
+page), not to stand in for the repository or the broker.
 
-### 1. Research real uses of the API
+Treat failure and authorization paths as first-class scenarios, not extras:
+invalid input, missing resources, conflicting updates, another user's data,
+a failing downstream. A happy path alone proves little about a write.
 
-For **medium/hard** features, **understand how callers will use the API**:
+Use coverage as a signal of untested code, not a target. A fixed percentage
+rewards assertion-light tests of code that rarely breaks; look at what the
+uncovered lines do and test the risky ones. Follow the threshold the team has
+configured rather than inventing one.
 
-```
-Typical code (CRUD, REST)?
-  → Use standard test suites (see below)
+Keep functional tests free of timing: no duration or throughput assertions and
+no bare sleeps. Wait for asynchronous outcomes by polling observable state
+with a deadline (Awaitility); measure performance in a separate load test.
 
-Unusual code (integrations, complex logic)?
-  → Context7: find library documentation and test examples
-  → Identify real usage scenarios
-```
-
-**Example of integrating with Kafka**
-```bash
-# For unusual code, look up testing guidance in Context7
-mcp__context7__resolve-library-id(libraryName="spring-kafka", query="testing")
-mcp__context7__query-docs(libraryId="...", query="integration test consumer producer")
-```
-
-**Goal:** Design tests that reflect real usage beyond basic code coverage.
-
-### 2. Scenario priority
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│  1. POSITIVE SCENARIOS (first!)                                        │
-│     → Happy path: valid request → successful response                  │
-│     → The main business flow works                                     │
-└────────────────────────────────────────────────────────────────────────┘
-                            ↓
-┌────────────────────────────────────────────────────────────────────────┐
-│  2. CRITICAL FAILURE CASES                                             │
-│     → 404: resource not found                                          │
-│     → 400: invalid data (empty ID, null)                               │
-│     → 409: business rule conflict                                      │
-│     → 401/403: unauthorized/forbidden (if using auth)                  │
-└────────────────────────────────────────────────────────────────────────┘
-                            ↓
-┌────────────────────────────────────────────────────────────────────────┐
-│  3. EDGE CASES (unit tests with mocks)                                 │
-│     → Boundary values                                                  │
-│     → Concurrent updates                                               │
-│     → Retry logic                                                      │
-└────────────────────────────────────────────────────────────────────────┘
-```
-
-### 3. What to exclude from integration tests
-
-```java
-// ❌ Avoid performance benchmarks
-@Test
-void createOrder_performanceTest() {
-    long start = System.currentTimeMillis();
-    for (int i = 0; i < 1000; i++) {
-        orderService.createOrder(request);
-    }
-    long duration = System.currentTimeMillis() - start;
-    assertThat(duration).isLessThan(5000);  // ❌ Flaky!
-}
-
-// ❌ Do not test throughput
-@Test
-void api_shouldHandle100RequestsPerSecond() { ... }  // ❌ For JMeter/Gatling
-
-// ✅ Test functionality independently of speed
-@Test
-void createOrder_withValidRequest_returns201() {
-    // given
-    final CreateOrderRequest request = createValidRequest();
-
-    // when
-    final ResponseEntity<Order> response = restTemplate.postForEntity(
-        "/api/orders", request, Order.class);
-
-    // then
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-}
-```
+Checked 2027-01-01 against [Spring Boot Testcontainers support](https://docs.spring.io/spring-boot/4.0/reference/testing/testcontainers.html),
+[Martin Fowler: Test Coverage](https://martinfowler.com/bliki/TestCoverage.html),
+[Martin Fowler: Eradicating Non-Determinism in Tests](https://martinfowler.com/articles/nonDeterminism.html)
+and [Awaitility usage](https://www.awaitility.org/docs/usage/basics/).

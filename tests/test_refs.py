@@ -9,7 +9,7 @@ from ultra_flow.context import BUNDLE, dictionary, page
 
 ROOT = Path(__file__).resolve().parents[1]
 # Counts of opening section markers at origin/v1 (d3886ab), including both java17 sections.
-COUNTS = {"java-patterns": 5, "java-testing": 10, "python-patterns": 9, "python-testing": 13, "react-patterns": 3}
+COUNTS = {"java-patterns": 4, "java-testing": 7, "python-patterns": 6, "python-testing": 10, "react-patterns": 3}
 
 
 @pytest.mark.parametrize("source,count", COUNTS.items())

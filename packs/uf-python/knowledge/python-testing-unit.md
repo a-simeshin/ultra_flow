@@ -2,7 +2,7 @@
 type: Reference
 title: "Unit Tests with Mocks"
 topic: python-testing-unit
-version: 1
+version: 2
 tags: [python, python312, testing, mocking]
 ---
 # Part 6: Unit Tests with Mocks
@@ -163,37 +163,31 @@ class TestEdgeCases:
         assert updated.remaining_amount == Decimal("500")
 ```
 
-## 27. freezegun: freeze time
+## 27. time-machine: freeze time
 
 ```python
-from freezegun import freeze_time
+import datetime as dt
 
-@freeze_time("2026-01-15 10:00:00")
+import time_machine
+
+NOW = dt.datetime(2026, 1, 15, 10, tzinfo=dt.UTC)
+
+
+@time_machine.travel(NOW, tick=False)
 def test_create_order_sets_created_at_to_now():
     """created_at = current time."""
     order = order_service.create(request)
-    assert order.created_at == datetime(2026, 1, 15, 10, 0, 0)
+    assert order.created_at == NOW
 
 
 def test_token_expires_after_one_hour():
     """JWT token expires in one hour."""
-    with freeze_time("2026-01-15 10:00:00"):
+    with time_machine.travel(NOW, tick=False) as traveller:
         token = auth_service.create_token(user_id=1)
-
-    with freeze_time("2026-01-15 11:00:01"):
+        traveller.shift(dt.timedelta(hours=1, seconds=1))
         with pytest.raises(TokenExpiredError):
             auth_service.verify(token)
-
-
-# Advance time within a test
-def test_billing_cycle():
-    with freeze_time("2026-01-01") as frozen:
-        subscription = create_subscription(user_id=1)
-
-        frozen.tick(timedelta(days=30))  # +30 days
-        billing_service.process_renewal(subscription.id)
-
-        assert subscription.next_billing == datetime(2026, 3, 2)
 ```
 
-⚠️ Alternatively, `time-machine` is faster on large projects with the same API.
+Prefer time-machine over freezegun for new code (see the config page); an
+injected clock is simpler still when the code under test accepts one.

@@ -2,24 +2,27 @@
 type: Reference
 title: C++ toolchain and CI
 topic: cpp-toolchain
-version: 1
+version: 2
 tags: [cpp, cpp20, build, ci]
 ---
 # C++ toolchain and CI
 
-Use the project's pinned tools and look up dependency APIs in Context7 at
-the resolved versions. C and C++ share the `CMakeLists.txt` marker. When
-both packs are installed, map single-language paths to the intended pack.
+Commit a `CMakePresets.json` and make CI call presets by name instead of
+spelling out configure flags. Developers and CI then build the same
+configuration. Keep personal overrides in the uncommitted
+`CMakeUserPresets.json`. A useful default set is a base preset that exports
+the compilation database, a `ci` preset, an `asan-ubsan` preset and a
+separate `tsan` preset, since ThreadSanitizer cannot share a build with
+AddressSanitizer. Workflow presets need CMake 3.25.
 
-Use CMake 3.21 or later with Ninja or Makefiles. Configure with
-`cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` before analysis.
-Build the targets, then run CTest with `--output-junit junit.xml` in the
-build tree. The fast check stops at the first failure. Both checks reject
-an empty test suite.
+Pin third-party dependencies through a lockable manager: a vcpkg manifest
+with a `builtin-baseline`, or a Conan lockfile. Without a pinned baseline
+two machines resolve different versions and a green CI run proves nothing
+about the next one. Look up dependency APIs in Context7 at the pinned
+versions.
 
-Format changed files with clang-format. Review `.clang-format` and
-`.clang-tidy` before proposing policy changes. Run clang-tidy and Cppcheck
-against the compilation database. Use a separate `build-sanitized` tree
-for AddressSanitizer and UndefinedBehaviorSanitizer with a compatible
-compiler and runtime. If a tool is unavailable, propose a project provider
-and verify it against both fixtures.
+Keep sanitizer builds in their own binary directory. Run clang-tidy against
+the exported compilation database so it sees the real flags, and skip it in
+sanitizer presets to keep them fast. C and C++ share the `CMakeLists.txt`
+marker; when both packs are installed, map single-language paths to the
+intended pack.

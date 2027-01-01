@@ -2,7 +2,7 @@
 type: Reference
 title: "Project Layout & Toolchain"
 topic: python-patterns-layout
-version: 1
+version: 2
 tags: [python, python312, build, config]
 ---
 # Part 1: Project Layout & Toolchain
@@ -59,7 +59,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "ruff>=0.8",
+    "ruff",  # exact version pinned by uv.lock: select = ["ALL"] gains rules on upgrade
     "ty",
     {include-group = "test"},
     "bandit>=1.8",
@@ -67,19 +67,22 @@ dev = [
     "pre-commit>=4.0",
 ]
 test = [
-    "pytest>=8.3",
-    "pytest-asyncio>=0.24",
+    "pytest>=9.0",
+    "pytest-asyncio>=1.0",
     "pytest-mock>=3.14",
     "pytest-randomly>=3.16",
     "pytest-xdist>=3.6",
     "pytest-timeout>=2.3",
-    "coverage[toml]>=7.6",
+    "pytest-cov>=7.0",
+    "diff-cover>=9.0",
     "hypothesis>=6.122",
     "testcontainers>=4.9",
     "respx>=0.22",
-    "freezegun>=1.5",
+    "time-machine>=2.16",
     "polyfactory>=2.18",
     "syrupy>=4.7",
+    "inline-snapshot>=0.20",
+    "faker>=30.0",
 ]
 
 [tool.ruff]
@@ -103,11 +106,12 @@ ignore = [
 [tool.ty.environment]
 python-version = "3.12"
 
-[tool.pytest.ini_options]
-addopts = "-ra --strict-markers --strict-config"
+[tool.pytest]  # native TOML table, pytest 9+
+strict = true  # strict config, markers, parametrize ids and xfail; new checks join on upgrade
+addopts = ["-ra"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-xfail_strict = true
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "unit: fast tests without I/O",
     "integration: tests with real dependencies (database, HTTP)",
@@ -124,8 +128,7 @@ omit = ["src/*/migrations/*", "src/*/__main__.py"]
 fail_under = 80
 show_missing = true
 skip_covered = true
-exclude_lines = [
-    "pragma: no cover",
+exclude_also = [  # adds to the defaults; exclude_lines would replace them
     "if TYPE_CHECKING:",
     "if __name__ == .__main__.:",
     "@abstractmethod",

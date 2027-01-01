@@ -2,15 +2,24 @@
 type: Reference
 title: C++ tests and synchronization
 topic: cpp-testing
-version: 1
+version: 2
 tags: [cpp, cpp20, testing]
 ---
 # C++ tests and synchronization
 
-Register tests with CTest and keep test sources under `tests/`. Return a
-nonzero exit code for a failed expectation even when assertions are disabled.
-Cover empty inputs, boundary sizes and the first value outside each range.
+Default to GoogleTest or Catch2, whichever the project already uses, and
+register tests with `gtest_discover_tests` or `catch_discover_tests`. Both
+list the test cases from the built binary, so each case is its own CTest
+entry with its own result and timeout, and new tests need no CMake rerun.
+The cost is that discovery runs the binary at build time, so a
+cross-compiled build needs an emulator or falls back to source scanning.
 
-Wait for an observable condition with a deadline. A fixed `std::this_thread::sleep_for`
-delay can expire before a worker runs. Stop workers and release their
-resources on both success and failure.
+Synchronize threaded tests on an event, not on time: `std::latch`, a
+`std::condition_variable::wait_for` with a deadline, or `future::wait_for`.
+A fixed `sleep_for` passes on a fast machine and flakes in CI. Prefer
+`std::jthread` so workers join on every exit path, including a failed
+assertion that returns early.
+
+Run the suite in an AddressSanitizer plus UndefinedBehaviorSanitizer preset,
+and threaded code in a separate ThreadSanitizer preset: data races and
+lifetime bugs rarely fail a normal run.

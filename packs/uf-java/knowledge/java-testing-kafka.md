@@ -1,67 +1,31 @@
 ---
 type: Reference
-title: "Kafka Integration Tests"
+title: "Kafka integration tests"
 topic: java-testing-kafka
-version: 1
+version: 2
 tags: [java, java17, java25, testing, messaging]
 ---
-## 9. Kafka Integration Tests
+# Kafka integration tests
 
-```java
-@Epic("Messaging")
-@Feature("Order Events")
-class OrderKafkaIntegrationTest extends BaseIntegrationTest {
+Run a real broker (Testcontainers `apache/kafka`) and keep tests isolated from
+each other's events. A topic outlives the test that wrote to it, so a consumer
+shared across tests, or an assertion on "the first record polled", can pass on
+an event another test produced or fail on offsets left behind.
 
-    /** Topic for order events. */
-    private static final String ORDERS_TOPIC = "orders.events";
+For an outbound event, create a fresh consumer in the test with a unique
+group id (Spring Kafka's `KafkaTestUtils` builds the properties and reads from
+the earliest offset by default), then look for the record whose key or id
+belongs to the entity this test created. Assert the payload through the same
+deserializer the real consumers use, not by comparing JSON strings. Close the
+consumer at the end of the test.
 
-    /** Consumer to read messages from Kafka. */
-    @Autowired
-    private KafkaConsumer<String, OrderEvent> kafkaConsumer;
+For an inbound event, publish it with the application's producer settings and
+assert the observable effect (the database row, the outbound call) with
+Awaitility and a deadline, never a sleep. Cover the failure path too: a
+malformed or poison message must land in the dead letter topic or be logged
+and skipped without blocking the partition.
 
-    @BeforeEach
-    void subscribeToTopic() {
-        kafkaConsumer.subscribe(List.of(ORDERS_TOPIC));
-    }
-
-    @Test
-    @Story("Publish events")
-    @Severity(SeverityLevel.CRITICAL)
-    void createOrder_publishesOrderCreatedEvent() {
-        // given
-        final CreateOrderRequest request = createValidRequest();
-
-        // when
-        restTemplate.postForEntity("/api/orders", request, Order.class);
-
-        // then: verify that the event reached Kafka
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            final ConsumerRecords<String, OrderEvent> records =
-                kafkaConsumer.poll(Duration.ofMillis(100));
-
-            assertThat(records).isNotEmpty();
-
-            final OrderEvent event = records.iterator().next().value();
-            assertThat(event.getType()).isEqualTo("ORDER_CREATED");
-            assertThat(event.getOrderId()).isNotBlank();
-        });
-    }
-
-    @Test
-    @Story("Handle incoming events")
-    void paymentCompletedEvent_updatesOrderStatus() {
-        // given
-        final Order order = orderRepository.save(createTestOrder());
-        final PaymentCompletedEvent event = new PaymentCompletedEvent(order.getId());
-
-        // when: send an event to Kafka
-        kafkaTemplate.send("payments.events", event.getOrderId(), toJson(event));
-
-        // then: verify that the database reflects the order update
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            final Order updated = orderRepository.findById(order.getId()).orElseThrow();
-            assertThat(updated.getStatus()).isEqualTo(OrderStatus.PAID);
-        });
-    }
-}
-```
+Checked 2027-01-01 against [Spring for Apache Kafka testing](https://docs.spring.io/spring-kafka/reference/testing.html),
+[Spring Kafka error handling](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html),
+the [Testcontainers Kafka module](https://java.testcontainers.org/modules/kafka/)
+and [Awaitility usage](https://www.awaitility.org/docs/usage/basics/).

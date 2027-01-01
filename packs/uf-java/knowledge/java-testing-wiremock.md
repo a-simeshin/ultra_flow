@@ -1,95 +1,33 @@
 ---
 type: Reference
-title: "External API Tests (WireMock)"
+title: "External API tests with WireMock"
 topic: java-testing-wiremock
-version: 1
+version: 2
 tags: [java, java17, java25, testing, http, mocking]
 ---
-## 11. External API Tests (WireMock)
+# External API tests with WireMock
 
-```java
-@Epic("External Integrations")
-@Feature("Payment Gateway")
-@WireMockTest(httpPort = 8089)
-class PaymentGatewayIntegrationTest extends BaseIntegrationTest {
+Stub third-party HTTP APIs with WireMock and let the rest of the stack stay
+real. In Spring Boot tests use WireMock's official Spring Boot integration
+(`@EnableWireMock`): it starts the server on a random port and publishes the
+base URL as a Spring property, so the client's base URL binds to it in the
+test configuration. A fixed port collides when test classes run in parallel
+and forces a hardcoded URL in the client.
 
-    @Test
-    @Story("Successful payment")
-    void processPayment_whenGatewayReturnsSuccess_updatesOrder() {
-        // given
-        final Order order = orderRepository.save(createTestOrder());
+Cover what the integration actually has to survive, not only the 200 case:
+an upstream 5xx mapped to your own 502, an upstream timeout mapped to 504, a
+malformed body, and retries that stop when they should. For the timeout case,
+set a short client timeout in the test profile and a stub delay just above it,
+so the test takes a fraction of a second instead of the production timeout.
 
-        stubFor(post(urlEqualTo("/api/payments"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader("Content-Type", "application/json")
-                .withBody("""
-                    {
-                        "transactionId": "txn-123",
-                        "status": "SUCCESS"
-                    }
-                    """)));
+Check the outbound request as well as your response: verify the method, path,
+headers that carry credentials or idempotency keys, and the request body. A
+stub that matches any request hides a client that sends the wrong payload.
 
-        // when
-        final ResponseEntity<Order> response = restTemplate.postForEntity(
-            "/api/orders/{id}/pay",
-            null,
-            Order.class,
-            order.getId()
-        );
+When the provider publishes an OpenAPI description or recordings, derive the
+stubs from them and refresh them when the provider changes, otherwise the
+stubs drift into a fiction the real API no longer honours.
 
-        // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody().getStatus()).isEqualTo(OrderStatus.PAID);
-
-        verify(postRequestedFor(urlEqualTo("/api/payments"))
-            .withRequestBody(containing(order.getId())));
-    }
-
-    @Test
-    @Story("Gateway error")
-    void processPayment_whenGatewayFails_returns502() {
-        // given
-        final Order order = orderRepository.save(createTestOrder());
-
-        stubFor(post(urlEqualTo("/api/payments"))
-            .willReturn(aResponse()
-                .withStatus(500)
-                .withBody("Internal Server Error")));
-
-        // when
-        final ResponseEntity<ErrorResponse> response = restTemplate.postForEntity(
-            "/api/orders/{id}/pay",
-            null,
-            ErrorResponse.class,
-            order.getId()
-        );
-
-        // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
-    }
-
-    @Test
-    @Story("Timeout")
-    void processPayment_whenGatewayTimeout_returns504() {
-        // given
-        final Order order = orderRepository.save(createTestOrder());
-
-        stubFor(post(urlEqualTo("/api/payments"))
-            .willReturn(aResponse()
-                .withFixedDelay(5000)  // Timeout
-                .withStatus(200)));
-
-        // when
-        final ResponseEntity<ErrorResponse> response = restTemplate.postForEntity(
-            "/api/orders/{id}/pay",
-            null,
-            ErrorResponse.class,
-            order.getId()
-        );
-
-        // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.GATEWAY_TIMEOUT);
-    }
-}
-```
+Checked 2027-01-01 against [WireMock Spring Boot integration](https://wiremock.org/docs/spring-boot/),
+[WireMock fault simulation](https://wiremock.org/docs/simulating-faults/)
+and [WireMock record and playback](https://wiremock.org/docs/record-playback/).

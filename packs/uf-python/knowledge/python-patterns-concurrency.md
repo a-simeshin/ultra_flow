@@ -2,7 +2,7 @@
 type: Reference
 title: "Async Concurrency & FastAPI Performance"
 topic: python-patterns-concurrency
-version: 1
+version: 2
 tags: [python, python312, concurrency]
 ---
 # Part 9: Async Concurrency & FastAPI Performance
@@ -27,7 +27,7 @@ Thread 1 (Event Loop):
 - `psycopg2` (sync) instead of `asyncpg` or async SQLAlchemy
 - `redis-py` sync API instead of `redis.asyncio`
 - `boto3` (sync) instead of `aioboto3`
-- `pymongo` (sync) instead of `motor`
+- `pymongo.MongoClient` (sync) instead of the PyMongo Async API (`AsyncMongoClient`)
 - Reading and writing files with `open()` without `aiofiles` or `asyncio.to_thread`
 - CPU-bound > 10ms (regex on long strings or gigabytes of JSON, ML inference)
 - `subprocess.run()` instead of `asyncio.create_subprocess_exec`
@@ -116,7 +116,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 | `psycopg2` / `psycopg` (sync) | **`asyncpg`** or `psycopg[async]` |
 | SQLAlchemy 1.x sync | **SQLAlchemy 2.x async** + asyncpg |
 | `redis-py` sync API | **`redis.asyncio`** (same package) |
-| `pymongo` | **`motor`** or `pymongo` async (3.13+) |
+| `pymongo.MongoClient` | **`pymongo.AsyncMongoClient`** (Motor is deprecated) |
 | `boto3` | **`aioboto3`** or `aiobotocore` |
 | `kafka-python` | **`aiokafka`** |
 | `pika` (RabbitMQ) | **`aio-pika`** |
@@ -375,9 +375,9 @@ client = httpx.AsyncClient(
 
 **Formula pool size:**
 ```
-DB pool size = (peak concurrent requests × queries per request) / target query duration
+DB pool size = RPS × queries per request × query duration (s) × headroom   (Little's law)
 
-Example with 200 RPS, 10 ms queries and two queries per request → four on average → add headroom 5x → pool_size = 20
+Example: 200 RPS × 2 queries × 0.01 s = 4 connections busy on average → headroom 5x → pool_size = 20
 ```
 
 **Metric:** `pool.in_use / pool.size`. Increase capacity if consistently above 80%. Reduce it below 10%.
@@ -471,16 +471,19 @@ async def process_batch(items: list[Item], max_concurrent: int = 20) -> list[Res
 When a client disconnects, FastAPI can cancel the task → `asyncio.CancelledError`.
 
 ```python
-# CRITICAL BAD: swallows CancelledError and prevents cancellation
+# CRITICAL BAD: swallows CancelledError and prevents cancellation.
+# CancelledError is a BaseException (since 3.8): `except Exception` does not
+# catch it, but a bare `except:`, `except BaseException` or an explicit
+# `except asyncio.CancelledError` without `raise` does.
 async def process_request():
     try:
         await long_operation()
-    except Exception:  # ❌ also catches CancelledError
+    except BaseException:  # ❌ catches CancelledError and never re-raises
         logger.exception("error")
         return {"status": "error"}
 
 
-# GOOD: explicitly propagate CancelledError
+# GOOD: if you catch CancelledError (to log it), re-raise it
 async def process_request():
     try:
         await long_operation()
@@ -501,17 +504,22 @@ async def process_with_cleanup():
         await resource.release()  # runs even on CancelledError
 
 
-# asyncio.shield(): protect critical operations from cancellation
+# asyncio.shield(): protect a critical unit of work from cancellation.
+# Shield the whole transaction (run as its own task), not a step inside it:
+# the caller is still cancelled, the shielded task runs to commit.
+async def _transfer(from_id: int, to_id: int, amount: Decimal) -> None:
+    async with db_pool.acquire() as conn, conn.transaction():
+        await conn.execute("UPDATE accounts SET balance = balance - $1 WHERE id = $2",
+                           amount, from_id)
+        await conn.execute("UPDATE accounts SET balance = balance + $1 WHERE id = $2",
+                           amount, to_id)
+
+
 async def transfer_money(from_id: int, to_id: int, amount: Decimal) -> None:
-    """Once the commit starts, the transfer must finish."""
-    async with db_pool.acquire() as conn:
-        async with conn.transaction():
-            await conn.execute("UPDATE accounts SET balance = balance - $1 WHERE id = $2",
-                               amount, from_id)
-            await conn.execute("UPDATE accounts SET balance = balance + $1 WHERE id = $2",
-                               amount, to_id)
-            # client disconnected, do not cancel commit
-            await asyncio.shield(record_audit_log(from_id, to_id, amount))
+    task = asyncio.create_task(_transfer(from_id, to_id, amount))
+    background_tasks.add(task)  # keep a strong reference (see section 48)
+    task.add_done_callback(background_tasks.discard)
+    await asyncio.shield(task)  # client disconnect cancels us, not the transfer
 ```
 
 ## 48. Fire-and-forget tasks safely
@@ -759,15 +767,32 @@ user_id_var: ContextVar[int | None] = ContextVar("user_id", default=None)
 tenant_id_var: ContextVar[str | None] = ContextVar("tenant_id", default=None)
 
 
-# Middleware sets request_id for the entire request
-class RequestIdMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        request_id = request.headers.get("X-Request-ID") or str(uuid4())
+# Pure ASGI middleware sets request_id for the entire request.
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+# Do not use BaseHTTPMiddleware here: Starlette documents that it stops
+# ContextVar changes from propagating.
+class RequestIdMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        headers = dict(scope["headers"])
+        request_id = headers.get(b"x-request-id", b"").decode() or str(uuid4())
         token = request_id_var.set(request_id)
+
+        async def send_with_id(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                message.setdefault("headers", []).append(
+                    (b"x-request-id", request_id.encode())
+                )
+            await send(message)
+
         try:
-            response = await call_next(request)
-            response.headers["X-Request-ID"] = request_id
-            return response
+            await self.app(scope, receive, send_with_id)
         finally:
             request_id_var.reset(token)
 
@@ -786,15 +811,12 @@ structlog.configure(
 )
 
 
-# Bind context in middleware
-async def dispatch(self, request: Request, call_next):
-    structlog.contextvars.clear_contextvars()
-    structlog.contextvars.bind_contextvars(
-        request_id=request.headers.get("X-Request-ID") or str(uuid4()),
-        path=request.url.path,
-        method=request.method,
-    )
-    # all logs for this request automatically include request_id, path, method
+# Bind context in the same pure ASGI middleware, before calling the app
+structlog.contextvars.clear_contextvars()
+structlog.contextvars.bind_contextvars(
+    request_id=request_id, path=scope["path"], method=scope["method"]
+)
+# all logs for this request automatically include request_id, path, method
 ```
 
 ## 52. Logging without blocking
@@ -879,16 +901,18 @@ async def upload(file: UploadFile) -> dict:
 
 ## 54. Workers & Deployment
 
-| Profile | Workers | Reasoning |
-|---|---|---|
-| **I/O-bound** (90% async) | 1-2 per pod, scale via replicas | Async scales within one worker |
-| **Mix sync/async** | `cpu_count` | Sync endpoints in the thread pool block worker |
-| **CPU-bound** | `cpu_count + 1` | Use an internal process pool or Celery |
+On Kubernetes or any orchestrator that replicates containers, run **one
+Uvicorn process per container** (`fastapi run` or `uvicorn` without
+`--workers`) and scale with replicas: the orchestrator already restarts and
+load-balances, and a process manager inside the container duplicates it.
+Use `--workers` only on a single host without an orchestrator. Move CPU-bound
+work to a process pool or a task queue rather than adding workers.
 
 ```bash
-# Production: gunicorn + uvicorn workers
+# Single host with Gunicorn supervision: the uvicorn-worker package
+# (uvicorn.workers.UvicornWorker is deprecated)
 gunicorn myservice.api:app \
-    --worker-class uvicorn.workers.UvicornWorker \
+    --worker-class uvicorn_worker.UvicornWorker \
     --workers 4 \
     --bind 0.0.0.0:8000 \
     --timeout 60 \
@@ -898,18 +922,17 @@ gunicorn myservice.api:app \
     --max-requests-jitter 1000
 
 
-# Direct uvicorn (container-based)
+# Container: one process, replicas do the scaling
 uvicorn myservice.api:app \
     --host 0.0.0.0 \
     --port 8000 \
-    --workers 2 \
     --loop uvloop \
     --http httptools \
     --limit-concurrency 1000 \
     --timeout-keep-alive 5
 ```
 
-`--max-requests` is required to recycle workers after N requests and limit leaks.
+`--max-requests` is optional leak mitigation: it recycles a worker after N requests. Fix the leak when you can.
 
 **Graceful shutdown**: on `SIGTERM`:
 1. Stop accepting new connections.
@@ -985,43 +1008,26 @@ uvicorn myservice.api:app --limit-concurrency 1000
 # Fail fast to avoid prolonged overload
 ```
 
-**Rate limiting** via fastapi-limiter:
+**Rate limiting**: limits shared across replicas need a shared store (Redis),
+or the ingress or API gateway in front of the service. Look up the limiter
+library's API at the locked version: these libraries change their setup API
+between minor releases.
+
+**Circuit breaker** for an unreliable upstream: use a breaker that is native
+to asyncio, such as `purgatory`. A sync breaker (`pybreaker`) used as a
+decorator on an `async def` records success as soon as the coroutine object
+is created, before the `await`, so it never opens.
 ```python
-from fastapi_limiter import FastAPILimiter
-from fastapi_limiter.depends import RateLimiter
+from purgatory import AsyncCircuitBreakerFactory
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    redis_client = redis.asyncio.from_url(settings.redis_url, decode_responses=True)
-    await FastAPILimiter.init(redis_client)
-    yield
-    await FastAPILimiter.close()
+breakers = AsyncCircuitBreakerFactory(default_threshold=5, default_ttl=30)
 
 
-@router.post(
-    "/expensive-operation",
-    dependencies=[Depends(RateLimiter(times=10, seconds=60))],  # 10 req/min
-)
-async def expensive_op() -> dict: ...
-```
-
-**Circuit breaker** for unreliable upstream:
-```python
-# pip install pybreaker
-import pybreaker
-
-payment_breaker = pybreaker.CircuitBreaker(
-    fail_max=5,
-    reset_timeout=30,
-)
-
-@payment_breaker
+@breakers("payment-gateway")
 async def call_payment_gateway(amount: Decimal) -> PaymentResult:
-    """After five consecutive failures, the breaker opens for 30 seconds to fail fast."""
+    """After five consecutive failures, fail fast for 30 seconds."""
     return await payment_client.charge(amount)
 ```
-
-Alternatives for async: `aiocircuitbreaker`, `purgatory`.
 
 **Retries with exponential backoff:**
 ```python
@@ -1082,20 +1088,27 @@ async def retry():
     await asyncio.sleep(1)
 
 
-# ─── except Exception without re-raise CancelledError ────────────
-# ❌ DANGEROUS:
+# ─── Swallowing CancelledError ──────────────────────────────────
+# ❌ DANGEROUS (bare except and BaseException catch cancellation):
 try:
     await long()
-except Exception:
+except BaseException:
     pass
 
-# ✅ ALWAYS:
+# ✅ ALWAYS: catch Exception (CancelledError is not one), or re-raise
 try:
     await long()
-except asyncio.CancelledError:
-    raise
 except Exception:
     handle()
+
+
+# ─── functools cache on I/O results ─────────────────────────────
+# ❌ NEVER: per-process, never invalidated, caches the coroutine object
+@lru_cache
+async def get_settings_for(user_id): ...
+
+# ✅ ALWAYS: functools caches for pure functions only; a TTL cache with
+# invalidation, or the data store, for database and remote data
 
 
 # ─── Lazy loading in async SQLAlchemy ────────────────────────────

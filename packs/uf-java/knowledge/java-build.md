@@ -2,39 +2,48 @@
 type: Reference
 title: "Choosing Java build checks"
 topic: java-build
-version: 1
+version: 2
 tags: [java, java17, java21, java25, build, testing, ci]
 ---
 # Choosing Java build checks
 
-Use the wrapper committed at the build root. Restore a missing wrapper before
-running checks. On Windows use `mvnw.cmd` or `gradlew.bat`. When both wrappers
-exist, the pack defaults to Maven. Override the commands per path if CI uses
-Gradle instead.
+Run the wrapper committed at the build root (`mvnw`, `gradlew`), never a
+globally installed Maven or Gradle. The wrapper pins the tool version, so a
+local run and CI build the same way. When both wrappers exist the pack
+defaults to Maven; override per path if CI uses Gradle.
 
-Run `python <pack>/modules/validate.py --detect` from that root to list
-candidate commands for directly declared plugins. Compare them with CI before
-approval. Parent POMs, active profiles, version catalogs and convention plugins
-may supply additional checks. Propose missing plugins in a separate build
-change with the team's versions. Look up configuration and library APIs in
+CI is the source of truth for which checks gate a merge. Parent POMs, active
+profiles, version catalogs and convention plugins add checks that the local
+build file does not show, so read the effective configuration (effective POM,
+Gradle task graph) before deciding what to run. A coverage or lint rule counts
+only when its goal is bound to the lifecycle CI runs; prove a new gate once by
+breaking it and watching the build fail.
+
+Keep the inner loop fast and the gate complete. Fast unit tests (`*Test`)
+run in Surefire during `test`; tests that need containers or a running app
+(`*IT`) run in Failsafe during `verify`, which also tears the environment down
+after a failure. Bind Failsafe in the default build, not in an opt-in profile:
+otherwise `verify` in CI silently skips every integration test.
+
+Test JVM arguments must compose. JaCoCo injects its agent through the
+`argLine` property, so any custom argument line has to include it with late
+evaluation (`@{argLine}`), or coverage silently reports zero. On JDK 21 and
+later, load Mockito's inline mock maker as an explicit `-javaagent` in the same
+argument line; flags that only hide the dynamic agent warning stop working
+when the JDK disallows dynamic loading.
+
+Take dependency and plugin versions from the platform BOM the project already
+imports (Spring Boot, Testcontainers) instead of pinning them by hand, and
+check artifact names against the current major: Testcontainers 2 prefixes
+every module with `testcontainers-`. Propose a missing plugin as a separate
+build change with the team's versions. Look up goals and configuration keys in
 Context7 at the versions the project uses.
 
-| Check | Maven | Gradle |
-| --- | --- | --- |
-| Fast tests | `./mvnw -q test` | `./gradlew test` |
-| Full build checks | `./mvnw -q verify` | `./gradlew check` |
-| JUnit XML | `target/surefire-reports/TEST-*.xml` | `build/test-results/test/TEST-*.xml` |
-| Formatting | Spotless on edit | Spotless on edit |
-| Static analysis | `./mvnw -q checkstyle:check pmd:check` | `./gradlew checkstyleMain checkstyleTest pmdMain pmdTest` |
-
-Keep only configured goals in the proposed lint command. Include SpotBugs
-where enabled. Error Prone runs during compilation and ArchUnit rules run
-with tests. Check that Maven binds JaCoCo's check goal to verify and that
-Gradle declares coverage limits before relying on coverage enforcement.
-Run OSS Index with the team's credentials.
-
-Java has no B11 directive exceptions. Review Checkstyle's
-`MissingJavadocMethod` and `JavadocType` settings, including the separate
-`MissingJavadocType` check for absent comments. Check whether `-Xdoclint`
-enables missing documentation warnings that `-Werror` promotes to errors.
-Resolve conflicts with the team before enabling B11.
+Checked 2027-01-01 against the [Maven Wrapper](https://maven.apache.org/tools/wrapper/),
+[Gradle Wrapper](https://docs.gradle.org/current/userguide/gradle_wrapper.html),
+[help:effective-pom](https://maven.apache.org/plugins/maven-help-plugin/effective-pom-mojo.html),
+[Failsafe](https://maven.apache.org/surefire/maven-failsafe-plugin/),
+[JaCoCo prepare-agent](https://www.jacoco.org/jacoco/trunk/doc/prepare-agent-mojo.html),
+[Mockito instrumentation on Java 21+](https://github.com/mockito/mockito/blob/main/mockito-core/src/main/java/org/mockito/Mockito.java),
+[Spring Boot build systems](https://docs.spring.io/spring-boot/reference/using/build-systems.html)
+and the [Testcontainers 2.0.0 release](https://github.com/testcontainers/testcontainers-java/releases/tag/2.0.0).

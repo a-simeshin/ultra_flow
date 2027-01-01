@@ -1,109 +1,30 @@
 ---
 type: Reference
-title: "HTTP Integration Tests"
+title: "HTTP integration tests"
 topic: java-testing-http
-version: 1
+version: 2
 tags: [java, java17, java25, testing, http, api]
 ---
-## 8. HTTP Integration Tests
+# HTTP integration tests
 
-```java
-@Epic("REST API")
-@Feature("Orders API")
-class OrderControllerIntegrationTest extends BaseIntegrationTest {
+On Spring Boot 4 drive endpoints with `RestTestClient`. `TestRestTemplate` is
+no longer injected by `@SpringBootTest` in 4.0 and is deprecated in 4.2, so
+new tests should not start on it. The same client runs against MockMvc for
+fast tests without a server or against the real server on a random port when
+the test needs the servlet container, filters or TLS; choose the live server
+only when that difference matters.
 
-    @Nested
-    @DisplayName("POST /api/orders")
-    class CreateOrderEndpoint {
+For a write endpoint, assert three things in one test: the status, the
+response body (including the problem detail on errors) and the effect in the
+database, read back through the repository or SQL. A 201 with an unchanged
+table is a failure the status alone would miss.
 
-        @Test
-        @Story("Successful creation")
-        @Severity(SeverityLevel.CRITICAL)
-        void withValidRequest_returns201AndOrder() {
-            // given
-            final CreateOrderRequest request = CreateOrderRequest.builder()
-                .customerId("customer-1")
-                .items(List.of(
-                    new ItemDto("product-1", BigDecimal.valueOf(100)),
-                    new ItemDto("product-2", BigDecimal.valueOf(200))
-                ))
-                .build();
+Send the request as a real client would, through the security filter chain,
+and cover the denial paths: no credentials, and a different authenticated
+user with the same role touching someone else's resource. Check both the
+status and that the resource is unchanged.
 
-            // when
-            final ResponseEntity<Order> response = restTemplate.postForEntity(
-                "/api/orders",
-                request,
-                Order.class
-            );
-
-            // then
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-            assertThat(response.getBody()).isNotNull();
-            assertThat(response.getBody().getId()).isNotBlank();
-            assertThat(response.getBody().getTotal()).isEqualByComparingTo(BigDecimal.valueOf(300));
-
-            // verify persisted in DB
-            final Optional<Order> fromDb = orderRepository.findById(response.getBody().getId());
-            assertThat(fromDb).isPresent();
-        }
-
-        @Test
-        @Story("Validation")
-        void withEmptyItems_returns400() {
-            // given
-            final CreateOrderRequest request = CreateOrderRequest.builder()
-                .customerId("customer-1")
-                .items(List.of())
-                .build();
-
-            // when
-            final ResponseEntity<ErrorResponse> response = restTemplate.postForEntity(
-                "/api/orders",
-                request,
-                ErrorResponse.class
-            );
-
-            // then
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody().code()).isEqualTo("VALIDATION_ERROR");
-        }
-    }
-
-    @Nested
-    @DisplayName("GET /api/orders/{id}")
-    class GetOrderEndpoint {
-
-        @Test
-        @Story("Successful request")
-        void whenExists_returns200AndOrder() {
-            // given
-            final Order saved = orderRepository.save(createTestOrder());
-
-            // when
-            final ResponseEntity<Order> response = restTemplate.getForEntity(
-                "/api/orders/{id}",
-                Order.class,
-                saved.getId()
-            );
-
-            // then
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getBody().getId()).isEqualTo(saved.getId());
-        }
-
-        @Test
-        @Story("Error handling")
-        void whenNotFound_returns404() {
-            // when
-            final ResponseEntity<ErrorResponse> response = restTemplate.getForEntity(
-                "/api/orders/{id}",
-                ErrorResponse.class,
-                "non-existent-id"
-            );
-
-            // then
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        }
-    }
-}
-```
+Checked 2027-01-01 against the [Spring Boot 4.2 release notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes),
+the [Spring Boot 4.0 migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide),
+[OWASP API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)
+and [Spring Framework RestTestClient](https://docs.spring.io/spring-framework/reference/testing/resttestclient.html).

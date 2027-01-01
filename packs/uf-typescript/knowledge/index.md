@@ -1,5 +1,5 @@
 # knowledge
 
 - [TypeScript toolchain and lint selection](typescript-patterns-layout.md): Reference
-- [Type boundaries and compiler directives](typescript-patterns-typing.md): Reference
-- [Deterministic TypeScript tests and JUnit reports](typescript-testing-structure.md): Reference
+- [Type boundaries and exhaustive outcomes](typescript-patterns-typing.md): Reference
+- [TypeScript test doubles, time and type-level tests](typescript-testing-structure.md): Reference

@@ -2,22 +2,25 @@
 type: Reference
 title: Shell toolchain and CI
 topic: shell-toolchain
-version: 1
+version: 2
 tags: [shell, bash5, powershell7, build, ci]
 ---
 # Shell toolchain and CI
 
-Use the project's pinned tools and look up APIs in Context7 at the resolved
-versions. For Bash 5 or later, use shfmt for formatting and ShellCheck for
-lint. Run Bats from the project root and collect `report.xml`. For PowerShell
-7.5 or later, use PSScriptAnalyzer for formatting and lint. Collect Pester's
-JUnit report from `junit.xml`.
+Gate every Bash change on ShellCheck. It catches the defects shell code
+actually ships with (unquoted expansions, word splitting, ignored exit
+codes), and the Google shell style guide requires it for scripts of any
+size. Check formatting with shfmt in diff mode using the project's indent
+settings, and test with Bats. A script that grows past about a hundred
+lines or complex control flow is better rewritten in a structured language
+than tested harder.
 
-The default checks run Bats. Windows selects Pester. On a different host,
-select the commands for the project's language in the project configuration.
-For a mixed project, run both suites in CI and keep both reports. Limit
-formatting to files for the selected interpreter.
+On Windows, CI must install Pester 5 explicitly: Windows ships Pester 3.4,
+which cannot be updated in place and does not understand Pester 5 test
+syntax. Pin
+Pester and PSScriptAnalyzer versions, keep analyzer settings in a committed
+file, and configure Pester's JUnit output through its configuration object.
+Fail the build on analyzer errors and report warnings.
 
-If a tool is missing, propose the team's equivalent or an approved install.
-Verify that the failing fixture produces a failed test and the passing
-fixture produces a successful one before trusting the reports.
+In a mixed project run both suites and keep both reports. Before trusting
+a report, prove that a failing fixture produces a failed test.

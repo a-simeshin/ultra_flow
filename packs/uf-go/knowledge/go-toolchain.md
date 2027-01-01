@@ -2,21 +2,24 @@
 type: Reference
 title: Go toolchain and CI
 topic: go-toolchain
-version: 1
+version: 2
 tags: [go, go126, build, ci]
 ---
 # Go toolchain and CI
 
-Use the project's pinned tool versions. Check the Go directive in `go.mod`
-and look up dependency APIs in Context7 at the resolved versions.
+Make golangci-lint v2 the single lint entry point. It already runs `go vet`,
+staticcheck (which absorbed gosimple and stylecheck) and the gofmt and
+goimports formatters, so separate staticcheck or gofmt steps repeat the same
+work and can disagree on versions. If the project keeps a standalone
+staticcheck step next to golangci-lint, propose dropping one of them.
 
-Format changed Go files with `gofmt`. Run `go vet` for suspicious constructs,
-`staticcheck` for deeper analysis and `golangci-lint run` for the team's
-lint policy. Inspect the active configuration for duplicate checks before
-proposing changes. Run `govulncheck` from the module root and review the
-reported call paths.
+Pin Go-based tools such as gotestsum and govulncheck with the `tool`
+directive (Go 1.24) and run them with `go tool`, so every machine uses the
+versions in `go.mod`. Install golangci-lint as a pinned binary instead: its
+maintainers do not support building it through `go tool`, and its
+dependencies would mix into the module graph.
 
-Use `gotestsum --junitfile junit.xml` for CI evidence. The fast check stops
-on failure. The full check disables test result caching. If a tool is
-missing, propose the project's equivalent or an approved installation and
-verify the result on both fixtures.
+After raising the `go` directive, run the Go 1.26 `go fix` modernizers and
+review the diff in its own commit. Treat govulncheck findings with a call
+stack as real and informational ones as upgrades to schedule. The full test
+run disables the result cache so CI never reports a cached pass.

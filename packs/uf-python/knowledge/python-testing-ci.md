@@ -2,155 +2,56 @@
 type: Reference
 title: "CI & Quality Gates"
 topic: python-testing-ci
-version: 1
+version: 2
 tags: [python, python312, testing, ci]
 ---
-# Part 11: CI & Quality Gates
+# CI & Quality Gates
 
-## 38. Coverage with branch
+## Gate new code, not history
+
+Require 80 percent branch coverage overall and 90 percent on the lines the
+pull request changes, with diff-cover. A global bar alone either blocks work
+on legacy modules or lets new code ship untested as long as the average
+holds. diff-cover compares against `origin/main`, so the CI checkout must
+fetch that branch, or diff-cover stops with "unknown revision".
 
 ```toml
 [tool.coverage.run]
-branch = true                              # branch coverage, beyond line
+branch = true
 source = ["src"]
-omit = [
-    "src/*/migrations/*",
-    "src/*/__main__.py",
-]
 
 [tool.coverage.report]
-fail_under = 80                            # CI fails if < 80%
-show_missing = true
-skip_covered = true
-exclude_lines = [
-    "pragma: no cover",
-    "if TYPE_CHECKING:",
-    "if __name__ == .__main__.:",
-    "@abstractmethod",
-    "raise NotImplementedError",
-    "\\.\\.\\.",
-]
+fail_under = 80
+exclude_also = ["if TYPE_CHECKING:"]
 ```
 
-```bash
-# Run locally with a report
-pytest --cov --cov-report=term-missing
+Use `exclude_also`, which adds to coverage's default exclusions;
+`exclude_lines` replaces them and silently drops `pragma: no cover`.
 
-# HTML report
-pytest --cov --cov-report=html
-open htmlcov/index.html
+## The gate
 
-# CI gate
-pytest --cov --cov-fail-under=80
-```
+Run the pack's own commands in this order, cheapest first, and fail fast:
 
-## 39. diff-cover: coverage on changed lines PR
+1. `ruff check` and `ruff format --check`
+2. `ty check`
+3. `bandit` (the pack's audit command) and `pip-audit`
+4. `pytest --cov --cov-report=xml` (unit, then `-m integration` on a runner
+   with Docker)
+5. `diff-cover coverage.xml --fail-under=90`
 
-100% coverage of legacy code may be unrealistic. Cover all new code.
+Coverage needs pytest-cov in the `test` group: it combines data from
+xdist workers, which plain `coverage run` does not do without extra setup.
 
-```bash
-# Coverage only for lines changed in PR
-diff-cover coverage.xml --compare-branch=main --fail-under=90
-```
+## Parallel and random order are defaults, not options
 
-In CI, require 80% overall and 90% on changed lines.
+Run with pytest-xdist and pytest-randomly from the start. A test that fails
+only in parallel or in another order depends on shared state: fix the test,
+do not disable the plugin. Reproduce with the printed seed or
+`--randomly-seed=last`; pytest-randomly also reseeds `random`, Faker and
+polyfactory per test, so generated data repeats with the seed.
 
-## 40. Parallel execution: pytest-xdist
-
-```bash
-# Run in parallel by number of CPU
-pytest -n auto
-
-# Explicit worker count
-pytest -n 4
-```
-
-⚠️ Parallel failures can reveal shared state. Fix test dependencies and keep xdist enabled.
-
-## 41. pytest-randomly: random order
-
-Randomize test order to reveal order dependencies.
-
-```toml
-[project.optional-dependencies]
-test = ["pytest-randomly>=3.16"]
-```
-
-```bash
-# Use the seed printed in the output to reproduce a failure
-pytest -p randomly --randomly-seed=12345
-```
-
-## 42. pytest-timeout: prevent hangs
-
-```toml
-[tool.pytest.ini_options]
-timeout = 60                # global timeout of 60 seconds
-timeout_method = "thread"
-```
-
-```python
-# Locally for a specific test
-@pytest.mark.timeout(5)
-async def test_quick_response():
-    ...
-
-# Disable timeout (e.g. for slow integration)
-@pytest.mark.timeout(0)
-async def test_long_migration():
-    ...
-```
-
-## 43. Markers: filtering
-
-```python
-@pytest.mark.unit
-def test_calculate_tax(): ...
-
-@pytest.mark.integration
-async def test_full_order_flow(): ...
-
-@pytest.mark.slow
-@pytest.mark.integration
-async def test_database_migration(): ...
-
-@pytest.mark.e2e
-async def test_browser_checkout_flow(): ...
-```
-
-```bash
-# Run by marker
-pytest -m unit                          # fast only
-pytest -m "integration and not slow"    # integration exclude slow tests
-pytest -m "not e2e"                     # everything except e2e
-pytest -m "unit or integration"         # unit + integration
-```
-
-## 44. CI gate: minimum requirements
-
-For every PR (`.github/workflows/ci.yml` or equivalent):
-
-```yaml
-- name: Lint
-  run: ruff check --no-fix
-
-- name: Format
-  run: ruff format --check
-
-- name: Type check
-  run: pyright
-
-- name: Security
-  run: |
-    bandit -r src/ -ll
-    pip-audit
-
-- name: Unit tests
-  run: pytest -m "not integration and not e2e" --cov --cov-fail-under=80
-
-- name: Integration tests
-  run: pytest -m integration
-
-- name: Coverage diff
-  run: diff-cover coverage.xml --compare-branch=origin/main --fail-under=90
-```
+Trade-off: each xdist worker runs session fixtures on its own, so every
+worker starts its own database container. That costs a few seconds per
+worker and isolates workers from each other; sharing one container across
+workers needs a file lock and per-worker databases, which is worth it only
+when container start dominates the run.

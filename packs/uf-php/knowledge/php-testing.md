@@ -2,15 +2,23 @@
 type: Reference
 title: "PHPUnit tests and reports"
 topic: php-testing
-version: 1
+version: 2
 tags: [php, php84, testing, ci]
 ---
 # PHPUnit tests and reports
 
-Keep fast examples independent of wall time, process globals and execution
-order. Use strict comparisons where a numeric string would break the contract.
-Give data sets descriptive names so the failing case appears in CI.
+Declare test metadata with PHP attributes such as `#[Test]` and
+`#[DataProvider]`. PHPUnit 12 removed doc-comment annotations, so a
+`@dataProvider` comment silently stops applying and the test runs without
+data or not at all. Migrate annotations before upgrading; Rector's PHPUnit
+annotations-to-attributes set does most of it. Projects on Pest keep Pest's datasets and runner instead.
 
-Run PHPUnit against the project test directory. Use --stop-on-failure for
-quick feedback and run the complete suite before merging. Write a fresh
-JUnit report with --log-junit junit.xml and archive it even on failure.
+Give data sets string keys so the failing case is named in CI output. Use
+strict comparisons where a numeric string would satisfy a loose one.
+
+Turn on the strict settings in `phpunit.xml`: fail on risky tests and
+warnings, and forbid output during tests. They default to off, so a test
+without assertions or one that prints noise passes unnoticed. Run in random
+order at least in the full suite: it exposes tests that depend on global
+state or on an earlier test, at the cost of a failure that needs the seed
+to reproduce.

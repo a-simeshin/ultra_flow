@@ -2,22 +2,28 @@
 type: Reference
 title: "Kotlin project conventions"
 topic: kotlin-kit
-version: 1
+version: 2
 tags: [kotlin, kotlin2, code]
 ---
 # Kotlin project conventions
 
-Check the Gradle plugins, version catalog and dependency locks before
-choosing a library. Look up APIs in Context7 at the resolved versions.
-A Kotlin DSL build file is a detection hint. Confirm that the module
-actually compiles Kotlin before accepting the stack.
+Give every coroutine an owner. Launch work in a scope that belongs to a
+component with a lifecycle (a ViewModel, a request, an application-level
+scope injected into the class) and never in `GlobalScope`. An injected scope
+lets the caller cancel the work and lets a test substitute a `TestScope`;
+`GlobalScope` does neither and leaks work past its owner. The trade-off is one
+more constructor parameter for classes that must outlive their caller.
 
-Keep nullable values at the boundary where absence has meaning. Convert
-untrusted input to validated domain types before launching work. Give each
-coroutine a scope with an owner and preserve cancellation across error
-handlers. Keep serialization and persistence models out of public services.
+Inject dispatchers instead of naming `Dispatchers.IO` or `Dispatchers.Default`
+inside the class. A class that does blocking work moves itself off the caller's
+thread with `withContext(injectedDispatcher)`, so every suspend function is
+safe to call from any thread. Tests then pass a test dispatcher and skip real
+delays.
 
-Prefer the project's Gradle wrapper over a system installation when approving
-commands. Use ktlint for formatting or the existing Spotless tasks when they
-own formatting. Confirm that detekt and OWASP Dependency-Check are configured
-before approving their tasks. Propose missing plugins separately for review.
+Never swallow `CancellationException`. Catch the specific exceptions you
+expect (`IOException`, a domain error) rather than `Exception` or `Throwable`.
+When a catch-all is unavoidable, rethrow cancellation first. `runCatching`
+catches every `Throwable`, including cancellation, so inside a coroutine it
+keeps a cancelled job running; do not wrap suspending calls in it unless you
+rethrow `CancellationException` from the failure branch. Loops over blocking
+work call `ensureActive()` so cancellation can take effect between items.

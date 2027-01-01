@@ -2,98 +2,39 @@
 type: Reference
 title: "Error handling in Spring Boot"
 topic: java-patterns-errors
-version: 1
+version: 2
 tags: [java, java17, java25, errors, api]
 ---
-## 13. Error handling in Spring Boot
+# Error handling in Spring Boot
 
-**Sealed classes / Result pattern are unnecessary.** Spring Boot handles exceptions automatically.
+Return RFC 9457 problem details (`application/problem+json`) for every error
+response instead of a home-grown error record. Spring MVC's own exceptions
+already render that way once one `@RestControllerAdvice` extends
+`ResponseEntityExceptionHandler`, so clients see one error shape for
+validation failures, unsupported media types and domain errors alike.
 
-### Custom exceptions with `@ResponseStatus`:
+Services throw domain exceptions (not found, conflict, rule violated) and
+controllers carry no try/catch. Map the domain exceptions in that single
+advice to `ProblemDetail` with a stable `type` URI and extra properties the
+client can act on, or let an exception extend `ErrorResponseException` when it
+owns its HTTP status. Through Spring Framework 7.0 an exception marked only
+with `@ResponseStatus` skips that advice and goes to the container error page,
+so it falls out of the common shape. Framework 7.1 adds an opt-in resolver
+option that renders every exception left unhandled as a problem detail (500
+without detail for unexpected ones); turn it on when the project is on 7.1 or
+later rather than writing a catch-all handler.
 
-```java
-/** Entity not found → 404. */
-@ResponseStatus(HttpStatus.NOT_FOUND)
-public class NotFoundException extends RuntimeException {
-    public NotFoundException(final String message) {
-        super(message);
-    }
-}
+Reserve 4xx for failures the client caused and can fix: validation of the
+request, a missing resource, a state conflict. Do not map broad JDK exceptions
+such as `IllegalArgumentException` to 400: they usually signal a programming
+error. Unexpected exceptions become a 500 with a generic detail; log the cause
+with a correlation id and never echo the exception message, which leaks
+internals.
 
-/** Business rule conflict → 409. */
-@ResponseStatus(HttpStatus.CONFLICT)
-public class ConflictException extends RuntimeException {
-    public ConflictException(final String message) {
-        super(message);
-    }
-}
-```
+Errors raised in the Spring Security filter chain (401, 403) happen before the
+controller advice runs; configure the entry point and access denied handler to
+emit the same problem detail shape.
 
-### `@ControllerAdvice` for global handling:
-
-```java
-/** Global exception handler. */
-@Slf4j
-@RestControllerAdvice
-public class GlobalExceptionHandler {
-
-    /** Assert.xxx() throws IllegalArgumentException → 400. */
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalArgument(final IllegalArgumentException e) {
-        log.warn("Validation error: {}", e.getMessage());
-        return ResponseEntity.badRequest()
-            .body(new ErrorResponse("VALIDATION_ERROR", e.getMessage()));
-    }
-
-    /** Bean Validation errors → 400. */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleValidation(final MethodArgumentNotValidException e) {
-        final String message = e.getBindingResult().getFieldErrors().stream()
-            .map(FieldError::getDefaultMessage)
-            .collect(Collectors.joining(", "));
-        return ResponseEntity.badRequest()
-            .body(new ErrorResponse("VALIDATION_ERROR", message));
-    }
-}
-
-/** Error response. */
-public record ErrorResponse(String code, String message) {}
-```
-
-### The service throws exceptions:
-
-```java
-/** Find an order by ID. */
-public Order findById(final String id) {
-    Assert.hasText(id, "id cannot be blank");  // → 400 via @ControllerAdvice
-
-    return orderRepository.findById(id)
-        .orElseThrow(() -> new NotFoundException("Order not found: " + id));  // → 404
-}
-
-/** Cancel an order. */
-public Order cancel(final String id) {
-    final Order order = findById(id);
-
-    if (order.getStatus() == OrderStatus.SHIPPED) {
-        throw new ConflictException("Cannot cancel a shipped order");  // → 409
-    }
-
-    order.setStatus(OrderStatus.CANCELLED);
-    return orderRepository.save(order);
-}
-```
-
-### Keep the controller free of try/catch:
-
-```java
-@PostMapping
-public Order create(@Valid @RequestBody final OrderDto dto) {
-    return orderService.createOrder(dto);  // @Valid → 400 if invalid
-}
-
-@GetMapping("/{id}")
-public Order getById(@PathVariable final String id) {
-    return orderService.findById(id);  // NotFoundException → 404
-}
-```
+Checked 2027-01-01 against [Spring Framework error responses](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html),
+[spring-framework#37398](https://github.com/spring-projects/spring-framework/issues/37398)
+and [Spring Security exception handling](https://docs.spring.io/spring-security/reference/servlet/architecture.html).

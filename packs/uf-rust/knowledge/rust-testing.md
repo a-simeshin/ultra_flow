@@ -2,26 +2,23 @@
 type: Reference
 title: "Rust tests and nextest reports"
 topic: rust-testing
-version: 1
+version: 2
 tags: [rust, rust185, testing]
 ---
 # Rust tests and nextest reports
 
-Keep unit tests close to the code they exercise. Use tests/ for integration
-tests that exercise the crate through its public interface. Propagate setup
-errors or explain the expected outcome instead of calling `unwrap`.
+Keep unit tests in a `#[cfg(test)]` module beside the code and use `tests/`
+for integration tests through the public interface only.
 
-Synchronize with the event under test. The scanner flags calls named
-`sleep` because it cannot resolve Rust paths. Check whether each hit is
-`std::thread::sleep` before diagnosing a blocking wait.
+Use `unwrap` and `expect` freely in tests. A panic is how a Rust test fails,
+and it reports the exact file and line; prefer `expect` with a message that
+says what should have held. A test returning `Result` with `?` is shorter
+but reports only the error value, not the line that failed, unless the
+error type captures its location with `#[track_caller]`. To keep `unwrap`
+out of production code, enable `clippy::unwrap_used` with
+`allow-unwrap-in-tests` rather than banning it everywhere.
 
-For a project using cargo-nextest, propose this section in
-`.config/nextest.toml` if the ci profile lacks a JUnit report.
-
-```toml
-[profile.ci.junit]
-path = "junit.xml"
-```
-
-Run `cargo nextest run --workspace --profile ci` and collect
-`target/nextest/ci/junit.xml` from the default target directory.
+For CI evidence with cargo-nextest, give the `ci` profile a JUnit path in
+`.config/nextest.toml` if it lacks one. The sleep scanner sees only the
+final call name, so check that a `sleep` hit is `std::thread::sleep` before
+calling it a blocking wait.

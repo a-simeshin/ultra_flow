@@ -2,22 +2,25 @@
 type: Reference
 title: Terraform and OpenTofu test reports
 topic: terraform-testing
-version: 1
+version: 2
 tags: [terraform, terraform19, opentofu, opentofu113, testing]
 ---
 # Terraform and OpenTofu test reports
 
-Use plan runs for assertions about configuration. Exercise public outputs
-with deterministic inputs. Reserve apply runs for isolated environments
-with explicit cleanup checks. Review provider mocks and resource overrides
-for behavior that requires a real integration test.
+Write most run blocks with `command = plan`: they check configuration logic
+without creating anything, so they are fast and safe to run on every
+change. Keep apply runs, which create real resources and destroy them at
+the end of the file, for isolated accounts with cleanup checks. Provider
+mocks and resource overrides (Terraform 1.7 and later) make plan tests
+cover more, but a mock only asserts what you told it, so keep one real
+integration test per behavior that depends on the provider.
 
-Terraform 1.9 and later can write JUnit directly. Both checks run the
-suite because a shared module change can affect several test files.
+`terraform test -junit-xml` became generally available in Terraform 1.11;
+on 1.9 and 1.10 it is experimental and the flag fails. Require 1.11 or
+later before relying on the JUnit report. It does not apply to remote
+runs with `-cloud-run`.
 
-For OpenTofu 1.13, copy the pack's `modules/tofu_junit.py` to
-`tools/tofu_junit.py` in the project. Set the test, fast and full commands
-to `python tools/tofu_junit.py` and retain `junit = true`. The script runs
-`tofu test -json` and writes `junit.xml`. Use `tofu` for initialization,
-formatting and validation too. Set `runtime = "tofu"` under
-`[modules.terraform-validate.params]` to run `tofu validate -no-color`.
+OpenTofu has no released JUnit writer yet. Convert `tofu test -json`
+output instead: copy the pack's `modules/tofu_junit.py` to
+`tools/tofu_junit.py`, point the test commands at it and set
+`runtime = "tofu"` for the terraform-validate module.

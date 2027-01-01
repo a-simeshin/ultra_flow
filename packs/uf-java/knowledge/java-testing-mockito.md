@@ -1,121 +1,34 @@
 ---
 type: Reference
-title: "Unit tests with mocks for coverage"
+title: "When to use Mockito"
 topic: java-testing-mockito
-version: 1
+version: 2
 tags: [java, java17, java25, testing, mocking]
 ---
-# Part 3: Unit tests with mocks for coverage
+# When to use Mockito
 
-## 12. Mockito for Edge Cases
+Mock a collaborator only when its real behaviour is hard to provoke or
+irrelevant to the test: an outbound client that must fail, a clock, a
+notification sender whose failure must not roll back the main write. Do not
+mock what the test is meant to prove. A mocked repository cannot show that a
+query filters by owner or that a constraint rejects a duplicate; those belong
+in integration tests against the real engine.
 
-```java
-/**
- * Unit tests to reach the target coverage.
- * Edge cases that are difficult to reproduce in integration tests.
- */
-@Epic("Unit Tests")
-@Feature("OrderService")
-@ExtendWith(MockitoExtension.class)
-class OrderServiceUnitTest {
+Verify state, not interactions. Assert the returned value, the persisted row
+or the emitted event; reach for `verify` only when the call itself is the
+outcome (a message sent, a payment requested) and then check its arguments,
+not just that it happened. Tests that count `save` calls break on every
+refactoring and pass on wrong data.
 
-    @Mock
-    private OrderRepository orderRepository;
+Keep business rules in plain classes that a unit test can construct without
+Spring, so most unit tests need no mocks at all. In Spring tests replace a
+bean with `@MockitoBean` (Boot 4 removed `@MockBean`) and only at the
+boundary. Never write mock tests to lift a coverage number.
 
-    @Mock
-    private PaymentGateway paymentGateway;
+On JDK 21 and later the JDK restricts agents attached at runtime, so load
+Mockito as an explicit `-javaagent` in the test JVM (see the build page).
 
-    @Mock
-    private NotificationService notificationService;
-
-    @InjectMocks
-    private OrderService orderService;
-
-    @Nested
-    @DisplayName("Edge cases")
-    class EdgeCases {
-
-        @Test
-        @Story("Concurrent modification")
-        void cancel_whenConcurrentUpdate_retriesAndSucceeds() {
-            // given
-            final Order order = createTestOrder();
-            when(orderRepository.findById(order.getId()))
-                .thenReturn(Optional.of(order));
-            when(orderRepository.save(any()))
-                .thenThrow(new OptimisticLockingFailureException("Concurrent update"))
-                .thenReturn(order.withStatus(OrderStatus.CANCELLED));
-
-            // when
-            final Order result = orderService.cancel(order.getId());
-
-            // then
-            assertThat(result.getStatus()).isEqualTo(OrderStatus.CANCELLED);
-            verify(orderRepository, times(2)).save(any());
-        }
-
-        @Test
-        @Story("Notification failure")
-        void createOrder_whenNotificationFails_stillSavesOrder() {
-            // given
-            final CreateOrderRequest request = createValidRequest();
-            final Order savedOrder = createTestOrder();
-
-            when(orderRepository.save(any())).thenReturn(savedOrder);
-            doThrow(new RuntimeException("Email service down"))
-                .when(notificationService).sendOrderCreatedNotification(any());
-
-            // when
-            final Order result = orderService.createOrder(request);
-
-            // then: the order was saved despite the notification failure
-            assertThat(result).isNotNull();
-            verify(orderRepository).save(any());
-        }
-
-        @Test
-        @Story("Partial payment")
-        void processPayment_whenPartiallyPaid_updatesRemainingAmount() {
-            // given
-            final Order order = createOrderWithTotal(BigDecimal.valueOf(1000));
-            when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
-            when(paymentGateway.charge(any())).thenReturn(
-                new PaymentResult(BigDecimal.valueOf(500), PaymentStatus.PARTIAL)
-            );
-
-            // when
-            orderService.processPayment(order.getId());
-
-            // then
-            verify(orderRepository).save(argThat(o ->
-                o.getRemainingAmount().equals(BigDecimal.valueOf(500))
-            ));
-        }
-    }
-
-    @Nested
-    @DisplayName("Validation branches")
-    class ValidationBranches {
-
-        @Test
-        void createOrder_withNullRequest_throwsException() {
-            assertThatThrownBy(() -> orderService.createOrder(null))
-                .isInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        void createOrder_withNegativePrice_throwsException() {
-            // given
-            final CreateOrderRequest request = CreateOrderRequest.builder()
-                .customerId("customer-1")
-                .items(List.of(new ItemDto("item-1", BigDecimal.valueOf(-100))))
-                .build();
-
-            // when & then
-            assertThatThrownBy(() -> orderService.createOrder(request))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("price");
-        }
-    }
-}
-```
+Checked 2027-01-01 against [Martin Fowler: Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html),
+[Spring Boot 4.0 migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide),
+[Spring `@MockitoBean`](https://docs.spring.io/spring-framework/reference/testing/annotations/integration-spring/annotation-mockitobean.html)
+and [Mockito instrumentation on Java 21+](https://github.com/mockito/mockito/blob/main/mockito-core/src/main/java/org/mockito/Mockito.java).

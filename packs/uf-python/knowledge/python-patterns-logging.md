@@ -2,7 +2,7 @@
 type: Reference
 title: "Logging"
 topic: python-patterns-logging
-version: 1
+version: 2
 tags: [python, python312, logging]
 ---
 # Part 5: Logging
@@ -19,7 +19,9 @@ def process_payment(order_id: str, amount: float):
     print("Done!")
 
 
-# GOOD: structlog: JSON logs with bound context
+# GOOD: structlog with bound context. Its default output is console text:
+# configure JSONRenderer and merge_contextvars once at startup for production
+# (see the contextvars section of python-patterns-concurrency).
 import structlog
 
 logger = structlog.get_logger()

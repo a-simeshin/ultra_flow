@@ -2,24 +2,34 @@
 type: Reference
 title: "C# project conventions"
 topic: csharp-conventions
-version: 1
+version: 2
 tags: [csharp, csharp14, code, build]
 ---
 # C# project conventions
 
-Check global.json for the SDK policy and the project file for target
-frameworks, nullable settings and language overrides. Read Directory.Build.props
-and Directory.Packages.props for inherited settings. Look up library APIs
-in Context7 at the versions resolved in packages.lock.json or project.assets.json.
+Read `Directory.Build.props` and `Directory.Packages.props` before changing a
+project file. They set properties and package versions for every project
+below them, so a setting added to one `.csproj` may be overridden or may
+contradict the rest of the repository.
 
-Keep nullable warnings visible. Validate external input at the boundary and
-propagate cancellation through asynchronous work. Dispose resources in the
-scope that owns them.
+Keep `<Nullable>enable</Nullable>` and make nullability warnings errors with
+`<WarningsAsErrors>nullable</WarningsAsErrors>`. A nullable warning left as a
+warning becomes noise that nobody reads, and the annotations stop matching the
+code. In a legacy project that cannot build clean, migrate file by file with
+`#nullable enable` rather than switching the warnings off; the end state has
+no `#nullable` directives. Do not silence a warning with `!` or `null!`
+unless the value is provably set.
 
-Follow .editorconfig when formatting. Run dotnet format on changed files and
-review Roslyn diagnostics from the build. Investigate transitive advisories
-alongside direct dependencies before proposing package upgrades.
+Put a `CancellationToken` as the last parameter of every public async method
+that does I/O, and forward it to every call that accepts one (analyzer CA2016
+flags the calls that drop it). Without it a cancelled request keeps running
+its database query or HTTP call to the end.
 
-Detection uses exact filenames. Shared .NET build files can also belong to
-other languages. Confirm the project contains C# and set an explicit path
-mapping for libraries whose only marker is a custom-named .csproj.
+Manage package versions centrally in `Directory.Packages.props` so every
+project resolves the same version. NuGet audit runs on restore and, for
+projects targeting .NET 10 or later, reports transitive vulnerabilities too.
+Fix a transitive advisory by updating the closest direct package first, and
+pin the transitive package only if that fails; pinning in a library turns it
+into a dependency of the published package. Make audit warnings errors in a
+dedicated CI job rather than in every build, so a newly published advisory
+does not block unrelated fixes.
