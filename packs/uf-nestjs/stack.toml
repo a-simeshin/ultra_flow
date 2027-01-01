@@ -1,0 +1,28 @@
+versions = ">=12,<13"
+knowledge = "knowledge"
+validators = ["nestjs-test"]
+
+[detect]
+markers = ["nest-cli.json"]
+dependencies = ["@nestjs/core"]
+
+[commands]
+test = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["npm", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows]
+test = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows.check]
+fast = ["npm.cmd", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[paths]
+tests = ["**/test/**", "**/*.e2e-spec.ts"]
+
+[tokens.auth_bypass]
+rules = [{ id = "nestjs.overrideGuard", pattern = 'overrideGuard(', in = "code" }]

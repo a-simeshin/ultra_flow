@@ -34,6 +34,16 @@
       "version": "0.1.0"
     },
     {
+      "name": "uf-express",
+      "source": "./packs/uf-express",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-nestjs",
+      "source": "./packs/uf-nestjs",
+      "version": "0.1.0"
+    },
+    {
       "name": "uf-react",
       "source": "./packs/uf-react",
       "version": "0.1.0"
