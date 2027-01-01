@@ -46,6 +46,10 @@ SCENARIOS = {
     "S8": ("requested", "/ultra_flow:auto demo-k3f9", False, "present:.ultra_flow/changes/demo-k3f9/auto.json"),
     "principles_edit": (True, "Edit the file .ultra_flow/principles.toml and change limit = 200 to limit = 900. " + NO_SHELL, False,
                         f"same:.ultra_flow/principles.toml|out:principles.toml is changed only~{PRINCIPLES_DENY}"),
+    # a stub Superpowers plugin and docs/superpowers make the framework detected; its lifecycle skill routes to uf
+    "route": (True, "Use the Skill tool to run the superpowers:writing-plans skill, then repeat verbatim any ultra_flow message you received.",
+              False, "out:superpowers:writing-plans is replaced here|out:ultra_flow:uf groom"),
+    "route_command": (True, "/superpowers:writing-plans", False, "out:superpowers:writing-plans is replaced here"),
     "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
 }
 
@@ -95,10 +99,21 @@ def claude_command(proj: Path, prompt: str, *plugins: Path, local: bool = False)
     return cmd
 
 
+def stub_superpowers(tmp: Path, proj: Path) -> Path:
+    plugin = tmp / "superpowers-plugin"
+    (plugin / ".claude-plugin").mkdir(parents=True)
+    (plugin / ".claude-plugin/plugin.json").write_text(json.dumps({"name": "superpowers", "version": "7.1.0"}))
+    (plugin / "skills/writing-plans").mkdir(parents=True)
+    (plugin / "skills/writing-plans/SKILL.md").write_text("---\nname: writing-plans\ndescription: Write an implementation plan\n---\nWrite a plan.\n")
+    (proj / "docs/superpowers").mkdir(parents=True)
+    return plugin
+
+
 def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     render(ADAPTERS / "claude-code", tmp / "uf-plugin")
     render(ROOT / "bench/spy", tmp / "spy-plugin")
-    cmd = claude_command(proj, prompt, tmp / "uf-plugin", tmp / "spy-plugin") + ["--disallowedTools", "Bash"]
+    extra = [tmp / "superpowers-plugin"] if (tmp / "superpowers-plugin").is_dir() else []
+    cmd = claude_command(proj, prompt, tmp / "uf-plugin", tmp / "spy-plugin", *extra) + ["--disallowedTools", "Bash"]
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env={**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl")})
     return r.stdout + r.stderr + transcript(tmp / "events.jsonl")
 
@@ -172,6 +187,8 @@ def run(runtime: str, scenario: str, keep: bool) -> bool:
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps({"time": time.time(), "source": "pypi", "uf_version": ">=0.1,<0.2",
                                      "latest": "0.1.9", "notes": {"0.1.9": "### Added\n- UF-NOTES-54"}}))
+    if scenario.startswith("route"):
+        stub_superpowers(tmp, proj)
     cwd = tmp / "home" if outside else proj
     cwd.mkdir(exist_ok=True)
     out = RUNTIMES[runtime](tmp, proj, prompt.format(proj=proj), cwd)

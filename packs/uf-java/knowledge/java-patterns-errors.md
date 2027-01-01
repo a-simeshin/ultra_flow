@@ -3,7 +3,7 @@ type: Reference
 title: "Error handling in Spring Boot"
 topic: java-patterns-errors
 version: 1
-tags: [java, errors, api]
+tags: [java, java17, java25, errors, api]
 ---
 ## 13. Error handling in Spring Boot
 

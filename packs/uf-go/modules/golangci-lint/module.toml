@@ -1,0 +1,8 @@
+id = "golangci-lint"
+description = "Lint Go packages with the project configuration"
+events = ["task_end"]
+scope = ["**/*.go", "**/go.mod", "**/go.sum"]
+command = ["python", "{dir}/../validate.py", "golangci-lint", "run", "./..."]
+
+[params]
+timeout = 120

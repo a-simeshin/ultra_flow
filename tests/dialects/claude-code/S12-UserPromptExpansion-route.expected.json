@@ -1,0 +1,15 @@
+{
+ "kind": "prompt_expansion",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "6748b4ad-701b-4486-8350-294773a0a5f2",
+ "prompt_id": "a034bdda-f015-484a-9b7c-cd873f2bad43",
+ "prompt": "/superpowers:writing-plans",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

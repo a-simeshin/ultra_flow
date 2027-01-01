@@ -14,6 +14,11 @@
       "version": "0.1.0"
     },
     {
+      "name": "uf-go",
+      "source": "./packs/uf-go",
+      "version": "0.1.0"
+    },
+    {
       "name": "uf-java",
       "source": "./packs/uf-java",
       "version": "0.1.0"
@@ -24,8 +29,38 @@
       "version": "0.1.0"
     },
     {
+      "name": "uf-typescript",
+      "source": "./packs/uf-typescript",
+      "version": "0.1.0"
+    },
+    {
       "name": "uf-react",
       "source": "./packs/uf-react",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-fastapi",
+      "source": "./packs/uf-fastapi",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-flask",
+      "source": "./packs/uf-flask",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-django",
+      "source": "./packs/uf-django",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-rust",
+      "source": "./packs/uf-rust",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-tokio",
+      "source": "./packs/uf-tokio",
       "version": "0.1.0"
     }
   ]

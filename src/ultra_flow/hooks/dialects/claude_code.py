@@ -49,6 +49,8 @@ def render(name: str, verdicts: list[Verdict]) -> dict | None:
     denies = [v.reason for v in verdicts if v.decision == "deny"]
     if denies and name == "PreToolUse":
         return {"hookSpecificOutput": {"hookEventName": name, "permissionDecision": "deny", "permissionDecisionReason": "\n".join(denies)}}
+    if denies and name == "UserPromptExpansion":
+        return {"decision": "block", "reason": "\n".join(denies)}
     blocks = [v.reason for v in verdicts if v.decision == "block"]
     if blocks and name == "Stop":
         return {"decision": "block", "reason": "\n".join(blocks)}

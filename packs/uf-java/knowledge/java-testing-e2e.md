@@ -3,7 +3,7 @@ type: Reference
 title: "Browser tests and test data builders"
 topic: java-testing-e2e
 version: 1
-tags: [java, testing, e2e, frontend]
+tags: [java, java17, java25, testing, e2e, frontend]
 ---
 # Part 4: UI/E2E Testing (Selenide + Testcontainers)
 

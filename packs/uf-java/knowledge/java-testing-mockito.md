@@ -3,7 +3,7 @@ type: Reference
 title: "Unit tests with mocks for coverage"
 topic: java-testing-mockito
 version: 1
-tags: [java, testing, mocking]
+tags: [java, java17, java25, testing, mocking]
 ---
 # Part 3: Unit tests with mocks for coverage
 

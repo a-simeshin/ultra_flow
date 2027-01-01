@@ -3,7 +3,7 @@ type: Reference
 title: "Java 21 features"
 topic: java-patterns-java21
 version: 1
-tags: [java, code, concurrency]
+tags: [java, java21, java25, code, concurrency]
 ---
 # Java 21 features
 

@@ -1,0 +1,8 @@
+id = "govulncheck"
+description = "Check Go packages for reachable vulnerabilities"
+events = ["task_end"]
+scope = ["**/*.go", "**/go.mod", "**/go.sum"]
+command = ["python", "{dir}/../validate.py", "govulncheck", "./..."]
+
+[params]
+timeout = 120

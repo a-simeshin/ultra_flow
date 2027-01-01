@@ -3,7 +3,7 @@ type: Reference
 title: "Java coding conventions"
 topic: java-patterns-basics
 version: 1
-tags: [java, code, api]
+tags: [java, java17, java25, code, api]
 ---
 ## 1. No-Nest Rule
 

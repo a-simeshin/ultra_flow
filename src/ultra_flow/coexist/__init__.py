@@ -171,6 +171,30 @@ def asking(root: Path) -> list[str]:
             and (any(p in plugins for p in d["detect"].get("plugin_ids", [])) or _on_disk(root, d["detect"]))]
 
 
+def route(root: Path, skill: str, args: str = "") -> str | None:
+    """The deny reason when `skill` is a lifecycle skill of a detected framework; technique skills pass.
+
+    `applies_to = "uf_changes"` rules deny only when the arguments name a uf change of this project.
+    """
+    prefix, _, name = skill.rpartition(":")
+    descriptors, _ = load(root)
+    plugins = None
+    words = re.findall(r"[\w.-]+", args or "")
+    for d in descriptors.values():
+        ids = d["detect"].get("plugin_ids", [])
+        rules = [r for r in d.get("lifecycle", []) if r["skill"] == name]
+        if not rules or prefix and prefix not in ids and prefix != d["id"]:
+            continue
+        plugins = _plugins() if plugins is None else plugins
+        if not (any(p in plugins for p in ids) or _on_disk(root, d["detect"])):
+            continue
+        for rule in rules:
+            if rule.get("applies_to") and not any((root / ".ultra_flow" / "changes" / w).is_dir() for w in words):
+                continue
+            return f"uf: {skill} is replaced here: {rule['reason']}"
+    return None
+
+
 def mode(found: list[dict]) -> str:
     # ponytail: uf owns the process by default; `gates` mode per change arrives with E13 routing
     return "owner"

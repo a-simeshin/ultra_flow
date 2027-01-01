@@ -11,18 +11,36 @@ type: Dictionary
 - config: Project and tool configuration
 - data: Data models and test data
 - db: Databases and persistence
+- django: Django
+- django6: Django 6 and later
 - e2e: End-to-end tests
 - errors: Error handling and validation
+- fastapi: FastAPI
+- fastapi0100: FastAPI 0.100 and later
+- flask: Flask
+- flask3: Flask 3 and later
 - frontend: User interfaces and browser applications
+- go: Go
+- go126: Go 1.26 and later
 - http: HTTP clients and servers
 - integration: Integration tests with real dependencies
 - io: File and resource management
 - java: Java
+- java17: Java 17 and later
+- java21: Java 21 and later
+- java25: Java 25
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
 - python: Python
 - python312: Python 3.12 and later
 - react: React
+- rust: Rust
+- rust185: Rust 1.85 and later
 - testing: Test design and implementation
+- tokio: Tokio
+- tokio1: Tokio 1.x
+- typescript: TypeScript
+- typescript6: TypeScript 6
+- typescript7: TypeScript 7
 - typing: Static types and type checking

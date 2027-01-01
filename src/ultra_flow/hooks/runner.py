@@ -18,11 +18,11 @@ def _update(event: Event) -> Verdict | None:
 
 
 GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
-    "pre_tool": [gates.write_gate, gates.plan_exit],
+    "pre_tool": [gates.write_gate, gates.plan_exit, gates.route],
     "post_tool": [gates.post_tool],
     "session_start": [health.session_start, gates.bootstrap, _update],  # health first: the bootstrap reports what it found
     "prompt": [gates.switched, gates.turn_start, gates.bootstrap, gates.auto_mode, gates.approve_by_phrase, _update],  # turn start first: an approval by phrase moves the state
-    "prompt_expansion": [gates.auto_mode, gates.approve_by_phrase],
+    "prompt_expansion": [gates.route, gates.auto_mode, gates.approve_by_phrase],
     "cwd_changed": [gates.cwd_changed],
     "stop": [gates.stop_gate],
 }

@@ -3,7 +3,7 @@ type: Reference
 title: "Real integration tests"
 topic: java-testing-integration
 version: 1
-tags: [java, testing, integration]
+tags: [java, java17, java25, testing, integration]
 ---
 # Part 2: Real integration tests
 
@@ -40,7 +40,7 @@ export TESTCONTAINERS_RYUK_DISABLED=true
 podman info
 
 # Testcontainers detect Podman?
-mvn test -Dtest=SomeIT -X | grep -i "docker\|podman"
+./mvnw test -Dtest=SomeIT -X | grep -i "docker\|podman"
 ```
 
 ## 7. Base Integration Test Class (Testcontainers)
