@@ -10,6 +10,7 @@ from pathlib import Path
 from ultra_flow import (
     __version__,
     approval_cli,
+    coexist,
     config_cli,
     context,
     doctor,
@@ -135,6 +136,7 @@ COMMANDS["profile"] = ("review or resume the setup interview", profile_cli.add, 
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)
+COMMANDS["coexist"] = ("validate coexistence descriptors or detect other frameworks", coexist.add, coexist.run)
 COMMANDS["stack"] = ("validate pack.toml and stack.toml, or print their reference", stacks.add, stacks.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
