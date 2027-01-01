@@ -48,6 +48,8 @@ type: Dictionary
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
+- nextjs: Next.js
+- nextjs16: Next.js 16
 - opentofu: OpenTofu
 - opentofu113: OpenTofu 1.13 and later
 - php: PHP
@@ -60,6 +62,7 @@ type: Dictionary
 - rails: Ruby on Rails
 - rails81: Rails 8.1 and later
 - react: React
+- react19: React 19
 - ruby: Ruby
 - ruby34: Ruby 3.4 and later
 - rust: Rust

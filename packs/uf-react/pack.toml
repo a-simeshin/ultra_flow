@@ -2,3 +2,5 @@ name = "uf-react"
 version = "0.1.0"
 kind = "framework"
 base = "uf-typescript"
+requires_uf = ">=0.1,<0.2"
+profiles = ["software", "ui"]
