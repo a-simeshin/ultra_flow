@@ -4,7 +4,7 @@ import gettext
 import json
 from pathlib import Path
 
-from ultra_flow import approval_cli, config, state
+from ultra_flow import approval_cli, coexist, config, state
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, V1_MESSAGE, Project, find, is_v1_installed
@@ -112,6 +112,7 @@ def readiness(root: Path, as_json: bool) -> int:
                 if status == "fail" and mode == "warn":
                     status = "warn"
             rows.append({"id": pid, "status": status, "detail": detail, "fix": fix})
+        rows += coexist.rows(project.root)
     except (OSError, ValueError) as exc:
         rows.append({"id": "config", "status": "fail", "detail": str(exc), "fix": t("Check configuration and rerun uf doctor")})
     if as_json:
