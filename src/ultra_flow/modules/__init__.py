@@ -98,6 +98,11 @@ def discover(project_state: Path | None = None, packs: list[Path] | None = None)
             if root in locked:
                 m = replace(m, pack=locked[root], default_mode="off")
             found[m.id] = m
+    if project_state and "ponytail" in found:
+        from ultra_flow import coexist
+
+        if any(d["id"] == "ponytail" for d in coexist.present(project_state.parent)):
+            found["ponytail"] = replace(found["ponytail"], default_mode="warn")
     return found
 
 

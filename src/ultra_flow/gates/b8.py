@@ -36,7 +36,7 @@ def _code(text: str, suffix: str) -> bool:
     return False
 
 
-def _findings(path: Path, added: set[int] | None):
+def _findings(path: Path, added: set[int] | None, markers, covered):
     if path.suffix not in scan.PYTHON and path.suffix not in treesitter.LANGUAGES:
         return
     if path.is_symlink() or not path.is_file():
@@ -44,7 +44,7 @@ def _findings(path: Path, added: set[int] | None):
     source = path.read_text(encoding="utf-8", errors="replace")
     if "\0" in source:
         return
-    for item in scan.scan_file(path, source) or ():
+    for item in scan.scan_file(path, source, include_markers=True) or ():
         if item.kind in {"directive", "docstring", "string_statement"}:
             continue
         parts = []
@@ -52,7 +52,12 @@ def _findings(path: Path, added: set[int] | None):
             if added is not None and line not in added:
                 continue
             text = raw.strip().removesuffix("*/").lstrip("#/*! ").strip()
-            if marker := MARKER.search(text):
+            if allowed := scan.marker(text, markers):
+                if not LINK.search(item.text):
+                    yield line, f"{allowed} without an issue link"
+            elif covered:
+                continue
+            elif marker := MARKER.search(text):
                 if not LINK.search(item.text):
                     yield line, f"{marker[0]} without an issue link"
             elif text:
@@ -67,14 +72,16 @@ def _covered(settings: dict) -> bool:
 
 
 def check(root: Path, contract: dict, settings: dict) -> dict:
-    if _covered(settings):
+    markers = settings.get("b11", {}).get("allow_markers", [])
+    covered = _covered(settings)
+    if covered and not markers:
         return {"verdict": "pass", "reason": "B8 covered by B11"}
     base = contract.get("base_sha") or size.default_base(root)
     added = diff.added_lines(root, base, None)
     findings = []
     for path in sorted(added.keys() | diff.untracked_files(root)):
         numbers = set(added[path]) if path in added else None
-        for line, message in _findings(root / path, numbers):
+        for line, message in _findings(root / path, numbers, markers, covered):
             findings.append({"path": path, "line": line, "message": message})
     if not findings:
         return {"verdict": "pass"}
@@ -84,6 +91,7 @@ def check(root: Path, contract: dict, settings: dict) -> dict:
 
 def evaluate(p: project.Project, name: str, contract: dict) -> dict | None:
     """A failing verdict, the covered-by-B11 note, or None."""
-    if _covered(principles.read(p.state)):
+    settings = principles.read(p.state)
+    if _covered(settings) and not settings.get("b11", {}).get("allow_markers"):
         return {"verdict": "pass", "reason": "B8 covered by B11"}
     return evaluate_principle(p, name, "b8", lambda settings: check(p.root, contract, settings))

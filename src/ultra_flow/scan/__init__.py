@@ -1,28 +1,22 @@
 """Comment scanning of source files, dispatched by extension; unknown languages return None."""
 
-import tomllib
 from functools import lru_cache
 from pathlib import Path
 
 from ultra_flow import project
+from ultra_flow.principles import config as principles
 from ultra_flow.scan import treesitter
 from ultra_flow.scan.python import Finding, comments
 
 PYTHON = (".py", ".pyi", ".pyw")
 
 
-def _license_header(path, text):
+def _license_header(path, text, state, settings):
     python = path.suffix in PYTHON
     if not text.startswith("#" if python else ("//", "/*")):
         return ""
-    state = project.find(path.parent)
-    if state:
-        config = state.state / "principles.toml"
-        if config.is_file():
-            with config.open("rb") as stream:
-                header = tomllib.load(stream).get("b11", {}).get("license_header")
-            if header is not None:
-                return header
+    if "license_header" in settings:
+        return settings["license_header"]
     root = state.root if state else next(
         (p for p in path.resolve().parents if (p / ".git").exists()), path.parent
     )
@@ -67,13 +61,29 @@ def _common_header(root: Path, header: tuple[str, ...], extensions: tuple[str, .
     return common if any(word in common.lower() for word in MARKERS) else ""
 
 
-def scan_file(path, text: str) -> list[Finding] | None:
-    path = Path(path)
-    if path.suffix in PYTHON:
-        return comments(text, license_header=_license_header(path, text))
-    if path.suffix in treesitter.LANGUAGES:
-        return treesitter.comments(text, path.suffix, license_header=_license_header(path, text))
+def marker(text, markers):
+    body = text.lstrip("#/*! ").strip()
+    if isinstance(markers, list):
+        return next((m for m in markers if isinstance(m, str) and m.strip() and body.startswith(m)), None)
     return None
+
+
+def scan_file(path, text: str, *, include_markers=False) -> list[Finding] | None:
+    path = Path(path)
+    if path.suffix not in PYTHON and path.suffix not in treesitter.LANGUAGES:
+        return None
+    state = project.find(path.parent)
+    settings = principles.read(state.state).get("b11", {}) if state else {}
+    header = _license_header(path, text, state, settings)
+    if path.suffix in PYTHON:
+        items = comments(text, license_header=header)
+    else:
+        items = treesitter.comments(text, path.suffix, license_header=header)
+    markers = settings.get("allow_markers", [])
+    if include_markers or not markers:
+        return items
+    return [item for item in items if item.kind in {"directive", "docstring", "string_statement"}
+            or not marker(item.text, markers)]
 
 
 def code_lines(path, text: str) -> set[int]:

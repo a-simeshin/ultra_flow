@@ -25,6 +25,7 @@ from ultra_flow import (
     lock,
     packs,
     plan_exec,
+    ponytail,
     profile_cli,
     release,
     render,
@@ -103,6 +104,7 @@ COMMANDS["ci"] = ("print CI templates", _ci_args, _ci)
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
 COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
 COMMANDS["contract"] = ("convert an OpenSpec change, show or check its contract", contract_cli.add_contract, contract_cli.contract)
+COMMANDS["debt"] = ("list shortcuts in open and archived changes", lambda p: None, ponytail.debt)
 COMMANDS["lint"] = ("check changes before approval", lint.add, lint.run)
 COMMANDS["archive"] = ("archive one OpenSpec change and check its scenarios reached the live spec", lint.add_archive, lint.run_archive)
 COMMANDS["format"] = ("format changed files using project commands", formatting.add, formatting.run)

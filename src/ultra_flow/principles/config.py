@@ -34,6 +34,9 @@ def validate(data: dict) -> list[str]:
         for key in ("selected_by", "selected_at"):
             if not isinstance(entry.get(key), str):
                 problems.append(f"principles.{pid}.{key}: a string")
+    markers = data.get("b11", {}).get("allow_markers", [])
+    if not isinstance(markers, list) or not all(isinstance(m, str) and m.strip() for m in markers):
+        problems.append("b11.allow_markers: a list of non-empty strings")
     b1 = data.get("b1", {})
     if not isinstance(b1.get("limit", 200), int) or b1.get("limit", 200) <= 0:
         problems.append("b1.limit: a positive integer")

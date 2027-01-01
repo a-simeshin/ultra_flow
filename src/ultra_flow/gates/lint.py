@@ -4,7 +4,7 @@ import argparse
 import re
 import sys
 
-from ultra_flow import approval, project, state
+from ultra_flow import approval, config, modules, ponytail, project, state
 from ultra_flow.contract import cli, model, openspec
 from ultra_flow.gates import b1, b5, b8, size
 
@@ -41,6 +41,13 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
             purpose = PURPOSE.search(spec.read_text(encoding="utf-8"))
             if not purpose or len(purpose[1].strip()) < 50:
                 problems.append(f"{spec.relative_to(change)}: new capability needs ## Purpose of 50+ characters")
+
+    mode = config.mode(config.load(p.state), "ponytail")
+    if mode != "off":
+        result = modules.evaluate(modules.discover(p.state)["ponytail"], mode, lambda: ponytail.check(change),
+                                  modules.report_path(p.state, name))
+        if result:
+            problems.append(result["reason"])
 
     tests = []
     for task in contract["tasks"]:
