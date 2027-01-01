@@ -1,0 +1,28 @@
+diff --git a/src/cachetools/keys.py b/src/cachetools/keys.py
+index 4f33519..a3a09ef 100644
+--- a/src/cachetools/keys.py
++++ b/src/cachetools/keys.py
+@@ -31,10 +31,7 @@ def hashkey(*args, **kwargs):
+ def methodkey(self, /, *args, **kwargs):
+     """Return a cache key for use with cached methods."""
+
+-    if kwargs:
+-        return args + _kwmark + tuple(sorted(kwargs.items()))
+-    else:
+-        return args
++    return hashkey(*args, **kwargs)
+
+
+ def typedkey(*args, **kwargs):
+@@ -52,10 +49,4 @@ def typedkey(*args, **kwargs):
+ def typedmethodkey(self, /, *args, **kwargs):
+     """Return a typed cache key for use with cached methods."""
+
+-    if kwargs:
+-        sorted_kwargs = tuple(sorted(kwargs.items()))
+-        key = args + _kwmark + sorted_kwargs
+-        key += tuple([type(v) for _, v in sorted_kwargs])
+-    else:
+-        key = args
+-    return key + tuple(map(type, args))
++    return typedkey(*args, **kwargs)
