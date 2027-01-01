@@ -1,0 +1,14 @@
+versions = ">=1,<2"
+knowledge = "knowledge"
+validators = ["tokio-clippy"]
+
+[detect]
+dependencies = ["tokio"]
+
+# Doctor checks each pack independently of its base.
+[commands]
+junit = true
+
+[commands.check]
+fast = ["cargo", "nextest", "run", "--profile", "ci", "--fail-fast"]
+full = ["cargo", "nextest", "run", "--workspace", "--profile", "ci", "--no-fail-fast"]

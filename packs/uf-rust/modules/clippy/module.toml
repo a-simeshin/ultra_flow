@@ -1,0 +1,8 @@
+id = "clippy"
+description = "Lint Rust workspace targets"
+events = ["task_end"]
+scope = ["**/*.rs", "**/Cargo.toml"]
+command = ["python", "{dir}/../validate.py", "cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+
+[params]
+timeout = 120

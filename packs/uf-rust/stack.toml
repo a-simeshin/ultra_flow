@@ -1,0 +1,39 @@
+versions = ">=1.85"
+knowledge = "knowledge"
+validators = ["clippy", "cargo-deny"]
+
+[detect]
+markers = ["Cargo.toml"]
+
+[commands]
+bootstrap = ["cargo", "fetch"]
+format = ["cargo", "fmt", "--", "{files}"]
+lint = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+typecheck = ["cargo", "check", "--workspace", "--all-targets"]
+audit = ["cargo", "audit"]
+test = ["cargo", "nextest", "run", "--workspace", "--profile", "ci"]
+junit = true
+
+[commands.check]
+fast = ["cargo", "nextest", "run", "--profile", "ci", "--fail-fast"]
+full = ["cargo", "nextest", "run", "--workspace", "--profile", "ci", "--no-fail-fast"]
+
+[paths]
+tests = ["**/tests/**", "**/tests.rs", "**/*_test.rs"]
+generated = ["**/target/**"]
+lockfiles = ["Cargo.lock"]
+
+[grammar]
+package = "tree-sitter-rust"
+comments = ["//", "/*", "// SAFETY:"]
+
+[tokens.unwrap]
+rules = [
+    { id = "unwrap", pattern = 'unwrap(', in = "code" },
+]
+
+[tokens.sleep]
+# The scanner exposes the final call name without Rust path separators.
+rules = [
+    { id = "std::thread::sleep", pattern = 'sleep(', in = "code" },
+]

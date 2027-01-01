@@ -1,0 +1,8 @@
+id = "cargo-deny"
+description = "Check Rust dependency bans, licenses and sources"
+events = ["task_end"]
+scope = ["**/Cargo.toml", "**/Cargo.lock", "**/deny.toml"]
+command = ["python", "{dir}/../validate.py", "cargo", "deny", "check", "bans", "licenses", "sources"]
+
+[params]
+timeout = 120

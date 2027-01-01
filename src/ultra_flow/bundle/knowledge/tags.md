@@ -32,7 +32,11 @@ type: Dictionary
 - python: Python
 - python312: Python 3.12 and later
 - react: React
+- rust: Rust
+- rust185: Rust 1.85 and later
 - testing: Test design and implementation
+- tokio: Tokio
+- tokio1: Tokio 1.x
 - typescript: TypeScript
 - typescript6: TypeScript 6
 - typescript7: TypeScript 7
