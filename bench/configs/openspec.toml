@@ -1,0 +1,11 @@
+# Headless via bench/live.py (claude -p, Sonnet, project settings).
+prompt = "Use OpenSpec to propose and apply this change. {prompt}"
+
+# Checked 2027-01-01. https://github.com/Fission-AI/OpenSpec/blob/44db134422e9a8e730e00a5c789a6b7d23a57027/README.md
+# https://github.com/Fission-AI/OpenSpec/blob/44db134422e9a8e730e00a5c789a6b7d23a57027/package.json
+# Flags verified with the pinned CLI help and a project install.
+version = "2.5.0"
+install = [
+  ["npm", "install", "--prefix", "{home}", "@fission-ai/openspec@{version}"],
+  ["openspec", "init", "--tools", "claude", "--scope", "project", "--no-animation"],
+]

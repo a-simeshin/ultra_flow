@@ -1,0 +1,11 @@
+# Headless via bench/live.py (claude -p, Sonnet, project settings).
+prompt = "{prompt}"
+# Build the wheel and render the Claude plugin from the checkout under test.
+uf = "0.1.0"
+auto = "/ultra_flow:auto"
+
+# Checked 2027-01-01. https://github.com/DietrichGebert/ponytail/blob/c01848810e995f356b91dfcf5d1d24fa8c5dda67/README.md
+# https://github.com/DietrichGebert/ponytail/blob/c01848810e995f356b91dfcf5d1d24fa8c5dda67/.claude-plugin/plugin.json
+# Load ponytail 5.4.0 with --plugin-dir.
+plugin = "https://github.com/DietrichGebert/ponytail.git"
+version = "c01848810e995f356b91dfcf5d1d24fa8c5dda67"
