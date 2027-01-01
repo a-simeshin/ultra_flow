@@ -218,7 +218,29 @@ def b8(req: dict) -> dict:
     return check(root, req.get("contract") or {}, config.read(p.state if p else root / project.STATE))
 
 
-BUILTINS = {"a4": a4, "b1": b1, "b5": b5, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8}
+def b3(req: dict) -> dict:
+    from pathlib import Path
+
+    from ultra_flow import project
+    from ultra_flow.gates import scope
+    from ultra_flow.gates.b3 import check
+
+    root = Path(req["project"])
+    p = project.find(root) or project.Project(root, root / project.STATE)
+    contract = req["contract"]
+    name = req.get("change") or contract.get("name", "change")
+    return check(p, name, contract, req["task"], scope.changed(p, name))
+
+
+def t13(req: dict) -> dict:
+    from pathlib import Path
+
+    from ultra_flow.gates.t13 import check
+
+    return check(Path(req["project"]), req.get("contract") or {})
+
+
+BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13}
 
 
 def main(module_id: str) -> int:

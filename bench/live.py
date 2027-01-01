@@ -85,12 +85,18 @@ def prepare(tmp: Path, approved: bool | str) -> Path:
     return proj
 
 
+def claude_command(proj: Path, prompt: str, *plugins: Path) -> list[str]:
+    cmd = ["claude", "-p", prompt, "--setting-sources", "project", "--permission-mode", "bypassPermissions",
+           "--model", "sonnet", "--add-dir", str(proj)]
+    for plugin in plugins:
+        cmd.extend(["--plugin-dir", str(plugin)])
+    return cmd
+
+
 def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     render(ADAPTERS / "claude-code", tmp / "uf-plugin")
     render(ROOT / "bench/spy", tmp / "spy-plugin")
-    cmd = ["claude", "-p", prompt, "--plugin-dir", str(tmp / "uf-plugin"), "--plugin-dir", str(tmp / "spy-plugin"),
-           "--setting-sources", "project", "--permission-mode", "bypassPermissions", "--disallowedTools", "Bash",
-           "--model", "sonnet", "--add-dir", str(proj)]
+    cmd = claude_command(proj, prompt, tmp / "uf-plugin", tmp / "spy-plugin") + ["--disallowedTools", "Bash"]
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env={**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl")})
     return r.stdout + r.stderr + transcript(tmp / "events.jsonl")
 
@@ -104,12 +110,7 @@ def transcript(events: Path) -> str:
     return ""
 
 
-def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
-    settings = json.loads((ADAPTERS / "gigacode/settings.json").read_text().replace("@UF@", UF))
-    spy = {"matcher": "", "hooks": [{"type": "command", "command": f"python3 '{SPY}'", "timeout": 10000}]}
-    for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
-        settings["hooks"].setdefault(event, []).append(spy)
-    settings["tools"] = {"exclude": ["run_shell_command"]}
+def gigacode_home(tmp: Path, settings: dict) -> Path:
     home = tmp / "gigacode-home"
     home.mkdir()
     real = Path.home() / ".gigacode"
@@ -118,7 +119,21 @@ def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
         if (real / name).exists():
             shutil.copy(real / name, home / name)
     (home / "settings.json").write_text(json.dumps({**user, **settings}, indent=1))
-    cmd = ["gigacode", "-p", prompt, "--approval-mode", "auto-edit", "--allowed-tools", "agent", "-o", "text", "--include-directories", str(proj)]
+    return home
+
+
+def gigacode_command(proj: Path, prompt: str) -> list[str]:
+    return ["gigacode", "-p", prompt, "--approval-mode", "auto-edit", "--allowed-tools", "agent", "-o", "text", "--include-directories", str(proj)]
+
+
+def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    settings = json.loads((ADAPTERS / "gigacode/settings.json").read_text().replace("@UF@", UF))
+    spy = {"matcher": "", "hooks": [{"type": "command", "command": f"python3 '{SPY}'", "timeout": 10000}]}
+    for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
+        settings["hooks"].setdefault(event, []).append(spy)
+    settings["tools"] = {"exclude": ["run_shell_command"]}
+    home = gigacode_home(tmp, settings)
+    cmd = gigacode_command(proj, prompt)
     env = {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl"), "GIGACODE_HOME": str(home)}
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env=env)
     return r.stdout + r.stderr

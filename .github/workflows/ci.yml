@@ -5,6 +5,10 @@ on:
     branches: [main]
 permissions:
   contents: read
+# A newer push to the same branch or PR supersedes the older run: only the latest commit's result matters.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     strategy:
