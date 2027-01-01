@@ -68,7 +68,7 @@ def test_scope_off_does_not_run(tmp):
 
 def test_subagent_is_told_to_report_to_the_orchestrator(tmp):
     r = reason(write(tmp, "src/allowed.txt", agent_id="a1"))
-    assert r.endswith("stop and report this to the orchestrator") and "uf approve" not in r
+    assert r.startswith("stop and report this denial to the orchestrator: ") and "uf approve" not in r
 
 
 def test_any_approved_open_change_admits_its_files(tmp):

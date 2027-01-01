@@ -28,3 +28,16 @@ def added_lines(repo, base, head="HEAD", paths=None) -> dict[str, list[int]]:
             if size:
                 result.setdefault(path, []).extend(range(first, first + size))
     return result
+
+
+def untracked_files(repo) -> set[str]:
+    out = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=repo)
+    return {os.fsdecode(f) for f in out.split(b"\0") if f}
+
+
+def working_lines(repo, base):
+    """Added lines of the working tree; an untracked file maps to None (its entire contents)."""
+    added = added_lines(repo, base, None)
+    for path in untracked_files(repo):
+        added.setdefault(path, None)
+    return added

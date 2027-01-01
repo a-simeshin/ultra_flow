@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 
 from ultra_flow import config, project
 from ultra_flow.scan import code_lines
-from ultra_flow.scan.diff import added_lines
+from ultra_flow.scan.diff import added_lines, untracked_files
 
 TEST_DIRS = {"tests", "test", "__tests__", "testdata", "fixtures", "__snapshots__"}
 TEST_FILES = ("*_test.go", "*.test.ts", "*.test.tsx", "*.test.js", "*.spec.ts", "*.spec.js",
@@ -83,8 +83,7 @@ def count(repo, base, head, principles) -> Report:
     added = added_lines(repo, base, head)
     untracked = set()
     if head is None:  # the working tree: a new file not yet staged is part of the change too
-        out = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=repo)
-        untracked = {os.fsdecode(f) for f in out.split(b"\0") if f} - set(added)
+        untracked = untracked_files(repo) - set(added)
         added |= {f: None for f in untracked}
     generated = _generated(repo, head, added)
     report = Report({}, {}, [new for _, new, deleted in numstat(repo, base, head) if deleted is None])
@@ -98,7 +97,7 @@ def count(repo, base, head, principles) -> Report:
             data = os.fsencode(os.readlink(file)) if file.is_symlink() else file.read_bytes()
         else:
             data = subprocess.check_output(["git", "show", "--end-of-options", f"{head}:{path}", "--"], cwd=repo)
-        if path in untracked and b"\0" in data:
+        if numbers is None and b"\0" in data:
             report.binary.append(path)
             continue
         text = data.decode("utf-8", errors="replace")

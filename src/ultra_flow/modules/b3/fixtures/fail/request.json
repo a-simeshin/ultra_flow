@@ -1,0 +1,1 @@
+{"change": "demo", "task": "1", "contract": {"name": "demo", "tasks": [{"id": "1", "title": "add", "files": ["calc.py"], "tests": [], "depends": [], "check": "python -c \"assert 1 + 1 == 2\""}]}}
