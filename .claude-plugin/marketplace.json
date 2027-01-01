@@ -27,6 +27,16 @@
       "name": "uf-react",
       "source": "./packs/uf-react",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-rust",
+      "source": "./packs/uf-rust",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-tokio",
+      "source": "./packs/uf-tokio",
+      "version": "0.1.0"
     }
   ]
 }

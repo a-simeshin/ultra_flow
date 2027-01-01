@@ -1,0 +1,8 @@
+id = "tokio-clippy"
+description = "Reject synchronous lock guards held across await points"
+events = ["task_end"]
+scope = ["**/*.rs", "**/Cargo.toml"]
+command = ["python", "{dir}/../validate.py", "cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "clippy::await_holding_lock"]
+
+[params]
+timeout = 120
