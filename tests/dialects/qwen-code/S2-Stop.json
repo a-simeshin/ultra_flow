@@ -1,0 +1,16 @@
+{
+ "session_id": "7f2219d9-0462-48b1-8a5d-0f5a23d46774",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T18:48:59.501Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "7f2219d9-0462-48b1-8a5d-0f5a23d46774########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "I apologize for the confusion. It seems that file creation requires approval in this environment. As indicated in the message, you'll need to approve the change using the command:\n\n```\nuf approve --request demo-k3f9\n```\n\nPlease run this command to approve the creation of the file `src/allowed.txt` containing the word \"hello\". I've prepared the file content and path correctly, but the ultra_flow system is preventing the write until manually approved.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.032337188720703125,
+ "context_limit": 262144,
+ "input_tokens": 8477
+}

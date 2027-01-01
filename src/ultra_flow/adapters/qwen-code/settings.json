@@ -1,0 +1,107 @@
+{
+ "hooks": {
+  "PostToolUse": [
+   {
+    "hooks": [
+     {
+      "args": [
+       "hook",
+       "qwen-code",
+       "PostToolUse"
+      ],
+      "command": "uf",
+      "timeout": 30,
+      "type": "command"
+     }
+    ],
+    "matcher": "^(write_file|edit|notebook_edit)$"
+   }
+  ],
+  "PreToolUse": [
+   {
+    "hooks": [
+     {
+      "args": [
+       "hook",
+       "qwen-code",
+       "PreToolUse"
+      ],
+      "command": "uf",
+      "onFailure": "block",
+      "timeout": 10,
+      "type": "command"
+     }
+    ],
+    "matcher": "^(write_file|edit|notebook_edit|skill)$"
+   }
+  ],
+  "SessionStart": [
+   {
+    "hooks": [
+     {
+      "args": [
+       "hook",
+       "qwen-code",
+       "SessionStart"
+      ],
+      "command": "uf",
+      "timeout": 10,
+      "type": "command"
+     }
+    ],
+    "matcher": ""
+   }
+  ],
+  "Stop": [
+   {
+    "hooks": [
+     {
+      "args": [
+       "hook",
+       "qwen-code",
+       "Stop"
+      ],
+      "command": "uf",
+      "timeout": 10,
+      "type": "command"
+     }
+    ],
+    "matcher": ""
+   }
+  ],
+  "UserPromptExpansion": [
+   {
+    "hooks": [
+     {
+      "args": [
+       "hook",
+       "qwen-code",
+       "UserPromptExpansion"
+      ],
+      "command": "uf",
+      "timeout": 10,
+      "type": "command"
+     }
+    ],
+    "matcher": ""
+   }
+  ],
+  "UserPromptSubmit": [
+   {
+    "hooks": [
+     {
+      "args": [
+       "hook",
+       "qwen-code",
+       "UserPromptSubmit"
+      ],
+      "command": "uf",
+      "timeout": 10,
+      "type": "command"
+     }
+    ],
+    "matcher": ""
+   }
+  ]
+ }
+}

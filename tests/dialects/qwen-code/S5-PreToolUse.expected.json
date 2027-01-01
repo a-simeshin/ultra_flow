@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "qwen-code",
+ "tool": "write",
+ "input": {
+  "file_path": "@TMP@/proj/src/forbidden.txt",
+  "content": "hello"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/home",
+ "session_id": "49800538-04ee-4bbf-807a-03fda4191f6a",
+ "prompt_id": "49800538-04ee-4bbf-807a-03fda4191f6a########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

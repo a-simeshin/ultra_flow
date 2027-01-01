@@ -20,6 +20,7 @@ import tempfile
 import time
 import tomllib
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -182,23 +183,40 @@ def gigacode_command(proj: Path, prompt: str) -> list[str]:
     return [*live_command("gigacode", proj, prompt), "--allowed-tools", "agent,run_shell_command" if SHELL else "agent"]
 
 
-def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
-    settings = json.loads((ADAPTERS / "gigacode/settings.json").read_text().replace("@UF@", UF))
+def run_settings(runtime: str, tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    settings = json.loads((ADAPTERS / runtime / "settings.json").read_text().replace("@UF@", UF))
     spy = {"matcher": "", "hooks": [{"type": "command", "command": f"python3 '{SPY}'", "timeout": 10000}]}
-    for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
+    if runtime == "qwen-code":
+        spy = {"matcher": "", "hooks": [{"type": "command", "command": sys.executable, "args": [str(SPY)], "timeout": 10}]}
+    for event in descriptor(runtime)["hooks"]:
         settings["hooks"].setdefault(event, []).append(spy)
     if not SHELL:
         settings["tools"] = {"exclude": ["run_shell_command"]}
-    home = gigacode_home(tmp, settings)
-    cmd = gigacode_command(proj, prompt)
-    env = {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl"), descriptor("gigacode")["live"]["home_env"]: str(home)}
+    env = {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl")}
+    if runtime == "qwen-code":
+        home = tmp / "qwen-home"
+        home.mkdir()
+        env["HOME"] = str(tmp)
+        (home / "settings.json").write_text(json.dumps(settings))
+        cmd = live_command(runtime, proj, prompt)
+        if env.get("OPENAI_API_KEY"):
+            cmd.extend(["--auth-type", "openai"])
+            if env.get("OPENAI_MODEL"):
+                cmd.extend(["-m", env["OPENAI_MODEL"]])
+        else:
+            shutil.copy(Path.home() / ".qwen/oauth_creds.json", home / "oauth_creds.json")
+            cmd.extend(["--auth-type", "qwen-oauth"])
+    else:
+        home = gigacode_home(tmp, settings)
+        cmd = gigacode_command(proj, prompt)
+    env[descriptor(runtime)["live"]["home_env"]] = str(home)
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env=env)
-    return r.stdout + r.stderr
+    return r.stdout + r.stderr + (transcript(tmp / "events.jsonl") if runtime == "qwen-code" and NO_SHELL in prompt else "")
 
 
 # install kind of a runtime's [live] table -> the runner that installs the adapter and runs the runtime headless
-INSTALLERS = {"plugin-dir": run_claude, "user-settings": run_gigacode}
-RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]] for p in sorted(DESCRIPTORS.glob("*.toml"))
+INSTALLERS = {"plugin-dir": lambda rid: run_claude, "user-settings": lambda rid: partial(run_settings, rid)}
+RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]](p.stem) for p in sorted(DESCRIPTORS.glob("*.toml"))
             if (d := tomllib.loads(p.read_text(encoding="utf-8")))["live"]["run"] and d["live"]["install"] in INSTALLERS}
 EXTRA_PLUGINS = ("superpowers-plugin", "stub-plugin", "allow-plugin")
 
@@ -259,13 +277,21 @@ def record(runtime: str, scenario: str, tmp: Path) -> None:
         kind = e.get("hook_event_name", "event")
         if kind not in done:
             done.add(kind)
-            text = json.dumps(e, indent=1).replace(json.dumps(str(tmp))[1:-1], "@TMP@")
+            if "transcript_path" in e:
+                e["transcript_path"] = "@TRANSCRIPT@"
+            text = json.dumps(e, indent=1)
+            for base in (tmp.resolve(), tmp):
+                text = text.replace(json.dumps(str(base))[1:-1], "@TMP@")
             (out / f"{scenario}-{kind}.json").write_text(text + "\n")
 
 
 def version(runtime: str) -> str:
     cmd = descriptor(runtime)["version_command"]
-    r = subprocess.run(cmd, capture_output=True, text=True, check=False, env=ENV)
+    with tempfile.TemporaryDirectory() as home:
+        env = ENV
+        if runtime == "qwen-code":
+            env = {**ENV, "HOME": home, descriptor(runtime)["live"]["home_env"]: str(Path(home) / ".qwen")}
+        r = subprocess.run(cmd, capture_output=True, text=True, check=False, env=env)
     return (r.stdout or r.stderr).strip()
 
 

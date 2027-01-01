@@ -19,6 +19,7 @@ from ultra_flow import (
     failures,
     formatting,
     init,
+    install,
     lifecycle,
     locate,
     lock,
@@ -95,6 +96,7 @@ def _hook(args: argparse.Namespace) -> int:
 
 
 COMMANDS["init"] = ("propose project settings for approval", init.add, init.run)
+COMMANDS["install"] = ("install a runtime adapter", install.add, install.run)
 COMMANDS["context"] = ("select OKF pages by task tags", context.add, context.run)
 COMMANDS["ci"] = ("print CI templates", _ci_args, _ci)
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
@@ -200,9 +202,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.command:
         parser().print_help()
         return 0
-    if args.command not in ("hook", "init"):
+    if args.command not in ("hook", "init", "install"):
         _recover_b3(Path(args.project))
-    if args.command not in ("update", "hook", "init", "doctor", "install-route") and sys.stdin.isatty() and sys.stdout.isatty():
+    if args.command not in ("update", "hook", "init", "doctor", "install-route", "install") and sys.stdin.isatty() and sys.stdout.isatty():
         update.check(Path(args.project))
     return COMMANDS[args.command][2](args)
 
