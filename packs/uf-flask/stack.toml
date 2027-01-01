@@ -1,0 +1,24 @@
+versions = ">=3"
+knowledge = "knowledge"
+validators = ["flask-mypy"]
+
+[detect]
+dependencies = ["flask"]
+
+[commands]
+typecheck = ["mypy", "."]
+test = ["pytest", "--junitxml=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["pytest", "-x", "--junitxml=junit.xml"]
+full = ["pytest", "--junitxml=junit.xml"]
+
+[grammar]
+package = "tree-sitter-python"
+comments = ["#", "docstring"]
+
+[tokens.route_mutation]
+rules = [
+    { id = "flask.update", pattern = 'app.view_functions.update(', in = "code" },
+]

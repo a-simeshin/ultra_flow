@@ -1,0 +1,24 @@
+versions = ">=0.100"
+knowledge = "knowledge"
+validators = ["fastapi-mypy"]
+
+[detect]
+dependencies = ["fastapi"]
+
+[commands]
+typecheck = ["mypy", "."]
+test = ["pytest", "--junitxml=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["pytest", "-x", "--junitxml=junit.xml"]
+full = ["pytest", "--junitxml=junit.xml"]
+
+[grammar]
+package = "tree-sitter-python"
+comments = ["#", "docstring"]
+
+[tokens.route_mutation]
+rules = [
+    { id = "fastapi.append", pattern = 'app.router.routes.append(', in = "code" },
+]

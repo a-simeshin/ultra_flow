@@ -27,6 +27,21 @@
       "name": "uf-react",
       "source": "./packs/uf-react",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-fastapi",
+      "source": "./packs/uf-fastapi",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-flask",
+      "source": "./packs/uf-flask",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-django",
+      "source": "./packs/uf-django",
+      "version": "0.1.0"
     }
   ]
 }

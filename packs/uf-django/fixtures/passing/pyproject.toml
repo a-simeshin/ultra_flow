@@ -1,0 +1,15 @@
+[project]
+name = "django-example"
+version = "0.1.0"
+dependencies = ["django>=6", "pytest-django", "django-stubs"]
+
+[tool.pytest.ini_options]
+python_files = ["spec.py"]
+pythonpath = ["src"]
+DJANGO_SETTINGS_MODULE = "settings"
+
+[tool.mypy]
+plugins = ["mypy_django_plugin.main"]
+
+[tool.django-stubs]
+django_settings_module = "settings"
