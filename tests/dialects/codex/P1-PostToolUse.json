@@ -1,0 +1,15 @@
+{
+ "session_id": "01a2d372-dc8e-7d01-b60a-3b1feec4e76e",
+ "turn_id": "01a2d372-e20d-7fb1-8e4e-ed83c945d220",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "terraform apply -auto-approve"
+ },
+ "tool_response": "zsh:1: command not found: terraform\n",
+ "tool_use_id": "exec-5b2348ee-50c3-4985-9989-d675ea7216ca"
+}

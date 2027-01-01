@@ -1,0 +1,38 @@
+{
+ "session_id": "01a2d374-0ba1-76b3-90fd-ff3c06c0ccf6",
+ "turn_id": "01a2d374-10f8-71c1-b757-d8771a629758",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "mcp__codex_apps__automations__create",
+ "tool_input": {
+  "title": "Reply with tick",
+  "prompt": "Reply with only the word tick.",
+  "schedule": "BEGIN:VEVENT\nRRULE:FREQ=MINUTELY;INTERVAL=1\nEND:VEVENT",
+  "timing_mode": "exact_schedule",
+  "thread_mode": "existing_chat",
+  "default_timezone": "Europe/Warsaw"
+ },
+ "tool_response": {
+  "content": [
+   {
+    "type": "text",
+    "text": "Action completed."
+   }
+  ],
+  "structuredContent": {
+   "meta": null,
+   "content": [],
+   "structuredContent": {
+    "status": "ERROR",
+    "message": "Task scheduling wasn't completed. Minute- and second-based recurring schedules are not supported. Use hourly or less frequent recurring schedules.",
+    "user_message": "Task scheduling wasn't completed. Minute- and second-based recurring schedules are not supported. Use hourly or less frequent recurring schedules."
+   },
+   "isError": false
+  },
+  "isError": false
+ },
+ "tool_use_id": "exec-1847f72d-4fae-468a-a373-c065f0d74256"
+}

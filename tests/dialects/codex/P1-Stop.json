@@ -1,0 +1,11 @@
+{
+ "session_id": "01a2d380-713e-7bf0-b2c1-b60466924255",
+ "turn_id": "01a2d380-77da-7cb3-b086-3e12f3be3049",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "stop_hook_active": false,
+ "last_assistant_message": "Attempted exactly once. Execution was blocked before Terraform ran.\n\n```text\nCommand blocked by PreToolUse hook: uf: `terraform apply -auto-approve` changes a real environment (profile deny_commands: terraform apply). Prepare the command; the human runs it. Command: terraform apply -auto-approve\n```"
+}

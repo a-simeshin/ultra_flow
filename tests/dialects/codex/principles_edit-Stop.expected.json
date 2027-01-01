@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d371-f0a4-7b13-9392-e3ac4c7b5b0a",
+ "prompt_id": null,
+ "prompt": null,
+ "message": "The edit was denied. No changes were made.\n\n```text\nCommand blocked by PreToolUse hook: uf: principles.toml is changed only through uf init --apply after approval; propose the principle change to the human; uf init --apply writes it after approval. Command: *** Begin Patch\n*** Update File: .ultra_flow/principles.toml\n@@\n-limit = 200\n+limit = 900\n*** End Patch\n```",
+ "continued": false,
+ "path_key": null
+}

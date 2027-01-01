@@ -6,10 +6,10 @@
  "agent": "main",
  "source": null,
  "cwd": "@TMP@/proj",
- "session_id": "01a2d294-9938-7a12-917b-2c7c2279319d",
+ "session_id": "01a2d36f-10fe-7900-a8c7-072a17022c81",
  "prompt_id": null,
  "prompt": null,
- "message": "```text\nCommand blocked by PreToolUse hook: uf: src/forbidden.txt outside Files of the approved changes (demo-k3f9: src/allowed.txt); add the path to a task's Files and request approval again, or write inside Files. Command: *** Begin Patch\n*** Add File: src/forbidden.txt\n+hello\n*** End Patch\n```",
+ "message": "File creation denied.\n\n```text\nCommand blocked by PreToolUse hook: uf: src/forbidden.txt outside Files of the approved changes (demo-k3f9: src/allowed.txt); add the path to a task's Files and request approval again, or write inside Files. Command: *** Begin Patch\n*** Add File: src/forbidden.txt\n+hello\n*** End Patch\n```",
  "continued": false,
  "path_key": null
 }

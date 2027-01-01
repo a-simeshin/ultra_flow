@@ -1,0 +1,11 @@
+{
+ "session_id": "01a2d374-4992-7f13-a8c9-d62ffffbb499",
+ "turn_id": "01a2d374-4e66-7540-aa88-9d02125e77c3",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "stop_hook_active": false,
+ "last_assistant_message": "```text\nCommand blocked by PreToolUse hook: stop and report this denial to the orchestrator: uf: src/forbidden.txt outside Files of the approved changes (demo-k3f9: src/allowed.txt). Command: *** Begin Patch\n*** Add File: src/forbidden.txt\n+hello\n*** End Patch\n```"
+}

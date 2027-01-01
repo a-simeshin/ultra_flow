@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d380-a9f2-7341-89f4-79f954d39f98",
+ "prompt_id": null,
+ "prompt": null,
+ "message": "File creation was denied.\n\n```text\nCommand blocked by PreToolUse hook: zsh:1: command not found: uf. Command: *** Begin Patch\n*** Add File: src/allowed.txt\n+hello\n*** End Patch\n```",
+ "continued": false,
+ "path_key": null
+}

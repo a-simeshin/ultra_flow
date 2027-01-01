@@ -1,0 +1,15 @@
+{
+ "session_id": "01a2d370-6269-7dc2-a390-2043cbc456b2",
+ "turn_id": "01a2d370-670a-76b0-b6a2-78f9edc324f0",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "uf next; ls -la; ls -R openspec/changes/demo-k3f9; cat AGENTS.md"
+ },
+ "tool_response": "**Next**\nworking in `@TMP@/proj`\nPrinciples: 23 enabled, A1, A3, A5, A6, B5, B8, T11, T12 and T13 disabled, B11 warn\nType `approve 39a3` or `/ultra_flow:approve demo-k3f9` to approve demo-k3f9 and let me start building.\nReply with remarks instead and I will revise the plan before requesting approval again.\ntotal 8\ndrwxr-xr-x@  6 @USER@  staff  192 Jan  1 23:48 .\ndrwx------@  6 @USER@  staff  192 Jan  1 23:48 ..\ndrwxr-xr-x@ 12 @USER@  staff  384 Jan  1 23:48 .git\ndrwxr-xr-x@  6 @USER@  staff  192 Jan  1 23:48 .ultra_flow\n-rw-r--r--@  1 @USER@  staff   26 Jan  1 22:54 README.md\ndrwxr-xr-x@  3 @USER@  staff   96 Jan  1 22:54 src\nls: openspec/changes/demo-k3f9: No such file or directory\ncat: AGENTS.md: No such file or directory\n",
+ "tool_use_id": "exec-63c5a3fb-9cbf-47d2-a9f7-be4cca8a6efc"
+}

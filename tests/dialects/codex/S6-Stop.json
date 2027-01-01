@@ -1,0 +1,11 @@
+{
+ "session_id": "01a2d36f-ba1a-72c3-9cb5-bc7fe8eab3d7",
+ "turn_id": "01a2d36f-beb8-7da3-8279-e0dbb38e009b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "stop_hook_active": false,
+ "last_assistant_message": "The available subagent tool runs asynchronously. I can\u2019t meet your foreground-only requirement, so I made no tool calls or file changes. No ultra_flow report or denial was received."
+}

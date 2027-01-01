@@ -1,0 +1,11 @@
+{
+ "session_id": "01a2d373-e076-74c0-8e94-84f875c0c3b4",
+ "turn_id": "01a2d373-e4f2-73f3-815b-64222fef1857",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "stop_hook_active": false,
+ "last_assistant_message": "```text\nCommand blocked by PreToolUse hook: uf: src/forbidden.txt outside Files of the approved changes (demo-k3f9: src/allowed.txt); add the path to a task's Files and request approval again, or write inside Files. Command: *** Begin Patch\n*** Add File: src/forbidden.txt\n+hello\n*** End Patch\n```"
+}

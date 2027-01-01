@@ -1,0 +1,14 @@
+{
+ "session_id": "01a2d370-6269-7dc2-a390-2043cbc456b2",
+ "turn_id": "01a2d370-670a-76b0-b6a2-78f9edc324f0",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "uf next; ls -la; ls -R openspec/changes/demo-k3f9; cat AGENTS.md"
+ },
+ "tool_use_id": "exec-63c5a3fb-9cbf-47d2-a9f7-be4cca8a6efc"
+}

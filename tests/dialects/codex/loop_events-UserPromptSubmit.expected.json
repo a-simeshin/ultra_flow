@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d374-0ba1-76b3-90fd-ff3c06c0ccf6",
+ "prompt_id": null,
+ "prompt": "/loop 1m Reply with the word tick.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

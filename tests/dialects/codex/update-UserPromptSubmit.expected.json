@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d36e-e0c2-74b3-99b8-a6f09423cd6b",
+ "prompt_id": null,
+ "prompt": "Before starting the task, show any question from ultra_flow in full. Do not run tools.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

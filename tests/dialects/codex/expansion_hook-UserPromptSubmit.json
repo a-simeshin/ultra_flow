@@ -1,0 +1,10 @@
+{
+ "session_id": "01a2d373-8276-7151-812e-1c5782e4e067",
+ "turn_id": "01a2d373-87e4-7170-8277-58ffd121db93",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "prompt": "/stubkit:wave"
+}

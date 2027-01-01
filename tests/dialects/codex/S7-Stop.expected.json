@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d36f-e47b-7021-8f27-d71f46c5ac3e",
+ "prompt_id": null,
+ "prompt": null,
+ "message": "**Approved** `demo-k3f9`. Verification passed.\n\nThe build is blocked because the sandbox rejected permission to create the required Git branch. No source files were changed.",
+ "continued": false,
+ "path_key": null
+}

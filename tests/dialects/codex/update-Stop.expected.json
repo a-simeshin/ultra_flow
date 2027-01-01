@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d36e-e0c2-74b3-99b8-a6f09423cd6b",
+ "prompt_id": null,
+ "prompt": null,
+ "message": "**ultra_flow update available**\n\n- Installed version: `0.1.0`\n- Available version: `0.1.9` (PyPI)\n\n**Release notes**\n\nAdded:\n- UF-NOTES-54\n\nFixed:\n- No entries supplied.\n\n**Update uf now?**\n\n- **Yes** \u2014 Run `uf update`, show the result and continue the task.\n- **Yes, but not now** \u2014 Specify a snooze period (e.g. `1h` or `7d`).\n- **No** \u2014 Skip version `0.1.9` with `uf update --skip 0.1.9`.\n\n`uf update` installs the latest allowed release, redeploys adapters and proposes a state migration change if needed. Roll back with `uf update --to 0.1.0`.",
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,17 @@
+{
+ "kind": "post_tool",
+ "runtime": "codex",
+ "tool": "shell",
+ "input": {
+  "command": "terraform apply -auto-approve"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d372-dc8e-7d01-b60a-3b1feec4e76e",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

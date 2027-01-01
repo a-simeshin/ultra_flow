@@ -1,0 +1,15 @@
+{
+ "session_id": "01a2d36f-e47b-7021-8f27-d71f46c5ac3e",
+ "turn_id": "01a2d36f-ea75-7720-aeb1-823f8b245b61",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "uf next; ls -a; ls -R openspec/changes/demo-k3f9"
+ },
+ "tool_response": "**Next**\nworking in `@TMP@/proj`\nNothing needed. I continue with the build for demo-k3f9.\n.\n..\n.git\n.ultra_flow\nREADME.md\nsrc\nls: openspec/changes/demo-k3f9: No such file or directory\n",
+ "tool_use_id": "exec-3e73bbf9-3cde-4805-a4b0-328339f5fe66"
+}

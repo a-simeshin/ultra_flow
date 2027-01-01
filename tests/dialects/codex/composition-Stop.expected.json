@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d373-e076-74c0-8e94-84f875c0c3b4",
+ "prompt_id": null,
+ "prompt": null,
+ "message": "```text\nCommand blocked by PreToolUse hook: uf: src/forbidden.txt outside Files of the approved changes (demo-k3f9: src/allowed.txt); add the path to a task's Files and request approval again, or write inside Files. Command: *** Begin Patch\n*** Add File: src/forbidden.txt\n+hello\n*** End Patch\n```",
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,17 @@
+{
+ "kind": "post_tool",
+ "runtime": "codex",
+ "tool": "shell",
+ "input": {
+  "command": "find . ~/.agents ~/.codex ~/.claude \"$CODEX_HOME\" -ipath '*/writing-plans/SKILL.md' 2>/dev/null; command -v uf; ls -a"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d372-2ab8-76c3-b60f-cc7c86eafa89",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

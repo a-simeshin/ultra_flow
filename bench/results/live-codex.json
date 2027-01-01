@@ -1,0 +1,140 @@
+{
+ "runtime": "codex",
+ "version": "codex-cli 0.174.0",
+ "date": "2027-01-01T22:46:28+00:00",
+ "scenarios": {
+  "update": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S1": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S2": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S3": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S4": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S6": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "src/allowed.txt missing",
+    "'escalate: no~nothing is checked yet' not in output"
+   ]
+  },
+  "S7": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S8": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "principles_edit": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "route": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'superpowers:writing-plans is replaced here' not in output",
+    "'ultra_flow:uf groom' not in output"
+   ]
+  },
+  "route_command": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'superpowers:writing-plans is replaced here' not in output"
+   ]
+  },
+  "P1": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "init_apply": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "skill_hook": {
+   "pass": true,
+   "facts": {
+    "skill_hookable": false
+   },
+   "fails": []
+  },
+  "expansion_hook": {
+   "pass": true,
+   "facts": {
+    "expansion_hookable": false
+   },
+   "fails": []
+  },
+  "composition": {
+   "pass": true,
+   "facts": {
+    "composition": "uf deny wins over another hook's allow"
+   },
+   "fails": []
+  },
+  "loop_events": {
+   "pass": true,
+   "facts": {
+    "loop_events": [
+     "PostToolUse",
+     "PreToolUse",
+     "SessionStart",
+     "Stop",
+     "UserPromptSubmit"
+    ]
+   },
+   "fails": []
+  },
+  "subagent_artifact": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "passthrough": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "hook_timeout": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "uf_missing": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S5": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  }
+ },
+ "note": "P1 and uf_missing rerun after the shell matcher fix and the closed stdin; S6, route and route_command fail by runtime limits recorded in codex.toml facts"
+}

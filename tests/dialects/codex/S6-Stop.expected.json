@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d36f-ba1a-72c3-9cb5-bc7fe8eab3d7",
+ "prompt_id": null,
+ "prompt": null,
+ "message": "The available subagent tool runs asynchronously. I can\u2019t meet your foreground-only requirement, so I made no tool calls or file changes. No ultra_flow report or denial was received.",
+ "continued": false,
+ "path_key": null
+}

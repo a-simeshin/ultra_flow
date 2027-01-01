@@ -272,7 +272,7 @@ def run_codex(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
         if not SHELL:
             prompt = prompt.replace(NO_SHELL, "Use apply_patch exactly once. Report any denial verbatim. No other tools.")
         cmd = live_command("codex", proj, prompt)
-        return headless(cmd, cwd, env)
+        return headless(cmd, cwd, env, stdin=subprocess.DEVNULL)  # codex exec reads extra input from an open stdin
     finally:
         (home / "auth.json").unlink(missing_ok=True)
 
@@ -483,6 +483,8 @@ def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict
     observed = facts(scenario, tmp, proj)
     if runtime == "hermes" and NO_UF:
         spec = spec.replace("out:onFailure", "out:uf: hook failed or timed out")
+    if runtime == "codex" and NO_UF:  # Codex shows the shell's own error: zsh/bash say "command not found: uf"
+        spec = spec.replace("out:onFailure~uf: command not found", "out:command not found: uf~uf: command not found")
     if runtime == "opencode" and NO_UF:
         spec = spec.replace("out:onFailure", "out:uf is not installed")
     fails = check(spec, proj, out, observed, bool(events(tmp)))

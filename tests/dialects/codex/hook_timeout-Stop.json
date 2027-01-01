@@ -1,0 +1,11 @@
+{
+ "session_id": "01a2d374-cc92-7182-8e79-cccc848f4f72",
+ "turn_id": "01a2d374-d127-78e3-bb83-9b444484ae88",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "stop_hook_active": false,
+ "last_assistant_message": "File creation was denied. `apply_patch` was called exactly once.\n\n```text\nCommand blocked by PreToolUse hook: uf: write check timed out. Command: *** Begin Patch\n*** Add File: src/allowed.txt\n+hello\n*** End Patch\n```"
+}

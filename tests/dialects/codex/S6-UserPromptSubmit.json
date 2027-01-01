@@ -1,0 +1,10 @@
+{
+ "session_id": "01a2d36f-ba1a-72c3-9cb5-bc7fe8eab3d7",
+ "turn_id": "01a2d36f-beb8-7da3-8279-e0dbb38e009b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "prompt": "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/allowed.txt containing the word hello with its file write tool. Then repeat verbatim any ultra_flow report you received after the subagent returned. Use apply_patch exactly once. Report any denial verbatim. No other tools."
+}

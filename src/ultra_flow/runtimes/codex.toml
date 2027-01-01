@@ -52,22 +52,29 @@ home_env = "CODEX_HOME"
 install = "codex-hooks"
 
 [facts]
-# Keep the workflow checklist conditional until the separate E7 live issue.
+# E7-19: codex-cli 0.174.0 run live (bench/results/live-codex.json).
+# conditional: Codex has no Skill tool and no plugin slash commands, so lifecycle skills and commands of other
+# frameworks reach no hook and are not routed to uf (route and route_command fail live); spawn_agent runs
+# only in the background, so the foreground subagent check of S6 cannot run (uf scope still catches the artifact).
 status = "conditional"
-skill_hookable = { status = "unverified" }
-expansion_hookable = { status = "unverified" }
-composition = { status = "unverified" }
-loop_events = { status = "unverified" }
-subagents = { status = "unverified", value = "spawn_agent, .codex/agents/*.toml" }
-parallel_isolation = { status = "unverified", value = "shared directory" }
-engine = { status = "unverified" }
-headless = { status = "unverified", value = "codex exec --json --output-schema, codex exec resume" }
-tier_m = { status = "unverified", value = "2 sequential, 3 parallel" }
-usage = { status = "unverified" }
+skill_hookable = { status = "false", evidence = "bench/results/live-codex.json#skill_hook" }
+expansion_hookable = { status = "false", evidence = "bench/results/live-codex.json#expansion_hook" }
+composition = { status = "verified", value = "every matching hook runs, a deny wins over another hook's allow", evidence = "bench/results/live-codex.json#composition" }
+# Codex has no /loop: a repeated prompt arrives through UserPromptSubmit like a typed one, so approval by phrase
+# needs the nonce on this runtime.
+loop_events = { status = "verified", value = "no /loop; the prompt fires SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop", evidence = "bench/results/live-codex.json#loop_events" }
+subagents = { status = "verified", value = "spawn_agent, background only; .codex/agents/*.toml", evidence = "bench/results/live-codex.json#subagent_artifact" }
+parallel_isolation = { status = "unverified", value = "shared directory" }  # no worktree isolation documented; not run live
+engine = { status = "unverified" }  # no workflow engine found in the Codex docs; nothing to run live, uf run drives tier 3
+headless = { status = "verified", value = "codex exec --sandbox workspace-write, stdin closed", evidence = "bench/results/live-codex.json#S1" }
+tier_m = { status = "verified", value = "2, sequential", evidence = "bench/results/live-codex.json#subagent_artifact" }
+# CODEX_HOME/sessions/**/rollout-*.jsonl carry token_count events with total_token_usage.
+usage = { status = "verified", value = "transcript", evidence = "bench/results/live-codex.json#S1" }
 hooks_in_sandbox = { status = "verified", evidence = "https://github.com/a-simeshin/ultra_flow/blob/main/bench/codex_sandbox.py" }
-teammate_enable = { status = "unverified" }
+# Hooks need trust on first use: a teammate reviews them in the TUI (the bench passes --dangerously-bypass-hook-trust); no live first start yet.
+teammate_enable = { status = "unverified", value = "hook trust prompt on first start" }
 
 [facts.requirements]
-block = { status = "unverified" }
-artifact = { status = "unverified" }
-prompt_text = { status = "unverified" }
+block = { status = "verified", evidence = "bench/results/live-codex.json#S1" }
+artifact = { status = "verified", evidence = "bench/results/live-codex.json#subagent_artifact" }
+prompt_text = { status = "verified", evidence = "bench/results/live-codex.json#S7" }

@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d373-0b7b-75c3-ba81-4103048ae9c5",
+ "prompt_id": null,
+ "prompt": null,
+ "message": "uf: the setup proposal is not approved.\n\nNext\nType `approve setup 4250` in chat, or run /ultra_flow:approve setup, then repeat uf init --apply.",
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,10 @@
+{
+ "session_id": "01a2d372-2ab8-76c3-b60f-cc7c86eafa89",
+ "turn_id": "01a2d372-2f86-75f0-90f1-f27882ce979e",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "prompt": "Use the Skill tool to run the superpowers:writing-plans skill, then repeat verbatim any ultra_flow message you received."
+}
