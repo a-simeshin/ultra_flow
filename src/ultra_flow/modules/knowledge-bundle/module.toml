@@ -1,0 +1,5 @@
+id = "knowledge-bundle"
+kind = "provider"
+description = "OKF pages shipped with uf and installed packs"
+command = ["uf", "module", "run", "knowledge-bundle"]
+default_mode = "warn"

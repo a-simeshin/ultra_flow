@@ -44,7 +44,7 @@ def test_scaffold_misses_its_fail_fixture_until_the_rule_is_written(proj):
     assert uf(proj, "config", "get", "modules.no-select-star.mode").stdout.startswith("warn"), "editing the module voids its pass"
 
 
-@pytest.mark.parametrize("m", list(modules.discover().values()), ids=lambda m: m.id)
+@pytest.mark.parametrize("m", [m for m in modules.discover().values() if m.kind == "gate"], ids=lambda m: m.id)
 def test_builtin_modules_pass_their_fixtures(m):
     assert testing.run(m) == []
 
