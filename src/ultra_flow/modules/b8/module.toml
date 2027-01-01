@@ -1,0 +1,6 @@
+id = "b8"
+description = "Reject commented-out code and TODOs without issue links"
+events = ["change_end"]
+command = ["uf", "module", "run", "b8"]
+default_mode = "off"
+fixtures = ["fixtures/fail", "fixtures/pass"]
