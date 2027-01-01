@@ -1,4 +1,5 @@
 # Facts verified by bench/live.py on 2026-12-31 (prototype E8), Claude Code 2.1.330.
+# Workflow facts verified on 2027-01-01 with Claude Code 2.1.330 (docs/spikes/e11-claude-workflow.md).
 id = "claude-code"
 tested = ">=2.1.330,<2.2"
 config_dir = "~/.claude"
@@ -15,6 +16,13 @@ hook_timeout_seconds = 10
 on_failure = "block (onFailure: block, from 2.1.295)"
 usage = "transcript"
 hooks_in_sandbox = false
+# Project and plugin PreToolUse/PostToolUse hooks fire for tools of Workflow agents (agent_type "workflow-subagent"),
+# with or without isolation: "worktree"; the uf deny reaches the agent. Workflow itself returns at launch, so
+# PostToolUse for Workflow, Agent or Task never sees a builder's end: a separate agent runs `uf scope` and
+# returns its output through a JSON schema.
+workflow_hooks_fire = true
+workflow_check = "agent-runs-uf"
+workflow_spike_version = "2.1.330"
 notes = """
 Plugin at user scope; the live sandbox uses --plugin-dir with --setting-sources project.
 Deny: hookSpecificOutput.permissionDecision = deny, the reason reaches the model.
@@ -62,7 +70,7 @@ composition = { status = "verified", value = "matching hooks run in parallel, th
 loop_events = { status = "verified", value = "headless /loop fires SessionStart, UserPromptSubmit, UserPromptExpansion, PreToolUse, PostToolUse, Stop", evidence = "bench/results/live-claude-code.json#loop_events" }
 subagents = { status = "verified", value = "Agent, parallel, background", evidence = "https://code.claude.com/docs/en/sub-agents" }
 parallel_isolation = { status = "verified", value = "isolation: worktree", evidence = "https://code.claude.com/docs/en/sub-agents" }
-engine = { status = "unverified", value = "Workflow (agent(), parallel(), pipeline())" }
+engine = { status = "verified", value = "Workflow (agent(), parallel(), pipeline())", evidence = "https://code.claude.com/docs/en/workflows" }
 headless = { status = "verified", value = "claude -p --output-format json --resume", evidence = "https://code.claude.com/docs/en/headless" }
 tier_m = { status = "unverified", value = 1 }
 usage = { status = "unverified" }
