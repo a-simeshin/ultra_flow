@@ -86,7 +86,8 @@ def _products(state):
     def of(path):
         names = tuple(profiles.for_file(state, path)) if state else ()
         if names not in cache:
-            parts = [config.product(state, n) for n in names] or [("software", None, [])]
+            # a [[paths]] entry may name a profile only for its checks; an absent profile adds no product rules
+            parts = [config.product(state, n) for n in names if profiles.find(state, n)] or [("software", None, [])]
             kinds = {k for k, _, _ in parts if k != "software"}
             globs = None if any(g is None for _, g, _ in parts) else [g for _, gs, _ in parts for g in gs]
             # A path shared by several profiles counts as documentation when any of them ships documents.
