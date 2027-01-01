@@ -42,7 +42,7 @@ def page(text: str) -> tuple[dict, str]:
     return fields, text[match.end():]
 
 
-BUILTIN = {f"knowledge-{layer}": layer for layer in ("project", "user", "obsidian", "bundle", "command", "mcp")}
+BUILTIN = {f"knowledge-{layer}": layer for layer in ("project", "user", "context7", "obsidian", "bundle", "command", "mcp")}
 
 
 def roots(layer: str, directory: Path | None) -> list[Path]:
@@ -65,6 +65,10 @@ def dictionary(body: str):
 
 def provide(layer: str, req: dict) -> dict:
     """A built-in provider: operations search (by tags), fetch (one page by path) and version (of the layer)."""
+    if layer == "context7":
+        from ultra_flow.context import context7
+
+        return context7.provide(req)
     if layer == "obsidian":
         from ultra_flow.context import obsidian
 
@@ -191,18 +195,21 @@ def valid_page(item: object) -> bool:
 
 
 def select(directory: Path | None, requested: set[str], vocab: bool = False,
-           budget: int | None = None, exceptions: frozenset[str] = frozenset()) -> tuple[list | dict, list[tuple[str, str]]]:
+           budget: int | None = None, exceptions: frozenset[str] = frozenset(),
+           root: Path | None = None) -> tuple[list | dict, list[tuple[str, str]]]:
     """Collect provider results and report unavailable providers separately."""
     cfg = config.load(directory)
     items, known, unavailable = [], set(), []
     for m in providers(directory):
         mode = config.mode(cfg, m.id)
-        if mode == "off":
+        if mode == "off" or (vocab and m.id == "knowledge-context7"):
             continue
         prefix = f"modules.{m.id}.params."
         params = {**m.params, **{k.removeprefix(prefix): v for k, (v, _) in cfg.items() if k.startswith(prefix)}}
         req = {"schema_version": protocol.SCHEMA_VERSION, "module": m.id, "operation": "search", "tags": sorted(requested),
                "state": str(directory) if directory else None, "params": params, "mode": mode}
+        if m.id == "knowledge-context7" and root:
+            req["project"] = str(root)
         own = m.id in BUILTIN and m.path.is_relative_to(modules.builtin_dir())
         try:
             if m.pack:
@@ -263,7 +270,7 @@ def run(args: argparse.Namespace) -> int:
         if args.task:
             more, exceptions = task_tags(directory, args.task)
             tags.update(more)
-        result, unavailable = select(directory, tags, args.vocab, args.budget, exceptions)
+        result, unavailable = select(directory, tags, args.vocab, args.budget, exceptions, p.root if p else None)
     except (OSError, ValueError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1
