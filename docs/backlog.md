@@ -1078,6 +1078,16 @@ Gaps the packs must close: Vue single-file components have no grammar on PyPI; d
 3. **Wave 3:** php with laravel and symfony, c, cpp, kotlin with android and ktor, dart and flutter, react-native, swift and swiftui, ruby and rails, svelte.
 4. **Data add-ons with E12:** pydata, dbt, pyspark.
 
+### Knowledge value review
+
+Pack knowledge is not a retelling of tool documentation: Context7 already serves the docs at the project's versions.
+A page earns its place only when it states a current engineering practice for the stack (how to structure, test, verify
+and ship the thing most effectively and correctly), with the reason, a recommended default and the trade-off, as the
+community practises it now. After each wave, an adversarial review challenges every page of the wave's packs: is it a
+doc paraphrase, is it outdated against the current state of practice (checked against recent sources, with the date), is
+it generic advice that fits any stack, would an expert on the stack disagree. Pages that fail are rewritten or deleted;
+the review report lists each page with its verdict and sources.
+
 ## Execution on the native engine
 
 ultra_flow defines the contract, including the change, tasks with `Files` and `Tests`, gates, and approval. The engine adapter decides how to execute tasks using the engine's own capabilities. This follows the rule “look for native features first when building on another system.”

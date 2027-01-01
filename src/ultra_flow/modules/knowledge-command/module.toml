@@ -1,0 +1,6 @@
+id = "knowledge-command"
+kind = "provider"
+description = "Read corporate knowledge through configured commands"
+command = ["uf", "module", "run", "knowledge-command"]
+default_mode = "warn"
+fail = "open"

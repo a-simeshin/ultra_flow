@@ -1,0 +1,6 @@
+id = "knowledge-mcp"
+kind = "provider"
+description = "Read corporate knowledge through configured MCP tools"
+command = ["uf", "module", "run", "knowledge-mcp"]
+default_mode = "warn"
+fail = "open"

@@ -295,4 +295,4 @@ def main(module_id: str) -> int:
         return 0
     print(json.dumps(BUILTINS[module_id](json.loads(sys.stdin.read() or "{}"))))
     return 0
-BUILTINS |= {f"knowledge-{layer}": _knowledge(layer) for layer in ("project", "user", "obsidian", "bundle")}
+BUILTINS |= {f"knowledge-{layer}": _knowledge(layer) for layer in ("project", "user", "obsidian", "bundle", "command", "mcp")}
