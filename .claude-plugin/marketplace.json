@@ -147,6 +147,16 @@
       "name": "uf-rails",
       "source": "./packs/uf-rails",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-swift",
+      "source": "./packs/uf-swift",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-swiftui",
+      "source": "./packs/uf-swiftui",
+      "version": "0.1.0"
     }
   ]
 }

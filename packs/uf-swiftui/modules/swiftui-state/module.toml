@@ -1,0 +1,5 @@
+id = "swiftui-state"
+description = "Keep view-owned SwiftUI state private"
+events = ["task_end"]
+scope = ["**/*.swift"]
+command = ["python", "{dir}/../validate.py", "swiftlint", "lint", "--strict", "--only-rule", "private_swiftui_state"]

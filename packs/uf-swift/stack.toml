@@ -1,0 +1,40 @@
+versions = ">=6.2"
+knowledge = "knowledge"
+validators = ["swift-format", "swiftlint"]
+
+[detect]
+markers = ["Package.swift", "project.pbxproj", ".swift-format", ".swiftlint.yml"]
+
+[commands]
+bootstrap = ["swift", "package", "resolve"]
+format = ["swift", "format", "format", "--in-place", "{files}"]
+lint = ["swiftlint", "lint", "--strict"]
+typecheck = ["swift", "build"]
+audit = ["swift", "build", "-Xswiftc", "-strict-memory-safety", "-Xswiftc", "-warnings-as-errors"]
+test = ["swift", "test", "--xunit-output", "junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["swift", "test", "--xunit-output", "junit.xml"]
+full = ["swift", "test", "--configuration", "release", "--xunit-output", "junit.xml"]
+
+[paths]
+tests = ["**/Tests/**", "**/*Tests/**", "**/*Tests.swift"]
+generated = ["**/.build/**", "**/DerivedData/**", "**/*.generated.swift"]
+lockfiles = ["Package.resolved"]
+
+[grammar]
+package = "tree-sitter-swift"
+comments = ["//", "/*"]
+
+[tokens.sleep]
+rules = [
+    { id = "Thread.sleep", pattern = 'Thread.sleep(', in = "code" },
+    { id = "Task.sleep", pattern = 'Task.sleep(', in = "code" },
+]
+
+[tokens.clock_random]
+rules = [
+    { id = "Date", pattern = 'Date(', in = "code" },
+    { id = "UUID", pattern = 'UUID(', in = "code" },
+]
