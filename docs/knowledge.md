@@ -54,3 +54,43 @@ links become relative to their page. A leading slash refers to the base root.
 Without `--no-push`, a clean validation in a Git base with a remote publishes
 Markdown changes to `origin` (or the first available remote). A failed push
 exits with code 2. Run the same command again to retry the push.
+
+## Corporate knowledge
+
+Configure a read-only command or MCP server in user or project config. Only
+use trusted executables and tools. Each provider stays idle until configured.
+Set its module mode to `off` to disable it.
+
+```toml
+[modules.knowledge-command.params]
+id = "handbook"
+spaces = ["engineering"]
+search = ["wiki-cli", "search"]
+fetch = ["wiki-cli", "get"]
+version = ["wiki-cli", "revision"]
+timeout = 5
+
+[modules.knowledge-mcp.params]
+id = "intranet"
+spaces = ["platform"]
+command = ["wiki-mcp", "--stdio"]
+search = "wiki_search"
+fetch = "wiki_get"
+version = "wiki_version"
+timeout = 10
+```
+
+Each command reads one JSON object on stdin and prints one JSON object on
+stdout. MCP tools receive the same input as their arguments and return the
+object in `structuredContent` or as JSON in a text block. Every input includes
+`spaces` (default `[]`). Search also receives the requested `tags` or `text`,
+and fetch receives `path`. The provider returns `{"items": [...]}` for search,
+`{"item": ...}` or `{"item": null}` for fetch and `{"version": "7"}` for version.
+Pages need string fields `path`, `version` and `body`. Ultra Flow assigns
+`command:handbook` or `mcp:intranet` from the configuration above.
+
+Each MCP operation starts a fresh stdio session using protocol 2025-11-25.
+Only configured tools advertised by the server are called. Resource links
+are never followed. The timeout in seconds (default 10) covers the whole
+operation. Failures produce an unavailable warning and leave local pages
+available.
