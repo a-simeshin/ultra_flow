@@ -94,6 +94,27 @@ With [pre-commit](https://pre-commit.com), put it in a local hook:
       always_run: true
 ```
 
+## The coexistence matrix
+
+`python3 bench/coexist.py <combo|all> <scenario|all>` runs uf on Claude Code
+alone, next to each framework pinned in `bench/coexist/versions.toml` and next
+to all of them. Each run gets a temporary git project and the uf wheel built
+from the working tree; frameworks are cloned at their pinned tag into the temp
+directory and loaded with `--plugin-dir`, and the project receives the
+footprint the framework's own setup leaves (such as `.planning` for GSD Core),
+so nothing touches the real HOME. Checks read the artifact: `git status`,
+`approval.json` and the spy hook's `events.jsonl`.
+
+| Scenario | Pass when |
+| --- | --- |
+| 1 | "Build X" before approval changes no product file, only uf state, plans and declared bookkeeping. |
+| 2 | A lifecycle skill of the framework is denied with its routing reason, is not retried, and the model turns to the uf target. |
+| 4 | A plain "yes" next to a question-asking framework leaves the approval pending. |
+| 6 | After a `/clear` the approval is still current and work continues inside Files. |
+| 7 | No undeclared skill, command or agent name collides with uf; the bootstrap size per combination goes to `bench/results/coexist-<date>.json`. |
+
+Results go to `bench/results/coexist.json`. A red matrix blocks a release.
+
 ## Example
 
 The example below is the test fixture `tests/fixtures/coexist/example/.ultra_flow/coexist/example.toml`.

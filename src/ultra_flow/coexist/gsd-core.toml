@@ -6,6 +6,7 @@ write_mcp_tools = []
 bookkeeping_paths = [".planning/**"]
 question_skills = ["gsd:discuss-phase", "gsd-discuss-phase"]
 git_guards = ["agent-*", "worktree-agent-*"]
+name_collisions = ["next"]
 
 [detect]
 plugin_ids = ["gsd-core"]
