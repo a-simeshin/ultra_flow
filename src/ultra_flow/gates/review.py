@@ -43,7 +43,8 @@ def runs(project: Project, change: str) -> list[dict]:
     out = []
     for i, m in enumerate(heads):
         body = text[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
-        out.append({"model": m[1], "cycle": int(m[2]), "verdict": _field(body, "Verdict"), "plan_hash": _field(body, "Plan hash")})
+        out.append({"model": m[1], "cycle": int(m[2]), "verdict": _field(body, "Verdict"), "plan_hash": _field(body, "Plan hash"),
+                    "findings": body.split("\nPlan hash: ", 1)[-1].partition("\n")[2].strip()})
     return out
 
 
