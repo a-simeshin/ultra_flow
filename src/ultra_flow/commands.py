@@ -21,6 +21,7 @@ from ultra_flow import (
     formatting,
     init,
     install,
+    knowledge_setup,
     lifecycle,
     locate,
     lock,
@@ -100,6 +101,7 @@ def _hook(args: argparse.Namespace) -> int:
 
 COMMANDS["init"] = ("propose project settings for approval", init.add, init.run)
 COMMANDS["install"] = ("install a runtime adapter", install.add, install.run)
+COMMANDS["knowledge"] = ("detect knowledge sources for setup", knowledge_setup.add, knowledge_setup.run)
 COMMANDS["context"] = ("select OKF pages by task tags", context.add, context.run)
 COMMANDS["ci"] = ("print CI templates", _ci_args, _ci)
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)

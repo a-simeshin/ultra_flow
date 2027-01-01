@@ -110,11 +110,19 @@ def _apply(state_dir: Path, key: str, value: object, user: bool) -> Path:
     return path
 
 
+# Optional provider parameters have no manifest defaults. An unconfigured MCP provider stays idle.
+KNOWLEDGE_KEYS = {
+    "modules.knowledge-obsidian.params.vaults",
+    "modules.knowledge-mcp.params.id",
+    "modules.knowledge-mcp.params.spaces",
+}
+
+
 def set_value(state_dir: Path, key: str, raw: str, user: bool = False) -> str:
     """Write a tightening, or record a relaxation for approval; the line to print."""
     _check_key(key)
     cfg = config.load(state_dir)
-    if key not in cfg and key.split(".")[0] not in config.TABLES | config.SCALARS:
+    if key not in cfg and key not in KNOWLEDGE_KEYS and key.split(".")[0] not in config.TABLES | config.SCALARS:
         raise config.ConfigError(f"{key}: unknown key")
     value, old = _parse(raw), cfg.get(key, (None, ""))[0]
     path = _layer(state_dir, user)
