@@ -11,6 +11,7 @@ from ultra_flow import (
     __version__,
     approval_cli,
     config_cli,
+    context,
     doctor,
     done,
     failures,
@@ -64,6 +65,7 @@ def _hook(args: argparse.Namespace) -> int:
     return fast.main(args.runtime, args.event)
 
 
+COMMANDS["context"] = ("select OKF pages by task tags", context.add, context.run)
 COMMANDS["ci"] = ("print CI templates", _ci_args, _ci)
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
 COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
