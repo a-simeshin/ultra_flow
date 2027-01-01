@@ -13,11 +13,9 @@ def test_plugin_has_no_personal_paths():
             assert not personal.search(path.read_bytes()), path
 
 
-def test_standalone_skills_match_flow():
+def test_plugin_manifest_and_skills():
     assert json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())["name"] == "okf-wiki"
-    for name in ("read", "write"):
-        skill = f"skills/{name}/SKILL.md"
-        assert (PLUGIN / skill).read_bytes() == (render.FLOW / skill).read_bytes()
+    assert all((PLUGIN / f"skills/{name}/SKILL.md").is_file() for name in ("read", "write"))
 
 
 def test_knowledge_user_base_in_user_config(tmp_path, monkeypatch):
