@@ -27,9 +27,11 @@ def plan_of(state_dir: Path, change: str) -> str:
 def approval_hash(state_dir: Path, change: str) -> tuple[str, str]:
     plan, cfg, rules, review = plan_of(state_dir, change), config.config_hash(state_dir), _principles(state_dir), _review(state_dir, change)
     picture = _visual(state_dir, change)
+    contract = state.read_json(_change(state_dir, change) / "contract.json")
+    waived = ",".join(sorted(contract.get("knowledge_exceptions", [])))  # a manual contract.json edit has no plan hash
     # no principles.toml, review.md or visual.html: the hash stays as before
     text = (f"{plan}\n{cfg}" + (f"\n{rules}" if rules else "") + (f"\nreview {review}" if review else "")
-            + (f"\nvisual {picture}" if picture else ""))
+            + (f"\nvisual {picture}" if picture else "") + (f"\nexceptions {waived}" if waived else ""))
     return hashlib.sha256(text.encode()).hexdigest(), cfg
 
 

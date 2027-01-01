@@ -142,10 +142,22 @@ def render(item: dict) -> str:
     return f"[{item['source']}] {item['path']} ({item['version']}{suffix})\n{item['body']}\n"
 
 
-def report(items: list[dict], requested: set[str], budget: int | None) -> dict:
-    """Resolve topics before budgeting so an oversized winner cannot revive a lower rule."""
+def enforced(item: dict) -> bool:
+    """An internal or corporate page marked enforce: true; project, user, Context7 and bundle pages cannot enforce."""
+    return PRIORITY.get(item["source"], 3) == 3 and item.get("enforce") is True
+
+
+def report(items: list[dict], requested: set[str], budget: int | None, exceptions: frozenset[str] = frozenset()) -> dict:
+    """Resolve topics before budgeting so an oversized winner cannot revive a lower rule.
+
+    An enforced page outranks every other source; a project page wins over it only on a topic the change lists in
+    knowledge_exceptions, which the human approved.
+    """
     def rank(item):
-        return PRIORITY.get(item["source"], 3), -len(requested.intersection(item.get("tags", [])))
+        level = PRIORITY.get(item["source"], 3)
+        if enforced(item):
+            level = 0.5 if item["topic"] in exceptions else -1
+        return level, -len(requested.intersection(item.get("tags", [])))
 
     api_topics = {i["topic"] for i in items if i.get("kind") == "api" and PRIORITY.get(i["source"]) == 2}
     winners, overrides = {}, {}
@@ -155,9 +167,10 @@ def report(items: list[dict], requested: set[str], budget: int | None) -> dict:
         source, topic = item["source"], item["topic"]
         restriction = source in ("project", "user") and item.get("restricts") == topic and topic in api_topics
         if topic and not restriction:
-            winner = winners.setdefault(topic, source)
-            if winner != source:
-                overrides[f"{winner} overrides {source} on {topic}"] = None
+            winner = winners.setdefault(topic, item)
+            if winner["source"] != source:
+                label = f"{winner['source']} (enforced)" if enforced(winner) else winner["source"]
+                overrides[f"{label} overrides {source} on {topic}"] = None
                 continue
         if remaining is not None:
             size = len(render(item))
@@ -178,7 +191,7 @@ def valid_page(item: object) -> bool:
 
 
 def select(directory: Path | None, requested: set[str], vocab: bool = False,
-           budget: int | None = None) -> tuple[list | dict, list[tuple[str, str]]]:
+           budget: int | None = None, exceptions: frozenset[str] = frozenset()) -> tuple[list | dict, list[tuple[str, str]]]:
     """Collect provider results and report unavailable providers separately."""
     cfg = config.load(directory)
     items, known, unavailable = [], set(), []
@@ -206,10 +219,11 @@ def select(directory: Path | None, requested: set[str], vocab: bool = False,
             items.append({**item, "topic": topic, "source": item["source"] if own else m.id,
                           "stale": stale(item, params.get("freshness_days"))})
         known.update(v for v in out.get("vocab", []) if isinstance(v, str))
-    return (sorted(known) if vocab else report(items, requested, budget)), unavailable
+    return (sorted(known) if vocab else report(items, requested, budget, exceptions)), unavailable
 
 
-def task_tags(directory: Path | None, ref: str) -> set[str]:
+def task_tags(directory: Path | None, ref: str) -> tuple[set[str], frozenset[str]]:
+    """The task's tags and its change's approved knowledge exceptions."""
     change, _, task_id = ref.partition("/")
     check_name(change)
     if not task_id or "/" in task_id:
@@ -222,7 +236,7 @@ def task_tags(directory: Path | None, ref: str) -> set[str]:
             tags = task.get("tags", [])
             if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
                 raise ValueError(f"{ref}: expected a list of tags")
-            return set(tags)
+            return set(tags), frozenset(contract.get("knowledge_exceptions", []))
     raise ValueError(f"unknown task: {ref}")
 
 
@@ -245,9 +259,11 @@ def run(args: argparse.Namespace) -> int:
         p = project.find(Path(args.project), shared=True)
         directory = p.state if p else None
         tags = {t.strip() for t in (args.tags or "").split(",") if t.strip()}
+        exceptions = frozenset()
         if args.task:
-            tags.update(task_tags(directory, args.task))
-        result, unavailable = select(directory, tags, args.vocab, args.budget)
+            more, exceptions = task_tags(directory, args.task)
+            tags.update(more)
+        result, unavailable = select(directory, tags, args.vocab, args.budget, exceptions)
     except (OSError, ValueError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1
