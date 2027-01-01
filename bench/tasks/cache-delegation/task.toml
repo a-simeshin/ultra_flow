@@ -1,0 +1,14 @@
+# MIT license. See LICENSE at the pinned revision.
+repo = "https://github.com/tkem/cachetools.git"
+sha = "b8a9bd911937cfaa590fd9d5c768bcff72ccd4ae"
+profile = "software"
+prompt = """
+Refactor only src/cachetools/keys.py. Remove duplicate key construction in
+methodkey and typedmethodkey. Each must call the module's current hashkey or
+typedkey respectively exactly once and return its result unchanged. Drop only
+the positional receiver, preserve keyword self and keep all tuple formats."""
+timeout = 600
+
+[hidden_tests]
+path = "hidden"
+command = "PYTHONPATH=src python3 -m unittest discover -s hidden -p check.py"
