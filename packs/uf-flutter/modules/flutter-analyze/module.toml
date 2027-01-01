@@ -1,0 +1,8 @@
+id = "flutter-analyze"
+description = "Analyze the Flutter package for type errors and lint violations"
+events = ["task_end"]
+scope = ["**/*.dart", "**/pubspec.yaml", "**/analysis_options.yaml"]
+command = ["python", "{dir}/../validate.py", "flutter", "analyze", "--fatal-infos"]
+
+[params]
+timeout = 120

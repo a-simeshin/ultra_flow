@@ -1,0 +1,6 @@
+name = "uf-flutter"
+version = "0.1.0"
+kind = "framework"
+base = "uf-dart"
+requires_uf = ">=0.1,<0.2"
+profiles = ["software", "ui"]

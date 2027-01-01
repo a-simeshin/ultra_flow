@@ -157,6 +157,16 @@
       "name": "uf-swiftui",
       "source": "./packs/uf-swiftui",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-dart",
+      "source": "./packs/uf-dart",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-flutter",
+      "source": "./packs/uf-flutter",
+      "version": "0.1.0"
     }
   ]
 }

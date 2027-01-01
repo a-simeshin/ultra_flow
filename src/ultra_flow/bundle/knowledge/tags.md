@@ -19,6 +19,8 @@ type: Dictionary
 - cpp20: C++20 and later
 - csharp: C#
 - csharp14: C# 14 and later
+- dart: Dart
+- dart3: Dart 3.x
 - data: Data models and test data
 - db: Databases and persistence
 - django: Django
@@ -29,6 +31,8 @@ type: Dictionary
 - fastapi0100: FastAPI 0.100 and later
 - flask: Flask
 - flask3: Flask 3 and later
+- flutter: Flutter
+- flutter3: Flutter 3.x
 - frontend: User interfaces and browser applications
 - go: Go
 - go126: Go 1.26 and later

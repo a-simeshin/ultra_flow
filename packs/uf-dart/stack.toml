@@ -1,0 +1,55 @@
+versions = ">=3,<4"
+knowledge = "knowledge"
+validators = ["dart-analyze"]
+
+[detect]
+markers = ["pubspec.yaml"]
+
+[commands]
+bootstrap = ["dart", "pub", "get"]
+format = ["dart", "format", "{files}"]
+lint = ["dart", "analyze", "--fatal-infos"]
+typecheck = ["dart", "analyze"]
+audit = ["osv-scanner", "scan", "source", "."]
+test = ["dart", "test", "--reporter", "json", "--file-reporter", "json:dart-tests.jsonl"]
+junit = false
+# Resolve the verified language pack even when running from a nested package.
+converter = ["python", "-c", """
+import runpy
+from pathlib import Path
+from ultra_flow import packs, project
+pack = packs.read_lock(project.find(Path.cwd()).state)['uf-dart']
+pack.verify()
+runpy.run_path(str(pack.root / 'modules' / 'junit.py'), run_name='__main__')
+""", "--uf", "dart-tests.jsonl"]
+
+[commands.check]
+fast = ["dart", "test", "--fail-fast", "--file-reporter", "json:dart-tests.jsonl"]
+full = ["dart", "test", "--file-reporter", "json:dart-tests.jsonl"]
+
+[paths]
+tests = ["**/test/**", "**/integration_test/**", "**/*_test.dart"]
+generated = ["**/.dart_tool/**", "**/build/**", "**/*.g.dart", "**/*.freezed.dart", "**/*.mocks.dart"]
+lockfiles = ["pubspec.lock"]
+
+[grammar]
+package = "tree-sitter-dart"
+comments = ["//", "/*"]
+
+[tokens.sleep]
+rules = [
+    { id = "Future.delayed", pattern = 'Future.delayed(', in = "code" },
+    { id = "sleep", pattern = 'sleep(', in = "code" },
+]
+
+[tokens.mock_framework]
+rules = [
+    { id = "mockito", pattern = 'package:mockito/', in = "string" },
+    { id = "mocktail", pattern = 'package:mocktail/', in = "string" },
+]
+
+[tokens.clock_random]
+rules = [
+    { id = "DateTime.now", pattern = 'DateTime.now(', in = "code" },
+    { id = "Random", pattern = 'Random(', in = "code" },
+]
