@@ -1,3 +1,46 @@
+versions = ">=17"
+knowledge = "knowledge"
+validators = ["spotless", "pmd", "maven-compile", "jacoco", "ossindex"]
+
+[detect]
+markers = ["mvnw", "mvnw.cmd", "gradlew", "gradlew.bat", "pom.xml", "build.gradle", "build.gradle.kts"]
+dependencies = []
+
+# Suggestions for approval. Select only the plugins configured by the team.
+[commands]
+junit = true
+bootstrap = 'if [ -f mvnw ]; then ./mvnw -q validate; else ./gradlew help; fi'
+format = 'if [ -f mvnw ]; then ./mvnw -q spotless:apply; else ./gradlew spotlessApply; fi'
+lint = 'if [ -f mvnw ]; then ./mvnw -q checkstyle:check pmd:check; else ./gradlew checkstyleMain checkstyleTest pmdMain pmdTest; fi'
+typecheck = 'if [ -f mvnw ]; then ./mvnw -q test-compile; else ./gradlew testClasses; fi'
+audit = 'if [ -f mvnw ]; then ./mvnw -q ossindex:audit; else ./gradlew ossIndexAudit; fi'
+test = 'if [ -f mvnw ]; then ./mvnw -q test; else ./gradlew test; fi'
+
+[commands.check]
+fast = 'if [ -f mvnw ]; then ./mvnw -q test; else ./gradlew test; fi'
+full = 'if [ -f mvnw ]; then ./mvnw -q verify; else ./gradlew check; fi'
+
+[commands.windows]
+bootstrap = 'if exist .\mvnw.cmd (.\mvnw.cmd -q validate) else (.\gradlew.bat help)'
+format = 'if exist .\mvnw.cmd (.\mvnw.cmd -q spotless:apply) else (.\gradlew.bat spotlessApply)'
+lint = 'if exist .\mvnw.cmd (.\mvnw.cmd -q checkstyle:check pmd:check) else (.\gradlew.bat checkstyleMain checkstyleTest pmdMain pmdTest)'
+typecheck = 'if exist .\mvnw.cmd (.\mvnw.cmd -q test-compile) else (.\gradlew.bat testClasses)'
+audit = 'if exist .\mvnw.cmd (.\mvnw.cmd -q ossindex:audit) else (.\gradlew.bat ossIndexAudit)'
+test = 'if exist .\mvnw.cmd (.\mvnw.cmd -q test) else (.\gradlew.bat test)'
+
+[commands.windows.check]
+fast = 'if exist .\mvnw.cmd (.\mvnw.cmd -q test) else (.\gradlew.bat test)'
+full = 'if exist .\mvnw.cmd (.\mvnw.cmd -q verify) else (.\gradlew.bat check)'
+
+[paths]
+tests = ["**/src/test/**", "**/src/integrationTest/**", "**/*Test.java", "**/*Tests.java", "**/*IT.java"]
+generated = ["**/target/**", "**/build/**", "**/.gradle/**"]
+lockfiles = ["gradle.lockfile", "buildscript-gradle.lockfile"]
+
+[grammar]
+package = "tree-sitter-java"
+comments = ["//", "/*", "*/"]
+
 [tokens.mock_framework]
 rules = [
     { id = "Mockito", pattern = 'Mockito', in = "code" },

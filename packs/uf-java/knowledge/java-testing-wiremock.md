@@ -3,7 +3,7 @@ type: Reference
 title: "External API Tests (WireMock)"
 topic: java-testing-wiremock
 version: 1
-tags: [java, testing, http, mocking]
+tags: [java, java17, java25, testing, http, mocking]
 ---
 ## 11. External API Tests (WireMock)
 

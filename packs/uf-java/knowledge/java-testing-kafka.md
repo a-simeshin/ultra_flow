@@ -3,7 +3,7 @@ type: Reference
 title: "Kafka Integration Tests"
 topic: java-testing-kafka
 version: 1
-tags: [java, testing, messaging]
+tags: [java, java17, java25, testing, messaging]
 ---
 ## 9. Kafka Integration Tests
 

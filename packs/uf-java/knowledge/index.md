@@ -1,5 +1,6 @@
 # knowledge
 
+- [Choosing Java build checks](java-build.md): Reference
 - [Java coding conventions](java-patterns-basics.md): Reference
 - [Error handling in Spring Boot](java-patterns-errors.md): Reference
 - [Named constants and resource management](java-patterns-java17-2.md): Reference

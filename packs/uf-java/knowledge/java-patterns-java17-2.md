@@ -3,7 +3,7 @@ type: Reference
 title: "Named constants and resource management"
 topic: java-patterns-java17-2
 version: 1
-tags: [java, code]
+tags: [java, java17, java25, code]
 ---
 ## 14. Named Constants
 
