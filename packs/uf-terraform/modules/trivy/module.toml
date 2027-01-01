@@ -1,0 +1,8 @@
+id = "trivy"
+description = "Scan infrastructure for misconfigurations"
+events = ["task_end"]
+scope = ["**/*.tf", "**/*.tf.json", "**/*.tofu", "**/*.tofu.json", "**/*.tftest.hcl", "**/*.tofutest.hcl", "**/*.tftest.json", "**/*.tofutest.json"]
+command = ["python", "{dir}/../validate.py", "trivy", "config", "--exit-code", "1", "."]
+
+[params]
+timeout = 120

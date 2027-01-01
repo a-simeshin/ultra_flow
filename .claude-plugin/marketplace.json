@@ -72,6 +72,11 @@
       "name": "uf-cpp",
       "source": "./packs/uf-cpp",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-terraform",
+      "source": "./packs/uf-terraform",
+      "version": "0.1.0"
     }
   ]
 }
