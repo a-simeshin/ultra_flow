@@ -1,0 +1,48 @@
+versions = ">=5" # Bash 5+. The Windows commands require PowerShell 7.5+.
+knowledge = "knowledge"
+validators = ["shfmt", "shellcheck", "psscriptanalyzer"]
+
+[detect]
+markers = [".shellcheckrc", "shellcheckrc", ".bashrc", "PSScriptAnalyzerSettings.psd1", "PesterConfiguration.psd1", "build.ps1", "build.sh"]
+
+[commands]
+bootstrap = ["bats", "--version"]
+format = ["shfmt", "-w", "--", "{files}"]
+lint = ["find", ".", "(", "-name", ".git", "-o", "-name", ".ultra_flow", ")", "-prune", "-o", "-type", "f", "(", "-name", "*.sh", "-o", "-name", "*.bash", "-o", "-name", "*.bats", ")", "-exec", "shellcheck", "-f", "gcc", "--", "{}", "+"]
+test = ["bats", "--report-formatter", "junit", "--recursive", "tests"]
+junit = true
+
+[commands.check]
+fast = ["bats", "--report-formatter", "junit", "--recursive", "tests"]
+full = ["bats", "--report-formatter", "junit", "--recursive", "tests"]
+
+# Use the same overrides on other hosts for a PowerShell-only project.
+[commands.windows]
+bootstrap = ["pwsh", "-NoProfile", "-Command", "Import-Module Pester, PSScriptAnalyzer -ErrorAction Stop"]
+format = ["pwsh", "-NoProfile", "-CommandWithArgs", "$ErrorActionPreference = 'Stop'; foreach ($file in $args) { Set-Content -LiteralPath $file -NoNewline -Value (Invoke-Formatter -ScriptDefinition (Get-Content -Raw -LiteralPath $file)) }", "{files}"]
+lint = ["pwsh", "-NoProfile", "-Command", "Invoke-ScriptAnalyzer -Path . -Recurse -EnableExit -ErrorAction Stop"]
+test = ["pwsh", "-NoProfile", "-Command", "Invoke-Pester -Configuration (New-PesterConfiguration -Hashtable @{Run=@{Exit=$true}; TestResult=@{Enabled=$true; OutputFormat='JUnitXml'; OutputPath='junit.xml'}})"]
+
+[commands.windows.check]
+fast = ["pwsh", "-NoProfile", "-Command", "Invoke-Pester -Configuration (New-PesterConfiguration -Hashtable @{Run=@{Exit=$true}; TestResult=@{Enabled=$true; OutputFormat='JUnitXml'; OutputPath='junit.xml'}})"]
+full = ["pwsh", "-NoProfile", "-Command", "Invoke-Pester -Configuration (New-PesterConfiguration -Hashtable @{Run=@{Exit=$true}; TestResult=@{Enabled=$true; OutputFormat='JUnitXml'; OutputPath='junit.xml'}})"]
+
+[paths]
+tests = ["**/tests/**", "**/*.bats", "**/*.Tests.ps1"]
+generated = ["**/report.xml", "**/junit.xml", "**/TestResults.xml"]
+lockfiles = []
+
+[grammar]
+package = "tree-sitter-bash"
+comments = ["#", "<#"]
+
+[tokens.sleep]
+rules = [
+    { id = "sleep", pattern = 'sleep', in = "code" },
+    { id = "Start-Sleep", pattern = 'Start-Sleep', in = "code" },
+]
+
+[tokens.mock_framework]
+rules = [
+    { id = "Pester.Mock", pattern = 'Mock', in = "code" },
+]
