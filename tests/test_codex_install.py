@@ -51,12 +51,16 @@ def test_local_edits_survive_reinstall(tmp_path):
 def test_write_matcher_and_deadlines():
     hooks = json.loads(render.render_all()["codex"]["hooks.json"])["hooks"]
     assert all(handler["timeout"] > 0 for groups in hooks.values() for group in groups for handler in group["hooks"])
-    for kind in ("PreToolUse", "PostToolUse"):
-        group, = hooks[kind]
-        assert re.search(group["matcher"], "apply_patch")
-        assert not any(re.search(group["matcher"], name) for name in ("Bash", "spawn_agent", "mcp__test__apply_patch"))
-    handler = hooks["PreToolUse"][0]["hooks"][0]
-    assert all("exit 2" in handler[key] for key in ("command", "commandWindows"))
+    write, shell = hooks["PreToolUse"]
+    assert re.search(write["matcher"], "apply_patch")
+    assert not any(re.search(write["matcher"], name) for name in ("Bash", "spawn_agent", "mcp__test__apply_patch"))
+    assert all("exit 2" in write["hooks"][0][key] for key in ("command", "commandWindows"))
+    # profile deny_commands (terraform apply) reach uf through the shell tool; best effort, not fail closed
+    assert all(re.search(shell["matcher"], name) for name in ("Bash", "exec_command"))
+    assert "exit 2" not in shell["hooks"][0]["command"]
+    post, = hooks["PostToolUse"]
+    assert all(re.search(post["matcher"], name) for name in ("apply_patch", "spawn_agent"))
+    assert not re.search(post["matcher"], "mcp__test__apply_patch")
 
 
 @pytest.mark.parametrize(("shell", "field", "prefix"), [("bash", "commandWindows", "bash -c"), ("powershell", "command", "pwsh ")])

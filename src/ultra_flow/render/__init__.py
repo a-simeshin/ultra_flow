@@ -121,8 +121,8 @@ def codex(runtime: dict, flow: dict) -> dict[str, str]:
         event = native_event(runtime, h["kind"])
         if event not in runtime["hooks"]:
             continue
-        tools = [t for t in h.get("tools", []) if t in ("write", "edit", "skill")]
-        if h.get("tools") and not tools:
+        names = matcher(runtime, h.get("tools", []))  # shell (profile deny_commands) and agent (S6 check) too
+        if h.get("tools") and not names:
             continue
         command = f"uf hook codex {event}"
         handler = {"type": "command", "command": command, "timeout": h["timeout"]}
@@ -131,9 +131,9 @@ def codex(runtime: dict, flow: dict) -> dict[str, str]:
             handler["command"] += " || exit 2"
             handler["commandWindows"] = command + "; if (-not $?) { exit 2 }"
         group = {"hooks": [handler]}
-        if tools:
-            group["matcher"] = f"^({matcher(runtime, tools)})$"
-        hooks[event] = [group]
+        if h.get("tools"):
+            group["matcher"] = f"^({names})$"
+        hooks.setdefault(event, []).append(group)
     out = {runtime["artifacts"]["hooks"]: dump({"hooks": hooks})}
     for path, text in prompts(runtime, flow, "agents").items():
         _, header, body = text.split("---", 2)
