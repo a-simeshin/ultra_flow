@@ -101,7 +101,10 @@ def discover(project_state: Path | None = None, packs: list[Path] | None = None)
     if project_state and "ponytail" in found:
         from ultra_flow import coexist
 
-        if any(d["id"] == "ponytail" for d in coexist.present(project_state.parent)):
+        # Only the repository counts, not this machine's plugins: the default enters the config hash an approval
+        # binds to, so a teammate or a runtime with another HOME must see the same mode.
+        descriptors, _ = coexist.load(project_state.parent)
+        if "ponytail" in descriptors and coexist._on_disk(project_state.parent, descriptors["ponytail"]["detect"]):
             found["ponytail"] = replace(found["ponytail"], default_mode="warn")
     return found
 

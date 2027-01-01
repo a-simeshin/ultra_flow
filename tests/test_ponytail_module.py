@@ -35,6 +35,18 @@ def test_modes(plan):
         assert ("## Reused" in result.stderr) == bool(code)
 
 
+def test_a_plugin_on_this_machine_keeps_the_default_off(plan, monkeypatch, tmp_path):
+    state = plan.parents[2] / ".ultra_flow"
+    home = tmp_path / "claude"
+    (home / "plugins").mkdir(parents=True)
+    (home / "plugins/installed_plugins.json").write_text(json.dumps({"version": 2, "plugins": {"ponytail@market": [{"version": "4.8.4"}]}}))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home))
+    before = config.config_hash(state)
+    assert modules.discover(state)["ponytail"].default_mode == "off"
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "none"))
+    assert config.config_hash(state) == before  # an approval stays valid under another HOME
+
+
 @pytest.mark.parametrize("index", range(4))
 def test_requires_every_field(plan, index):
     root = plan.parents[2]
