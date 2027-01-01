@@ -121,3 +121,7 @@ extras/
 
 # Task manager data
 apps/task-manager/data/__pycache__/
+
+# Local benchmark output
+/bench/results/*
+!/bench/results/reports/
