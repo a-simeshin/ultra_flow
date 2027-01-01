@@ -13,14 +13,14 @@ from ultra_flow.hooks.event import Event, Verdict
 def _update(event: Event) -> Verdict | None:
     from ultra_flow import update
 
-    return update.session_start(event)
+    return update.hook(event)
 
 
 GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
     "pre_tool": [gates.write_gate],
     "post_tool": [gates.post_tool],
     "session_start": [health.session_start, gates.bootstrap, _update],  # health first: the bootstrap reports what it found
-    "prompt": [gates.switched, gates.turn_start, gates.bootstrap, gates.auto_mode, gates.approve_by_phrase],  # turn start first: an approval by phrase moves the state
+    "prompt": [gates.switched, gates.turn_start, gates.bootstrap, gates.auto_mode, gates.approve_by_phrase, _update],  # turn start first: an approval by phrase moves the state
     "prompt_expansion": [gates.auto_mode, gates.approve_by_phrase],
     "cwd_changed": [gates.cwd_changed],
     "stop": [gates.stop_gate],
@@ -35,6 +35,8 @@ def run(runtime: str, name: str, stdin: str) -> dict | None:
     try:
         payload = json.loads(stdin or "{}")
         if problems := health.format_problems(dialect.REQUIRED.get(name, {}), payload):
+            if os.environ.get("ULTRA_FLOW") == "off":
+                return None
             return dialects.output(dialect, name, failures.format_changed(runtime, name, payload, problems), None)
         event = dialect.parse(name, payload)
         session.count(event)
