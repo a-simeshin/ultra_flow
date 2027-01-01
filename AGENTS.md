@@ -50,20 +50,28 @@ issues titled `E8-01: ...` with labels `epic:<id>`, `size:<S|M>`,
 `executor:<claude|codex>` and `blocked` while dependencies are open. The
 `**Depends on:**` line of each task is the dependency graph.
 
-The loop, one task at a time:
+The loop works in batches: CI is slow (about 30 minutes, macOS is the
+bottleneck), so it runs once per batch, not once per task.
 
-1. `python3 dev/next_issue.py --sync` picks the next ready task.
-2. Label it `status:in-progress`; branch `<key>-<slug>` from `main`
-   (for example `e8-01-package-layout`).
-3. Implement exactly the issue scope. `executor:claude` tasks are done by
-   Claude Code itself; `executor:codex` tasks are delegated to Codex with the
-   issue body as the brief, and checked by artifact (diff, tests,
-   `git status --porcelain` empty).
-4. Open a PR with `Closes #<n>` and the acceptance checklist ticked with
-   evidence (commands and their results).
-5. Wait for CI. Red means fix, not report. Merge when green.
-6. Tick the task in its epic tracking issue; close the epic when every task
-   is closed. Run `dev/next_issue.py --sync` again.
+1. `python3 dev/next_issue.py --sync` lists the ready tasks; take several that
+   do not depend on each other (typically 5 to 10) into one batch.
+2. Label them `status:in-progress`; one branch `batch-<NN>` from `main` in one
+   worktree.
+3. Implement exactly each issue scope, one commit per task, titled with its key
+   (`E8-01: ...`). `executor:claude` tasks are done by Claude Code itself;
+   `executor:codex` tasks are delegated to Codex with the issue body as the
+   brief, on their own branch from the batch head, and checked by artifact
+   (diff, tests, `git status --porcelain` empty) before they are merged into
+   the batch branch.
+4. Run the checks locally after each task (`ruff`, `pytest`); a red task is
+   fixed before the next one starts. Live bench scenarios run locally too.
+5. Open one PR for the batch: a `Closes #<n>` line for every task and, per
+   task, the acceptance checklist ticked with evidence (commands and their
+   results).
+6. Wait for CI. Red means fix, not report. Merge when green. CI runs on pull
+   requests only; a merged PR was already tested on its merge ref.
+7. Tick the tasks in their epic tracking issues; close an epic when every task
+   is closed. Start the next batch.
 
 If a task turns out wrong or too big, edit or split the issue (keeping its key
 prefix) before writing code, and say why in a comment. Decisions not covered
