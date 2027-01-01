@@ -92,6 +92,9 @@ def baseline(project, t):
 
     try:
         sha = snapshot.resolve(project.root)
+    except (OSError, ValueError):  # like A4: no git history yet is a warning, not a broken project
+        return "warn", t("No default branch commit to take the baseline from"), "git commit"
+    try:
         data, hit = snapshot.snapshot(project, sha)
     except (OSError, ValueError) as exc:
         return "fail", t("Cannot take the baseline: {error}").format(error=exc), t("Fix git or check.full and run uf baseline")
