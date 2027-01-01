@@ -1,0 +1,8 @@
+id = "tflint"
+description = "Lint Terraform modules"
+events = ["task_end"]
+scope = ["**/*.tf", "**/*.tf.json", "**/*.tofu", "**/*.tofu.json", "**/*.tftest.hcl", "**/*.tofutest.hcl", "**/*.tftest.json", "**/*.tofutest.json"]
+command = ["python", "{dir}/../validate.py", "tflint", "--recursive"]
+
+[params]
+timeout = 120

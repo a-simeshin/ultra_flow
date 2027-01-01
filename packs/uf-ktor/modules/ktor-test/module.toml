@@ -1,0 +1,8 @@
+id = "ktor-test"
+description = "Run the Ktor service tests"
+events = ["task_end"]
+scope = ["**/*.kt", "**/*.kts"]
+command = ["python", "{dir}/../validate.py", "gradle", "test"]
+
+[params]
+timeout = 120

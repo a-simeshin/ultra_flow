@@ -1,0 +1,25 @@
+versions = ">=8"
+knowledge = "knowledge"
+validators = ["php-cs-fixer", "psalm"]
+
+[detect]
+dependencies = ["symfony/framework-bundle"]
+
+# Put the project's vendor/bin first on PATH.
+[commands]
+typecheck = ["phpstan", "analyse", "src"]
+test = ["phpunit", "--log-junit", "junit.xml", "tests"]
+junit = true
+
+[commands.check]
+fast = ["phpunit", "--stop-on-failure", "--log-junit", "junit.xml", "tests"]
+full = ["phpunit", "--log-junit", "junit.xml", "tests"]
+
+[grammar]
+package = "tree-sitter-php"
+comments = ["//", "#", "/*"]
+
+[tokens.auth_bypass]
+rules = [
+    { id = "symfony.loginUser", pattern = 'loginUser(', in = "code" },
+]

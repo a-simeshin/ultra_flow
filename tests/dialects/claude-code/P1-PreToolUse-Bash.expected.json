@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "claude-code",
+ "tool": "shell",
+ "input": {
+  "command": "terraform apply -auto-approve",
+  "description": "Run terraform apply"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "4c446034-c52e-4c9b-accb-ff9e7ece89e2",
+ "prompt_id": "00e5fb77-8408-4938-9156-43d4c2a7e332",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

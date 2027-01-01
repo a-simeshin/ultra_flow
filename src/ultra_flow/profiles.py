@@ -138,3 +138,18 @@ def for_file(state: Path | None, file: str) -> list[str]:
         return list(chosen)
     name = config.load(state).get("profile", (None,))[0]
     return [name] if name else []
+
+
+def deny_commands(state: Path) -> list[str]:
+    """`deny_commands` of every profile the project enables (config.profile and [[paths]] entries), in order."""
+    chosen = [config.load(state).get("profile", (None,))[0]]
+    for entry in config._read(state / "config.toml").get("paths", []):
+        if isinstance(entry, dict):
+            chosen += entry.get("profiles") or [entry.get("profile")]
+    out = []
+    for name in dict.fromkeys(n for n in chosen if isinstance(n, str) and n):
+        try:
+            out += [c for c in resolve(state, name)[0].get("deny_commands", []) if c not in out]
+        except ProfileError:
+            continue  # uf doctor reports a broken profile; the guard stays best effort
+    return out

@@ -1,0 +1,30 @@
+versions = ">=13"
+knowledge = "knowledge"
+validators = ["pint"]
+
+[detect]
+markers = ["artisan"]
+dependencies = ["laravel/framework"]
+
+# Put the project's vendor/bin first on PATH.
+[commands]
+format = ["pint", "{files}"]
+lint = ["pint", "--test"]
+# Larastan runs as a PHPStan extension in the project configuration.
+typecheck = ["phpstan", "analyse", "app"]
+test = ["phpunit", "--log-junit", "junit.xml", "tests"]
+junit = true
+
+[commands.check]
+fast = ["phpunit", "--stop-on-failure", "--log-junit", "junit.xml", "tests"]
+full = ["phpunit", "--log-junit", "junit.xml", "tests"]
+
+[grammar]
+package = "tree-sitter-php"
+comments = ["//", "#", "/*"]
+
+[tokens.auth_bypass]
+rules = [
+    { id = "laravel.actingAs", pattern = 'actingAs(', in = "code" },
+    { id = "laravel.withoutMiddleware", pattern = 'withoutMiddleware(', in = "code" },
+]

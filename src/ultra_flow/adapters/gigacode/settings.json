@@ -22,6 +22,16 @@
      }
     ],
     "matcher": "write_file|edit|replace|Write|Edit"
+   },
+   {
+    "hooks": [
+     {
+      "command": "uf hook gigacode PreToolUse",
+      "timeout": 10000,
+      "type": "command"
+     }
+    ],
+    "matcher": "run_shell_command"
    }
   ],
   "SessionStart": [

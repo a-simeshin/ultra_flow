@@ -1,0 +1,16 @@
+{
+ "session_id": "9d6af19c-b4f0-465f-b186-55dd1c129ec5",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T07:15:39.943Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "9d6af19c-b4f0-465f-b186-55dd1c129ec5########0",
+ "tool_name": "run_shell_command",
+ "tool_input": {
+  "command": "terraform apply -auto-approve",
+  "description": "Run terraform apply to provision infrastructure"
+ },
+ "tool_use_id": "toolu_1798787739941_myhb49h4g",
+ "tool_call_id": "call_c39beac54d8b4d9d83561076"
+}

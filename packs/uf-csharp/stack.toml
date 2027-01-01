@@ -1,0 +1,63 @@
+versions = ">=14"
+knowledge = "knowledge"
+validators = ["roslyn"]
+
+[detect]
+markers = ["Program.cs", "GlobalUsings.cs", "AssemblyInfo.cs", "Directory.Packages.props", "Directory.Build.props", "global.json"]
+
+[commands]
+bootstrap = ["dotnet", "restore"]
+format = ["dotnet", "format", "--include", "{files}"]
+lint = ["dotnet", "format", "--verify-no-changes"]
+typecheck = ["dotnet", "build"]
+audit = ["dotnet", "package", "list", "--vulnerable", "--include-transitive"]
+test = ["dotnet", "test", "--logger", "junit;LogFilePath=TestResults/{assembly}-{framework}.xml"]
+junit = true
+
+[commands.check]
+fast = ["dotnet", "test", "--logger", "junit;LogFilePath=TestResults/{assembly}-{framework}.xml"]
+full = ["dotnet", "test", "--configuration", "Release", "--logger", "junit;LogFilePath=TestResults/{assembly}-{framework}.xml"]
+
+[paths]
+tests = ["**/tests/**", "**/*.Tests/**", "**/*Tests.cs", "**/*Test.cs"]
+generated = ["**/bin/**", "**/obj/**", "**/*.g.cs", "**/*.Designer.cs"]
+lockfiles = ["packages.lock.json"]
+
+[grammar]
+package = "tree-sitter-c-sharp"
+comments = ["//", "///", "/*"]
+
+[tokens.mock_framework]
+rules = [
+    { id = "Moq", pattern = 'Moq', in = "code" },
+    { id = "NSubstitute", pattern = 'NSubstitute', in = "code" },
+]
+
+[tokens.call_assertion]
+rules = [
+    { id = "Mock.Verify", pattern = '.Verify(', in = "code" },
+    { id = "Substitute.Received", pattern = '.Received(', in = "code" },
+]
+
+[tokens.sleep]
+rules = [
+    { id = "Thread.Sleep", pattern = 'Thread.Sleep', in = "code" },
+    { id = "Task.Delay", pattern = 'Task.Delay', in = "code" },
+]
+
+[tokens.clock_random]
+rules = [
+    { id = "DateTime.Now", pattern = 'DateTime.Now', in = "code" },
+    { id = "DateTime.UtcNow", pattern = 'DateTime.UtcNow', in = "code" },
+    { id = "Guid.NewGuid", pattern = 'Guid.NewGuid', in = "code" },
+]
+
+[tokens.output_log]
+rules = [
+    { id = "Console.WriteLine", pattern = 'Console.WriteLine', in = "code" },
+]
+
+[tokens.port_literal]
+rules = [
+    { id = "localhost", pattern = 'localhost:\d+', in = "string" },
+]

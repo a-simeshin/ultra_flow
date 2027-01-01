@@ -1,0 +1,68 @@
+versions = ">=2,<3"
+knowledge = "knowledge"
+validators = ["ktlint", "detekt"]
+
+[detect]
+markers = ["build.gradle.kts"]
+dependencies = ["org.jetbrains.kotlin.jvm", "org.jetbrains.kotlin.android"]
+
+[commands]
+bootstrap = ["gradle", "dependencies"]
+format = ["ktlint", "--format", "{files}"]
+lint = ["gradle", "detekt"]
+typecheck = ["gradle", "compileKotlin"]
+audit = ["gradle", "dependencyCheckAnalyze"]
+test = ["gradle", "test"]
+junit = true
+
+[commands.check]
+fast = ["gradle", "test"]
+full = ["gradle", "test", "--rerun-tasks"]
+
+[paths]
+tests = ["**/src/test/**", "**/src/androidTest/**", "**/src/*Test/**", "**/*Test.kt"]
+generated = ["**/build/**", "**/.gradle/**", "**/.kotlin/**"]
+lockfiles = ["gradle.lockfile", "buildscript-gradle.lockfile"]
+
+[grammar]
+package = "tree-sitter-kotlin"
+comments = ["//", "/*"]
+
+[tokens.mock_framework]
+rules = [
+    { id = "MockK", pattern = 'mockk', in = "code" },
+    { id = "Mockito", pattern = 'Mockito', in = "code" },
+]
+
+[tokens.call_assertion]
+rules = [
+    { id = "verify", pattern = 'verify', in = "code" },
+    { id = "coVerify", pattern = 'coVerify', in = "code" },
+]
+
+[tokens.sleep]
+rules = [
+    { id = "Thread.sleep", pattern = 'Thread.sleep(', in = "code" },
+    { id = "delay", pattern = 'delay(', in = "code" },
+]
+
+[tokens.private_access]
+rules = [
+    { id = "isAccessible", pattern = 'isAccessible', in = "code" },
+]
+
+[tokens.clock_random]
+rules = [
+    { id = "System.currentTimeMillis", pattern = 'System.currentTimeMillis(', in = "code" },
+    { id = "Random.Default", pattern = 'Random.Default', in = "code" },
+]
+
+[tokens.output_log]
+rules = [
+    { id = "println", pattern = 'println(', in = "code" },
+]
+
+[tokens.port_literal]
+rules = [
+    { id = "localhost", pattern = 'localhost:\d+', in = "string" },
+]

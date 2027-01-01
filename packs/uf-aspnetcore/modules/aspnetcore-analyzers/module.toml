@@ -1,0 +1,8 @@
+id = "aspnetcore-analyzers"
+description = "Check for duplicate response header insertion"
+events = ["task_end"]
+scope = ["**/*.cs", "**/*.csproj", "**/*.props", "**/.editorconfig"]
+command = ["python", "{dir}/../validate.py", "dotnet", "build", "-warnaserror:ASP0019"]
+
+[params]
+timeout = 120

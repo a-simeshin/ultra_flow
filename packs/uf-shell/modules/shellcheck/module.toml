@@ -1,0 +1,5 @@
+id = "shellcheck"
+description = "Check changed shell scripts with shellcheck"
+events = ["task_end"]
+scope = ["**/*.sh", "**/*.bash", "**/*.bats"]
+command = ["python", "{dir}/../validate.py", "shellcheck", "-f", "gcc", "--"]

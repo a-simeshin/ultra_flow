@@ -1,0 +1,8 @@
+id = "c-clang-format"
+description = "Check formatting of changed files"
+events = ["task_end"]
+scope = ["**/*.c", "**/*.h"]
+command = ["python", "{dir}/../validate.py", "clang-format"]
+
+[params]
+timeout = 120

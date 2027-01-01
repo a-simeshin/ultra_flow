@@ -72,7 +72,9 @@ def _snapshot(project: Project) -> list[dict]:
         listed = [[m.id, config.mode(cfg, m.id)] for m in mods]
         fast = all(m.id in builtins.BUILTINS and m.path.is_relative_to(modules.builtin_dir()) for m in mods) and all(
             mode in ("block", "off") for _, mode in listed)
-        snapshot.save(state, inputs, changes, listed, fast)
+        from ultra_flow import profiles
+
+        snapshot.save(state, inputs, changes, listed, fast, profiles.deny_commands(state))
     return changes
 
 
@@ -85,6 +87,21 @@ def plan_exit(event: Event) -> Verdict | None:
     if event.tool != "plan_exit" or project_.find(Path(event.cwd)) is None:
         return None
     return Verdict("context", context=PLAN_EXIT)
+
+
+def shell_gate(event: Event) -> Verdict | None:
+    """A shell command matching a profile's deny_commands is denied: the agent prepares it, the human runs it."""
+    command = event.input.get("command")
+    if event.tool != "shell" or not isinstance(command, str):
+        return None
+    project = project_.find(Path(event.cwd))
+    if project is None:
+        return None
+    _snapshot(project)
+    from ultra_flow import deny
+
+    reason = deny.match(command, (snapshot.load(project.state) or {}).get("deny", []))
+    return Verdict("deny", reason) if reason else None
 
 
 def route(event: Event) -> Verdict | None:
@@ -123,6 +140,10 @@ def write_gate(event: Event) -> Verdict | None:
     changes = _snapshot(project)
     for m, mode, run, report in _modules("pre_tool", event, project, changes, [path]):
         if verdict := modules.evaluate(m, mode, run, report):
+            from ultra_flow import coexist
+
+            if coexist.exempt(project.root, path):
+                return None  # declared bookkeeping of a detected framework, checked only when a module would deny
             state.record_catch(project.state, m.id, "denied_writes")
             return Verdict("deny", say(verdict, event.agent))
     return None

@@ -1,0 +1,35 @@
+versions = ">=17"
+knowledge = "knowledge"
+validators = ["c-clang-format", "c-clang-tidy", "c-cppcheck", "c-sanitizers"]
+
+[detect]
+markers = ["CMakeLists.txt", "meson.build", "Makefile"]
+
+[commands]
+bootstrap = ["cmake", "-S", ".", "-B", "build", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"]
+format = ["clang-format", "-i", "{files}"]
+lint = ["clang-tidy", "-p", "build", "--checks=clang-analyzer-core.*", "--warnings-as-errors=*", "{files}"]
+typecheck = ["cmake", "--build", "build", "--config", "Debug"]
+audit = ["cppcheck", "--project=build/compile_commands.json", "--error-exitcode=1"]
+test = ["ctest", "--test-dir", "build", "-C", "Debug", "--no-tests=error", "--output-on-failure", "--output-junit", "junit.xml"]
+junit = true
+
+[commands.check]
+fast = "cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build --config Debug && ctest --test-dir build -C Debug --no-tests=error --output-on-failure --output-junit junit.xml --stop-on-failure"
+full = "cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build --config Debug && ctest --test-dir build -C Debug --no-tests=error --output-on-failure --output-junit junit.xml"
+
+[paths]
+tests = ["**/tests/**", "**/test/**", "**/*_test.c"]
+generated = ["**/build/**", "**/build-sanitized/**", "**/CMakeFiles/**"]
+lockfiles = ["conan.lock"]
+
+[grammar]
+package = "tree-sitter-c"
+comments = ["//", "/*"]
+
+[tokens.sleep]
+rules = [
+    { id = "sleep", pattern = 'sleep(', in = "code" },
+    { id = "usleep", pattern = 'usleep(', in = "code" },
+    { id = "nanosleep", pattern = 'nanosleep(', in = "code" },
+]

@@ -74,6 +74,10 @@ def report(p: project.Project, change: str, task: str | None = None, branch: str
         formatted, message, ok = [], "formatting: skipped, the branch has no worktree", True
     if not branch:
         files = changed(p, change)
+    from ultra_flow import coexist
+
+    foreign = coexist.foreign(p.root, files)
+    files = [f for f in files if f not in foreign]
     if not files:
         signals = ["the builder produced nothing"]
         lines = [f"uf scope {change}: the working tree has no changes outside the change folder: the builder produced nothing."]
@@ -83,6 +87,8 @@ def report(p: project.Project, change: str, task: str | None = None, branch: str
         plan_class, _ = size.classify(p.root, planned)
         diff_class, why = size.classify(p.root, sorted(set(planned) | set(files)))
         lines = [f"uf scope {change}{' task ' + task if task else ''}: changed {', '.join(files)}"]
+        if foreign:
+            lines.append(f"foreign bookkeeping: {', '.join(foreign)}")
         if contract.get("kind") == "readiness":
             lines.append(readiness.WEAKENED)
         if outside:

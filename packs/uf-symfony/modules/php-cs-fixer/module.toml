@@ -1,0 +1,8 @@
+id = "php-cs-fixer"
+description = "Check changed Symfony files without rewriting them"
+events = ["task_end"]
+scope = ["**/*.php"]
+command = ["python", "{dir}/../validate.py", "php-cs-fixer", "fix", "--no-interaction", "--dry-run", "--diff"]
+
+[params]
+timeout = 60

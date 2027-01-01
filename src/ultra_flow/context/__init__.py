@@ -42,7 +42,7 @@ def page(text: str) -> tuple[dict, str]:
     return fields, text[match.end():]
 
 
-BUILTIN = {"knowledge-project": "project", "knowledge-user": "user", "knowledge-obsidian": "obsidian", "knowledge-bundle": "bundle"}
+BUILTIN = {f"knowledge-{layer}": layer for layer in ("project", "user", "obsidian", "bundle", "command", "mcp")}
 
 
 def roots(layer: str, directory: Path | None) -> list[Path]:
@@ -69,6 +69,10 @@ def provide(layer: str, req: dict) -> dict:
         from ultra_flow.context import obsidian
 
         return obsidian.provide(req)
+    if layer in ("command", "mcp"):
+        from ultra_flow.context.external import provide_external
+
+        return provide_external(layer, req)
     directory = Path(req["state"]) if req.get("state") else None
     operation, requested = req.get("operation", "search"), set(req.get("tags", []))
     items, known, versions = [], set(), []
@@ -195,7 +199,7 @@ def select(directory: Path | None, requested: set[str], vocab: bool = False,
             if not isinstance(got, list) or not all(valid_page(i) for i in got):
                 raise protocol.CallError("items: expected a list of pages with body, path, version and valid topic metadata")
         except (protocol.CallError, OSError, ValueError) as exc:
-            unavailable.append((mode, f"provider {m.id} unavailable: {exc}"))
+            unavailable.append(("warn" if own and m.fail == "open" else mode, f"provider {m.id} unavailable: {exc}"))
             continue
         for item in got:
             topic = item.get("topic") or ",".join(sorted(set(item.get("tags", []))))

@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.21)
+project(example LANGUAGES C)
+enable_testing()
+add_executable(test_example src/example.c tests/test_example.c)
+target_compile_features(test_example PRIVATE c_std_17)
+add_test(NAME increment COMMAND test_example)

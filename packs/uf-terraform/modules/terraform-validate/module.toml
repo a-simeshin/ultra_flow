@@ -1,0 +1,9 @@
+id = "terraform-validate"
+description = "Validate the initialized module"
+events = ["task_end"]
+scope = ["**/*.tf", "**/*.tf.json", "**/*.tofu", "**/*.tofu.json", "**/*.tftest.hcl", "**/*.tofutest.hcl", "**/*.tftest.json", "**/*.tofutest.json"]
+command = ["python", "{dir}/../validate.py", "terraform", "validate", "-no-color"]
+
+[params]
+timeout = 120
+runtime = "terraform"

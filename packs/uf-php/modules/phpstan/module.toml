@@ -1,0 +1,8 @@
+id = "phpstan"
+description = "Check changed PHP files with PHPStan"
+events = ["task_end"]
+scope = ["**/*.php"]
+command = ["python", "{dir}/../validate.py", "phpstan", "analyse"]
+
+[params]
+timeout = 60
