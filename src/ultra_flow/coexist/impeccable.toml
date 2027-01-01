@@ -1,0 +1,21 @@
+schema_version = 1
+id = "impeccable"
+name = "Impeccable"
+version_range = ">=4.13,<4.14"
+write_mcp_tools = []
+bookkeeping_paths = [".impeccable/**", "!.impeccable/config.json", ".impeccable/mocks/**"]
+
+[detect]
+plugin_ids = ["impeccable"]
+files = [".agents/skills/impeccable/SKILL.md", ".claude/skills/impeccable/SKILL.md"]
+dirs = [".impeccable"]
+
+# Only the hook command within the shared JSON settings belongs to Impeccable.
+[[marker_block]]
+file = ".claude/settings.local.json"
+begin = "impeccable hooks "
+end = '"'
+
+[source]
+checked_on = "2026-12-31"
+checked_version = "4.13"

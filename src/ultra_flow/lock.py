@@ -2,7 +2,7 @@
 
 The lock holds each wheel's sha256, enforced by `--require-hashes` at install time, and `content`: a digest
 of the installed files listed in the wheel's RECORD, because a wheel's own hash cannot be recovered from
-site-packages. Only `uf doctor --verify` touches the network: the index, PyPI's Integrity API and
+site-packages. Within lock checks, only `uf doctor --verify` touches the network: the index, PyPI's Integrity API and
 `uvx pypi-attestations`.
 """
 
@@ -36,9 +36,13 @@ def norm(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def index() -> str:
-    url = os.environ.get("UV_DEFAULT_INDEX") or os.environ.get("UV_INDEX_URL") or os.environ.get("PIP_INDEX_URL") or PYPI
-    return url.rstrip("/") + "/"
+def index_variable() -> str:
+    return next((key for key in ("UV_DEFAULT_INDEX", "UV_INDEX_URL", "PIP_INDEX_URL") if os.getenv(key)), "")
+
+
+def index(default: str = PYPI) -> str:
+    url = os.environ.get(index_variable(), default)
+    return url.rstrip("/") + "/" if url else ""
 
 
 def _get(url: str, accept: str) -> str:

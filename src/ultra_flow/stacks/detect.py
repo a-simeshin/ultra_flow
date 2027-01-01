@@ -2,6 +2,7 @@
 
 import json
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -124,16 +125,27 @@ def detect(p: project.Project, catalog: dict) -> dict:
 
 
 def for_file(p: project.Project, catalog: dict, file: str) -> dict:
+    directory, names, stack, entry = resolve(p, catalog, file)
+    overrides = {key: entry[key] for key in STACK["commands"] if key in entry}
+    commands = merge(stack.get("commands", {}), overrides, commands=True)
+    return {"path": directory.as_posix(), "stacks": names, "commands": commands}
+
+
+def mapping(state: Path, relative: Path) -> tuple[Path | None, dict]:
+    entries = config.path_entries(state)
+    directory = next((d for d in relative.parents if d in entries), None)
+    return directory, entries.get(directory, {})
+
+
+def resolve(p: project.Project, catalog: dict, file: str) -> tuple[Path, list[str], dict, dict]:
+    """Keep pack suggestions separate from executable project commands until uf trust exists."""
     relative = Path(file)
     if relative.anchor or ".." in relative.parts:
         raise ValueError("expected a repository-relative file")
-    entries = config.path_entries(p.state)
-    directory = next((d for d in relative.parents if d in entries), None)
+    directory, entry = mapping(p.state, relative)
     if directory is not None:
-        entry = entries[directory]
         names = _layers(entry.get("stacks", []), catalog)
     else:
-        entry = {}
         for directory in relative.parents:
             folder = p.root / directory
             if folder.is_dir() and folder.resolve() == folder:
@@ -144,6 +156,10 @@ def for_file(p: project.Project, catalog: dict, file: str) -> dict:
             directory, names = Path("."), ["unknown"]
     layers = [layer for name in names if name in catalog for layer in (*catalog[name].inherited, catalog[name].root)]
     stack = load(*dict.fromkeys(layers))
-    overrides = {key: entry[key] for key in STACK["commands"] if key in entry}
-    commands = merge(stack.get("commands", {}), overrides, commands=True)
-    return {"path": directory.as_posix(), "stacks": names, "commands": commands}
+    return directory, names, stack, entry
+
+
+def native_commands(commands: dict) -> dict:
+    if sys.platform == "win32":
+        return merge(commands, commands.get("windows", {}), commands=True)
+    return commands

@@ -11,7 +11,7 @@ from ultra_flow import modules
 from ultra_flow.modules import testing
 
 RANK = {"off": 0, "warn": 1, "block": 2}
-TABLES = {"review", "approval", "stuck", "locate", "language", "wait", "update", "forge", "b9", "knowledge", "check", "sources", "env", "network", "preset", "team", "worktrees", "done", "tests"}
+TABLES = {"review", "approval", "stuck", "locate", "language", "wait", "update", "forge", "b6", "b9", "knowledge", "check", "sources", "env", "network", "preset", "team", "worktrees", "tests", "done"}
 SCALARS = {"profile", "uf_version", "okf_path", "shell", "bootstrap"}
 PROFILE_META = {"indicators", "product", "checks"}  # describe the profile; E12 reads them
 
@@ -49,6 +49,12 @@ def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict
     for key, value in data.items():
         if key in SCALARS or (key == "paths" and isinstance(value, list)):
             flat[key] = value
+        elif key == "tracker" and isinstance(value, dict):
+            for name, setting in value.items():
+                if name == "local" and isinstance(setting, dict):
+                    flat |= {f"tracker.local.{k}": v for k, v in setting.items()}
+                else:
+                    flat[f"tracker.{name}"] = setting
         elif key in TABLES and isinstance(value, dict):
             flat |= {f"{key}.{k}": v for k, v in value.items()}
         elif key == "stacks" and isinstance(value, dict):

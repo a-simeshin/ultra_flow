@@ -9,7 +9,7 @@
       "type": "command"
      }
     ],
-    "matcher": "agent"
+    "matcher": "write_file|edit|replace|Write|Edit|agent"
    }
   ],
   "PreToolUse": [
