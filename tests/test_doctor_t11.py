@@ -13,7 +13,7 @@ def doctor(root, capsys, selection='mode = "block"'):
     state = root / ".ultra_flow"
     state.mkdir()
     (state / "principles.toml").write_text(
-        f'[principles.A5]\nenabled = false\n[principles.A1]\nenabled = false\n[principles.A4]\nenabled = false\n[principles.T11]\n{selection}\n'
+        f'[principles.A5]\nenabled = false\n[principles.A1]\nenabled = false\n[principles.A4]\nenabled = false\n[principles.A6]\nenabled = false\n[principles.T11]\n{selection}\n'
     )
     assert readiness(root, True) == 0
     return next(row for row in json.loads(capsys.readouterr().out)["checks"] if row["id"] == "T11")
