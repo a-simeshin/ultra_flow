@@ -2,17 +2,20 @@
 type: Reference
 title: "Android testing practices"
 topic: android-testing
-version: 1
+version: 4
 tags: [kotlin, android, agp9, testing]
 ---
 # Android testing practices
 
-Run local unit tests for state transitions, then use instrumented tests
-for device behavior. Pick the actual product flavor and build type in
-projects with custom variants. Run Android lint against the same variant
-and review new findings before changing any baseline.
+Which UI tests run on Robolectric and which on a device: Context7 Android
+Robolectric strategies.
 
-Drive Compose tests through semantics and wait for observable state. Cover
-rotation, restored state, large fonts and accessibility labels. Avoid
-sleeping on the UI thread. The pack fixtures use SDK 36 and local unit
-tests, so doctor needs the SDK but no emulator.
+uf's lint command runs `lintDebug`. It does not see code or resources that
+exist only in the release variant, so add `lintRelease` when the project has
+`src/release/`, release-only manifests or resources. Do not replace
+`lintDebug` with it: that drops `src/debug/` and the test source sets. Commit
+the lint baseline (Context7: Android lint baseline) and regenerate it only on
+purpose, never inside a failing CI job.
+
+State restoration, configuration overrides and the test clock: Context7
+Compose testing.

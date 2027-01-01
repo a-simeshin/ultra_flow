@@ -2,107 +2,31 @@
 type: Reference
 title: "Real integration tests"
 topic: java-testing-integration
-version: 1
-tags: [java, java17, java25, testing, integration]
+version: 4
+tags: [java, java17, java25, testing, integration, db]
 ---
-# Part 2: Real integration tests
+# Real integration tests
 
-## 6. Podman + Testcontainers
+Run integration tests on the production engine in Testcontainers, not H2. H2
+is faster to start, but its compatibility mode covers syntax, not behaviour:
+`jsonb`, `ON CONFLICT`, deferred constraints, sequences and PostgreSQL DDL in
+Flyway migrations differ or fail, and rewriting a query until H2 accepts it
+stops testing the real query. Keep H2 only for code that barely touches SQL.
+`@DataJpaTest` swaps in an embedded database unless replacement is turned
+off, so check which engine the test actually ran on.
 
-**Use Podman instead of Docker.** Setup by operating system:
+A JUnit-managed `@Container` stops while a cached context still uses it
+(Context7: Spring Boot Testcontainers lifecycle), and Boot's advice to make
+containers beans holds for one context only: with several cached contexts,
+a container shared between them stops when the first context closes or is
+evicted. The robust default is one JVM-wide container started in a static
+initializer and handed to Spring through `@ServiceConnection` or connection
+details, with data cleaned per test instead of per container.
 
-### Linux
+Let Flyway or Liquibase own the schema in tests as in production; Hibernate
+only validates.
 
-```bash
-# ~/.bashrc or ~/.zshrc
-export DOCKER_HOST=unix://${XDG_RUNTIME_DIR}/podman/podman.sock
-```
-
-### MacOS
-
-```bash
-# ~/.bashrc or ~/.zshrc
-export DOCKER_HOST=unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')
-export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
-```
-
-### Rootless mode (disable Ryuk)
-
-```bash
-# Ryuk does not work in rootless mode
-export TESTCONTAINERS_RYUK_DISABLED=true
-```
-
-### Verification
-
-```bash
-# Podman running?
-podman info
-
-# Testcontainers detect Podman?
-./mvnw test -Dtest=SomeIT -X | grep -i "docker\|podman"
-```
-
-## 7. Base Integration Test Class (Testcontainers)
-
-```java
-/**
- * Base class for integration tests.
- * Start real PostgreSQL and Kafka instances with Testcontainers.
- */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
-@ActiveProfiles("test")
-public abstract class BaseIntegrationTest {
-
-    /** PostgreSQL container shared across all tests. */
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
-
-    /** Kafka container shared across all tests. */
-    @Container
-    @ServiceConnection
-    static KafkaContainer kafka = new KafkaContainer(
-        DockerImageName.parse("confluentinc/cp-kafka:7.5.0")
-    );
-
-    /** HTTP client for testing REST API. */
-    @Autowired
-    protected TestRestTemplate restTemplate;
-
-    /** Kafka consumer to verify sent messages. */
-    @Autowired
-    protected KafkaTemplate<String, String> kafkaTemplate;
-
-    /** Repository for preparing test data. */
-    @Autowired
-    protected OrderRepository orderRepository;
-
-    @BeforeEach
-    void cleanUp() {
-        orderRepository.deleteAll();
-    }
-}
-```
-
-### application-test.yml
-
-```yaml
-spring:
-  # Testcontainers configures this automatically via @ServiceConnection
-  datasource:
-    # Will be overridden Testcontainers
-  kafka:
-    # Will be overridden Testcontainers
-
-  jpa:
-    hibernate:
-      ddl-auto: create-drop
-    show-sql: true
-
-logging:
-  level:
-    org.springframework.test: DEBUG
-    org.testcontainers: INFO
-```
+Checked 2027-01-01 against [spring-testing-skills: Testcontainers for JPA tests](https://github.com/spring-ai-community/spring-testing-skills/blob/main/skills/spring-jpa-testing/references/testcontainers.md),
+[task-manager-api#83: stale context cache across container classes (2026)](https://github.com/mariohenriquep/task-manager-api/issues/83),
+[velocity-api PR #125: singleton containers (2026)](https://github.com/jakub-jurkian/velocity-api/pull/125)
+and [vienna-pulse-v2 PR #48: bean container stopped by a closing context (2026)](https://github.com/vlad-dancea/vienna-pulse-v2/pull/48).

@@ -2,16 +2,15 @@
 type: Reference
 title: "FastAPI ORM and migrations"
 topic: fastapi-persistence
-version: 1
+version: 2
 tags: [fastapi, fastapi0100, python, db]
 ---
 # FastAPI ORM and migrations
 
-Use the project's ORM and migration tool. For SQLAlchemy projects, keep one
-session per unit of work and load relationships needed by the response before
-the session closes. Test the list endpoint with several records to expose
-queries that grow with the number of rows.
-
-Review generated Alembic revisions for destructive rename guesses. Run upgrades
-as a deployment step once, outside worker startup. Exercise the upgrade on
-a database containing rows from the previous release.
+Never run `alembic upgrade head` (or `create_all`, or seeding) in the
+lifespan or at import. Every uvicorn or gunicorn worker runs it, the workers
+race on an empty database, one dies on a duplicate type or key, and uvicorn
+can take the whole app down with it. Default: run the upgrade once in the
+container entrypoint before the server forks its workers. With several
+replicas that still races, so take a database advisory lock around the
+upgrade or run it as a separate release job.

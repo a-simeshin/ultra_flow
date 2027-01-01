@@ -1,4 +1,3 @@
 # knowledge
 
-- [Terraform and OpenTofu module conventions](terraform-conventions.md): Reference
-- [Terraform and OpenTofu test reports](terraform-testing.md): Reference
+- [Terraform and OpenTofu checks and test reports](terraform-testing.md): Reference

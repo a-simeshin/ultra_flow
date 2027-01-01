@@ -1,75 +1,24 @@
 ---
 type: Reference
-title: "Java 21 features"
+title: "Virtual threads in services"
 topic: java-patterns-java21
-version: 1
+version: 4
 tags: [java, java21, java25, code, concurrency]
 ---
-# Java 21 features
+# Virtual threads in services
 
-## 16. Pattern Matching in Switch ⚠️ Java 21
+Target JDK 25 LTS before turning virtual threads on, and run a load test
+with the JFR pinning event first (Context7: JEP 491, Spring Boot virtual
+threads).
 
-Full pattern matching with exhaustiveness check.
+The Spring Boot trap: with virtual threads on, thread pool properties stop
+applying, so the 200 Tomcat request threads that used to cap database
+concurrency are gone and the HikariCP pool becomes the queue. Requests wait up to Hikari's 30 second default and fail with
+"Connection is not available". Size `maximum-pool-size` from the database's
+capacity across all replicas, lower `connection-timeout` to a few seconds so
+overload fails fast, watch `hikaricp.connections.pending`, and bound other
+downstream resources with a `Semaphore` rather than a pooled executor. Give
+each pod at least two CPUs: a fractional limit leaves one carrier thread.
 
-```java
-// Java 21: Pattern matching + record patterns
-public String handleResult(Result<Order> result) {
-    return switch (result) {
-        case Success<Order>(Order order) -> "Order created: " + order.id();
-        case Failure<Order>(String msg, Throwable cause) -> {
-            log.error("Error: {}", msg, cause);
-            yield "Error: " + msg;
-        }
-    };  // The compiler checks ALL cases!
-}
-
-// Guard clauses in switch
-public String describeNumber(Object obj) {
-    return switch (obj) {
-        case Integer i when i > 0 -> "Positive: " + i;
-        case Integer i when i < 0 -> "Negative: " + i;
-        case Integer i -> "Zero";
-        case null -> "null";
-        default -> "Not a number";
-    };
-}
-```
-
-## 17. Virtual Threads ⚠️ Java 21
-
-Lightweight threads for I/O-bound tasks.
-
-```java
-// Spring Boot 3.2+: application.yml
-// spring.threads.virtual.enabled: true
-
-// Programmatically
-ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-
-List<CompletableFuture<Response>> futures = requests.stream()
-    .map(request -> CompletableFuture.supplyAsync(
-        () -> httpClient.send(request),
-        executor
-    ))
-    .toList();
-
-List<Response> responses = futures.stream()
-    .map(CompletableFuture::join)
-    .toList();
-```
-
-## 18. Sequenced Collections ⚠️ Java 21
-
-Common API for first and last elements.
-
-```java
-// Java 21: New collection methods
-List<String> list = new ArrayList<>(List.of("a", "b", "c"));
-
-String first = list.getFirst();      // "a"
-String last = list.getLast();        // "c"
-list.addFirst("start");              // ["start", "a", "b", "c"]
-list.addLast("end");                 // ["start", "a", "b", "c", "end"]
-
-List<String> reversed = list.reversed();  // View, not a copy
-```
+Checked 2027-01-01 against [InfoQ: Virtual Threads after JDK 24 (2026)](https://www.infoq.com/articles/virtual-threads-after-jdk24/)
+and [Spring Boot 4.2 on Java 25: turning on virtual threads (2026)](https://dev.to/lostworldglobal/spring-boot-42-on-java-25-what-actually-changes-when-you-turn-on-virtual-threads-gl2).

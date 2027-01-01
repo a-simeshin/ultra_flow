@@ -1,3 +1,3 @@
 # knowledge
 
-- [Protect an Angular feature at its template boundary](angular-cart.md): Reference
+- [Angular tests and the JUnit gate](angular-cart.md): Reference

@@ -2,16 +2,19 @@
 type: Reference
 title: "Django test clients"
 topic: django-testing
-version: 1
+version: 4
 tags: [django, django6, python, testing, integration]
 ---
 # Django test clients
 
-Configure pytest-django with test settings and run requests through the URL
-configuration and middleware. Request database access only for tests that
-need it. Use transaction-aware tests when observing commit effects.
+Test commit side effects (emails, Celery or Django 6 task enqueues) inside a
+rollback test with `captureOnCommitCallbacks(execute=True)`; keep
+`transaction=True` for tests where another connection or thread must see
+committed rows (Context7: django TransactionTestCase). A `transaction=True`
+copied in to fix one test is a common cause of slow suites.
 
-Forced login is useful for permission tests but bypasses authentication.
-Exercise the real sign-in path separately and include anonymous and forbidden
-requests. Enable CSRF enforcement for tests of browser form protection.
-Point django-stubs at compatible settings so mypy can load the same models.
+uf's `django-mypy` check runs mypy on changed files with the project's
+config. With the django-stubs plugin there, mypy imports the settings module
+named by `django_settings_module` (or `DJANGO_SETTINGS_MODULE`). Point it at
+a settings module that imports without secrets or services, or every task
+ends with an import traceback instead of type errors.

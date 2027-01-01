@@ -1,23 +1,24 @@
 ---
 type: Reference
-title: Terraform and OpenTofu test reports
+title: Terraform and OpenTofu checks and test reports
 topic: terraform-testing
-version: 1
-tags: [terraform, terraform19, opentofu, opentofu113, testing]
+version: 3
+tags: [terraform, terraform111, opentofu, opentofu113, testing, build]
 ---
-# Terraform and OpenTofu test reports
+# Terraform and OpenTofu checks and test reports
 
-Use plan runs for assertions about configuration. Exercise public outputs
-with deterministic inputs. Reserve apply runs for isolated environments
-with explicit cleanup checks. Review provider mocks and resource overrides
-for behavior that requires a real integration test.
+Write most run blocks with `command = plan`: fast and safe on every change.
+Keep apply runs for isolated accounts. Provider mocks widen plan tests, but
+a mock only asserts what you told it, so keep one real integration test per
+behavior that depends on the provider.
 
-Terraform 1.9 and later can write JUnit directly. Both checks run the
-suite because a shared module change can affect several test files.
+`terraform test -junit-xml` is generally available from Terraform 1.11 and
+fails as an unknown flag before it; it does not cover `-cloud-run`.
+OpenTofu has no released JUnit writer (1.13.14; PR 4760 is still open):
+copy the pack's `modules/tofu_junit.py` to `tools/tofu_junit.py`, point the
+test commands at it and set `runtime = "tofu"` for terraform-validate.
 
-For OpenTofu 1.13, copy the pack's `modules/tofu_junit.py` to
-`tools/tofu_junit.py` in the project. Set the test, fast and full commands
-to `python tools/tofu_junit.py` and retain `junit = true`. The script runs
-`tofu test -json` and writes `junit.xml`. Use `tofu` for initialization,
-formatting and validation too. Set `runtime = "tofu"` under
-`[modules.terraform-validate.params]` to run `tofu validate -no-color`.
+tfsec is folded into Trivy, so run Trivy and not both. Trivy parses `.tf`
+and `.tofu` files of a module together (issue 11192, open), while each tool
+loads only one of two same-named files: in a module with `.tofu`
+overrides, check that a finding comes from the file the runtime applies.
