@@ -9,6 +9,7 @@ from pathlib import Path
 from ultra_flow import approval_cli, coexist, config, state
 from ultra_flow.doctor_platform import check_platform
 from ultra_flow.principles import config as selection
+from ultra_flow.principles.b11 import linters
 from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, V1_MESSAGE, Project, find, is_v1_installed
 from ultra_flow.run import run_project_command
@@ -139,7 +140,7 @@ def architecture(project, t):
     return "warn", t("No architecture linter detected"), t("Configure import-linter, ArchUnit, dependency-cruiser or eslint-plugin-boundaries")
 
 
-CHECKS = {"A1": commands, "A3": tooling, "A4": branch, "T11": architecture}
+CHECKS = {"A1": commands, "A3": tooling, "A4": branch, "B11": linters, "T11": architecture}
 
 
 def principle_rows(project, t) -> list[dict]:
@@ -156,13 +157,15 @@ def principle_rows(project, t) -> list[dict]:
         mode = entry.get("mode", principle.default_mode)
         if not isinstance(mode, str) or mode not in selection.MODES or not isinstance(entry.get("enabled", True), bool):
             raise config.ConfigError(t("Invalid mode or enabled flag for {id}").format(id=pid))
-        if not entry.get("enabled", True) or mode == "off":
+        if not entry.get("enabled", pid != "B11") or mode == "off":
+            if pid == "B11":  # B11 is opt-in: no row until it is enabled
+                continue
             status, detail, fix = "skip", t("disabled"), ""
         else:
             status, detail, fix = CHECKS[pid](project, t)
             if status == "fail" and mode == "warn":
                 status = "warn"
-        rows.append({"id": pid, "status": status, "detail": detail, "fix": fix})
+        rows.append({"id": "b11-linters" if pid == "B11" else pid, "status": status, "detail": detail, "fix": fix})
     return rows
 
 
