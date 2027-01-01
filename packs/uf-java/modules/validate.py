@@ -65,10 +65,14 @@ def gradle():
 
 def detect():
     mvn, grad = ("mvnw.cmd", "gradlew.bat") if os.name == "nt" else ("mvnw", "gradlew")
+
+    def run(name):  # cmd.exe does not run "./mvnw.cmd": Windows gets the absolute path
+        return str(Path(name).resolve()) if os.name == "nt" else f"./{name}"
+
     if Path(mvn).is_file():
-        return [f"./{mvn}", "-q"], {"maven-compile": "test-compile", **maven()}
+        return [run(mvn), "-q"], {"maven-compile": "test-compile", **maven()}
     if Path(grad).is_file():
-        return [f"./{grad}"], {"maven-compile": "testClasses", **gradle()}
+        return [run(grad)], {"maven-compile": "testClasses", **gradle()}
     raise ValueError(f"Missing project wrapper: restore {mvn} or {grad}")
 
 
