@@ -94,13 +94,14 @@ def add(parser):
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
     output.add_argument("--perf", action="store_true", help="measure PreToolUse latency")
+    parser.add_argument("--verify", action="store_true", help="also check PyPI attestations and yanked releases (network)")
 
 
 def run(args) -> int:
     if not args.perf:
         from ultra_flow.principles.doctor import readiness
 
-        return readiness(Path(args.project), args.json)
+        return readiness(Path(args.project), args.json, args.verify)
 
     from ultra_flow.modules.builtins import PLAN
 

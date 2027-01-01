@@ -169,7 +169,7 @@ def principle_rows(project, t) -> list[dict]:
     return rows
 
 
-def readiness(root: Path, as_json: bool) -> int:
+def readiness(root: Path, as_json: bool, verify: bool = False) -> int:
     project = find(root) or Project(root.resolve(), root.resolve() / STATE)
     rows = []
     weakened = None
@@ -185,6 +185,12 @@ def readiness(root: Path, as_json: bool) -> int:
         from ultra_flow.principles import enforcement
 
         rows.append(enforcement.check(project.root, t))
+        from ultra_flow import lock
+
+        if (project.state / "uf.lock").exists():
+            rows.append(lock.row(project))
+        if verify:
+            rows.extend(lock.verify(project))
         rows += coexist.rows(project.root)
     except (OSError, ValueError) as exc:
         rows.append({"id": "config", "status": "fail", "detail": str(exc), "fix": t("Check configuration and rerun uf doctor")})
