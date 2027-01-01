@@ -99,7 +99,7 @@ def count(repo, base, head, principles) -> Report:
             data = os.fsencode(os.readlink(file)) if file.is_symlink() else file.read_bytes()
         else:
             data = subprocess.check_output(["git", "show", "--end-of-options", f"{head}:{path}", "--"], cwd=repo)
-        if path in untracked and b"\0" in data:
+        if numbers is None and b"\0" in data:
             report.binary.append(path)
             continue
         text = data.decode("utf-8", errors="replace")
