@@ -24,6 +24,7 @@ def typed(tmp, text):
 def review(tmp, verdict="PASS", h=None):
     h = h or plan_hash(project.find(tmp / "proj"), NAME)
     (tmp / f"proj/.ultra_flow/changes/{NAME}/review.md").write_text(f"## m (cycle 1)\n\nVerdict: {verdict}\nPlan hash: {h}\n\nNo findings.\n")
+    approval.request(tmp / "proj/.ultra_flow", NAME)  # the review precedes the request it is bound into
 
 
 @pytest.fixture
