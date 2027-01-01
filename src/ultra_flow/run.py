@@ -45,6 +45,7 @@ def _kill_group(process):
 
 def _execute(root, cmd, timeout, stream):
     group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    # ponytail: a string is a shell line; a list runs without a shell
     with subprocess.Popen(cmd, shell=isinstance(cmd, str), cwd=root, env=dict(os.environ, PYTHONUTF8="1"),
                           stdout=stream, stderr=subprocess.STDOUT, **group) as process:
         try:
@@ -80,7 +81,7 @@ def run_project_command(project: Project, name: str, cmd: list[str] | str, timeo
     directory.mkdir(parents=True, exist_ok=True)
     name = re.sub(r"[^a-zA-Z0-9_.-]", "_", name)
     log = directory / f"{time.time_ns()}-{name}.log"
-    start = time.perf_counter()
+    start = time.perf_counter()  # monotonic() ticks every ~15.6 ms on Windows 3.12, so a fast command took 0.0 s
     detail = ""
     rejected = False
     with log.open("wb") as stream:
