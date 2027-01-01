@@ -22,14 +22,14 @@ SCHEMA = {
     "crosswalk": {"*": str},
     "bookkeeping_paths": STRS,
     "marker_block": [{"file": str, "begin": str, "end": str}],
-    "write_mcp_tools": STRS, "git_guards": STRS, "question_skills": STRS, "name_collisions": STRS,
+    "write_mcp_tools": [{"name": str, "path_key": str}], "git_guards": STRS, "question_skills": STRS, "name_collisions": STRS,
     "source": {"docs_urls": STRS, "checked_on": (str, datetime.date), "checked_version": str},
     "integration": {k: STRS for k in ("takes_over", "stays", "shared_artifacts", "user_commands", "configure_uf", "configure_theirs")},
     "interview": [{"id": str, "question": str}],
     "readiness": [{"id": str, "why": str, "command": str, "check": str, "needs_admin": bool}],
 }
 REQUIRED = {"": ("schema_version", "id", "name", "version_range", "detect"), "lifecycle": ("skill", "route_to", "reason"),
-            "marker_block": ("file", "begin", "end"), "interview": ("id", "question"),
+            "marker_block": ("file", "begin", "end"), "write_mcp_tools": ("name", "path_key"), "interview": ("id", "question"),
             "readiness": ("id", "why", "command", "check")}
 TIMEOUT = 1.5  # seconds: a version_from command must not slow doctor down
 RANGE = re.compile(r"\s*(==|!=|<=|>=|~=|<|>)\s*\d+(\.\d+)*\s*$")

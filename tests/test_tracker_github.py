@@ -44,7 +44,9 @@ def calls(p):
 
 
 def test_issue_operations(proj):
-    assert tracker.read(proj, 17) == {"body": "Plan", "comments": [{"body": "Approved"}]}
+    assert tracker.read(proj, 17) == {
+        "body": "Plan", "comments": [{"body": "Approved"}], "contract": "Plan", "blockers": [],
+    }
     assert tracker.create(proj, "Fix bug", "The plan") == URL
     tracker.comment(proj, 17, "Ready for review")
     tracker.close(proj, 17)
