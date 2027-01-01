@@ -86,10 +86,13 @@ def describe(project: Project, change: str | None = None, files: Iterable[str | 
     messages = MESSAGES.get(str(language), MESSAGES["en"])
     root = session.read(session_id).get("project") if session_id else None
     heading = messages["heading"].format(root=root or project.root)
-    from ultra_flow import health  # health reads the hook session files through gates, which import this module
+    from ultra_flow import (
+        doctor_plan,
+        health,  # health reads the hook session files through gates, which import this module
+    )
 
     hook_health = health.read(project.state)
-    heading = "\n".join([heading, *hook_health.get("lines", [])])
+    heading = "\n".join([heading, *hook_health.get("lines", []), *doctor_plan.open_steps(project)])
     if error := failures.repeated(project.state):
         heading += "\n" + messages["bug"].format(times=failures.REPEATS, error=error)
     if change is None:

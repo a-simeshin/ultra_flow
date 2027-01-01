@@ -121,6 +121,25 @@ def _next(root: Path, answers: dict) -> dict:
     return {"action": "done"}
 
 
+def answers() -> dict:
+    user = config.user_file()
+    data = config._read(user.with_name("profile.toml"))
+    settings = config._read(user)
+    settings.pop("modules", None)  # Setup also runs outside a project with its own modules.
+    flat = config._flatten(settings, user, {})
+    answers = {k: v for k, v in flat.items() if k in SETTINGS}
+    for key in QUESTIONS:
+        if key in SETTINGS:
+            continue
+        table, dot, field = key.partition(".")
+        source = data.get(table, {}) if dot else data
+        if not isinstance(source, dict):
+            raise config.ConfigError(f"{table}: expected a table")
+        if (field or key) in source:
+            answers[key] = source[field or key]
+    return answers
+
+
 def _discipline(args: argparse.Namespace) -> int:
     from ultra_flow import profiles
 
@@ -164,36 +183,23 @@ def run(args: argparse.Namespace) -> int:
             path = user if key in SETTINGS else profile
             config_set._write(path, config_set._merge(config._read(path), config_set._nest(key, value)))
             return 0
-        data = config._read(profile)
         if args.action == "team-proposal":
-            team = data.get("team", {})
+            team = config._read(profile).get("team", {})
             if not isinstance(team, dict):
                 raise config.ConfigError("team: expected a table")
             if team.get("mode") == "alone":
                 team = {"mode": "alone"}
             print(config_set._toml({"team": team}), end="")
             return 0
-        settings = config._read(user)
-        settings.pop("modules", None)  # Setup also runs outside a project with its own modules.
-        flat = config._flatten(settings, user, {})
-        answers = {k: v for k, v in flat.items() if k in SETTINGS}
-        for key in QUESTIONS:
-            if key in SETTINGS:
-                continue
-            table, dot, field = key.partition(".")
-            source = data.get(table, {}) if dot else data
-            if not isinstance(source, dict):
-                raise config.ConfigError(f"{table}: expected a table")
-            if (field or key) in source:
-                answers[key] = source[field or key]
+        values = answers()
         if args.action == "next-question":
-            print(json.dumps(_next(Path(args.project), answers), ensure_ascii=False))
+            print(json.dumps(_next(Path(args.project), values), ensure_ascii=False))
         else:
-            answers.setdefault("network.telemetry", False)
+            values.setdefault("network.telemetry", False)
             if args.json:
-                print(json.dumps(answers, ensure_ascii=False))
+                print(json.dumps(values, ensure_ascii=False))
             else:
-                for key, value in answers.items():
+                for key, value in values.items():
                     print(f"{key} = {json.dumps(value, ensure_ascii=False)}")
         return 0
     except (OSError, ValueError) as exc:

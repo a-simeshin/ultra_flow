@@ -255,7 +255,7 @@ def principle_rows(project, t) -> list[dict]:
     return rows
 
 
-def readiness(root: Path, as_json: bool, verify: bool = False) -> int:
+def readiness(root: Path, as_json: bool, verify: bool = False, *, plan=False, dismiss=None) -> int:
     project = find(root) or Project(root.resolve(), root.resolve() / STATE)
     rows = []
     weakened = None
@@ -290,6 +290,10 @@ def readiness(root: Path, as_json: bool, verify: bool = False) -> int:
         rows.append({"id": "sources", "status": "fail", "detail": str(exc), "fix": "Check installation sources"})
     status, detail, fix = check_platform(project.root)
     rows.append({"id": "platform", "status": status, "detail": detail, "fix": fix})
+    if plan:
+        from ultra_flow import doctor_plan
+
+        return doctor_plan.show(project, rows, dismiss, as_json, t, weakened)
     if as_json:
         print(json.dumps({"weakened": weakened, "checks": rows}))
     else:
