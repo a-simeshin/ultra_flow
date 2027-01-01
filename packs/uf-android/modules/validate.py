@@ -12,8 +12,10 @@ if command[0] == "gradle":
     wrapper = root / ("gradlew.bat" if sys.platform == "win32" else "gradlew")
     if wrapper.is_file():
         command[0] = str(wrapper.resolve())
+    if sys.platform == "win32":  # lintDebug on the failing fixture hung past 600 s on the Windows runner with a daemon
+        command.append("--no-daemon")
 try:
-    result = subprocess.run(command, cwd=root, capture_output=True, text=True, check=False)
+    result = subprocess.run(command, cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
     verdict = "fail" if result.returncode else "pass"
     reason = (result.stdout + result.stderr).strip() if result.returncode else ""
 except OSError as exc:
