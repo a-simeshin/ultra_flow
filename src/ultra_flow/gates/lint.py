@@ -50,6 +50,7 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
         tests.append(", ".join(task["tests"]))
     for scenario in scenarios:
         if not any(scenario["name"] in test for test in tests):
+            state.record_catch(p.state, "lint", "unchecked_scenarios")
             problems.append(f'{scenario["source"]}: scenario "{scenario["name"]}" is not named in any task\'s Tests')
 
     if result := b1.evaluate(p, name, contract, "plan"):
