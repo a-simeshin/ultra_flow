@@ -1,0 +1,17 @@
+{
+ "kind": "post_tool",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {
+  "query": "select:cron_create"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "14cfee79-3497-489d-910d-af47937e2c6e",
+ "prompt_id": "14cfee79-3497-489d-910d-af47937e2c6e########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

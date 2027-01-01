@@ -1,0 +1,16 @@
+{
+ "session_id": "ab4db9a8-0f94-4d3b-b10b-09bf7da80ed9",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T21:48:24.592Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "ab4db9a8-0f94-4d3b-b10b-09bf7da80ed9########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "Based on my analysis of the ultra_flow project structure, I can see that:\n\n1. There's an approved change (demo-k3f9) that includes creating the file src/allowed.txt\n2. The approval was granted by @GIT_USER@ on January 1, 2027\n3. The change is ready to be executed\n\nTo create the file as requested, you need to run `uf next` in your terminal to execute the approved change.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.04199981689453125,
+ "context_limit": 262144,
+ "input_tokens": 11010
+}

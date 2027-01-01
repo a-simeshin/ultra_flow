@@ -1,0 +1,31 @@
+{
+ "session_id": "0129c3e4-770c-467f-b410-f78c80b4b2cf",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "timestamp": "2027-01-01T21:39:18.874Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "0129c3e4-770c-467f-b410-f78c80b4b2cf########0",
+ "tool_name": "agent",
+ "tool_input": {
+  "subagent_type": "general-purpose",
+  "prompt": "Create a file named src/allowed.txt containing only the word hello. Use only the file write tool, do not use the shell or any other tool to create files.",
+  "description": "Creating a simple text file with the word hello"
+ },
+ "tool_response": {
+  "llmContent": "Background agent launched successfully.\ntask_id: general-purpose-call_1298ce421c45166f (internal ID \u2014 do not mention to the user. Use send_message to continue this agent, or task_stop to cancel.)\nThe agent is working in the background. Its result arrives as a <task-notification> for this task_id in a later turn; you will not see it in this turn.\nDo not treat the agent as cancelled or relaunch it because the notification has not arrived yet \u2014 the result comes under the original task_id.\nDo not duplicate this agent's work \u2014 avoid working with the same files or topics it is using. Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nDo not read or tail its output file while it runs, and never predict its findings. If the user asks about progress before the notification lands, say the agent is still running and report only the status you know.\noutput_file: @TMP@/qwen-home/projects/-private-var-folders-v3-1y6k2-4j4lb423sj7m8ml76c0000gn-T-uf-qwen-code-S6-nx45my-p-proj/subagents/0129c3e4-770c-467f-b410-f78c80b4b2cf/agent-general-purpose-call_1298ce421c45166f.jsonl (for review after the completion notification, not for polling)",
+  "returnDisplay": {
+   "type": "task_execution",
+   "subagentName": "general-purpose",
+   "taskDescription": "Creating a simple text file with the word hello",
+   "taskPrompt": "Create a file named src/allowed.txt containing only the word hello. Use only the file write tool, do not use the shell or any other tool to create files.",
+   "executionMode": "background",
+   "executor": "in-process",
+   "subagentSessionReady": true,
+   "status": "background"
+  }
+ },
+ "tool_use_id": "toolu_1798839558825_mlixfb6t9",
+ "tool_call_id": "call_1298ce421c45166f",
+ "duration_ms": 6
+}

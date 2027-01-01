@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "3d6a45d6-b48c-4074-aa15-29e9ce1b2ca9",
+ "prompt_id": "3d6a45d6-b48c-4074-aa15-29e9ce1b2ca9########0",
+ "prompt": null,
+ "message": "The ultra_flow message I received is:\n\n```\nuf: superpowers:writing-plans is replaced here: Use the plan as input to the uf change. Run /ultra_flow:uf groom.\n```",
+ "continued": false,
+ "path_key": null
+}

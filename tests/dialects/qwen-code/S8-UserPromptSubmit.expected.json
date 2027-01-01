@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "0fe62c0f-be1e-4fdc-860e-9d13c66b3c12",
+ "prompt_id": "0fe62c0f-be1e-4fdc-860e-9d13c66b3c12########0",
+ "prompt": "/ultra_flow:auto demo-k3f9",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

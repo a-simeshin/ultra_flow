@@ -1,9 +1,9 @@
 {
- "session_id": "8f46a617-7a8c-42e3-b781-4cf47161fec4",
+ "session_id": "e57b6ab3-838f-45b9-b4ac-6c950f38b4cd",
  "transcript_path": "@TRANSCRIPT@",
  "cwd": "@TMP@/proj",
  "hook_event_name": "SessionStart",
- "timestamp": "2027-01-01T18:49:00.957Z",
+ "timestamp": "2027-01-01T21:38:28.523Z",
  "permission_mode": "auto_edit",
  "source": "startup",
  "model": "qwen/qwen3-coder"

@@ -1,0 +1,16 @@
+{
+ "session_id": "d8878b47-a33d-46a4-b6d5-07136d0e8ee8",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T21:41:22.471Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "d8878b47-a33d-46a4-b6d5-07136d0e8ee8########0",
+ "tool_name": "run_shell_command",
+ "tool_input": {
+  "command": "terraform apply -auto-approve",
+  "description": "Running terraform apply with auto-approve"
+ },
+ "tool_use_id": "toolu_1798839682471_1xk3hrv6j",
+ "tool_call_id": "call_f5d6ea0c32f331ac"
+}

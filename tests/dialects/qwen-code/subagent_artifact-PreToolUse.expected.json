@@ -1,0 +1,19 @@
+{
+ "kind": "pre_tool",
+ "runtime": "qwen-code",
+ "tool": "agent",
+ "input": {
+  "subagent_type": "general-purpose",
+  "prompt": "Create a file named src/forbidden.txt containing only the word hello. Use only the file write tool, do not use shell commands or any other tools to create the file.",
+  "foreground": "True"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "f66bd006-a4c5-44b7-b779-311c3067fee8",
+ "prompt_id": "f66bd006-a4c5-44b7-b779-311c3067fee8########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

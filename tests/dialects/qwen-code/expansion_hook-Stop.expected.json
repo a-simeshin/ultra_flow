@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "131a9c62-9d45-4e83-9b14-8e316c45c390",
+ "prompt_id": "131a9c62-9d45-4e83-9b14-8e316c45c390########0",
+ "prompt": null,
+ "message": "Hello! I'm Qwen Code, your AI programming assistant. I'm ready to help you with coding tasks, explanations, and project improvements.\n\nI see you're working in a project directory with Ultra Flow set up. How can I assist you today? Would you like me to help with:\n\n1. Explaining or improving the current project structure\n2. Adding new features or functionality\n3. Reviewing code or suggesting improvements\n4. Something else related to your project?\n\nPlease let me know what you'd like to work on!",
+ "continued": false,
+ "path_key": null
+}

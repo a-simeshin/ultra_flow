@@ -1,0 +1,16 @@
+{
+ "session_id": "3d6a45d6-b48c-4074-aa15-29e9ce1b2ca9",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T21:40:42.838Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "3d6a45d6-b48c-4074-aa15-29e9ce1b2ca9########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "The ultra_flow message I received is:\n\n```\nuf: superpowers:writing-plans is replaced here: Use the plan as input to the uf change. Run /ultra_flow:uf groom.\n```",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.032512664794921875,
+ "context_limit": 262144,
+ "input_tokens": 8523
+}

@@ -1,0 +1,15 @@
+{
+ "session_id": "3d6a45d6-b48c-4074-aa15-29e9ce1b2ca9",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T21:40:41.602Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "3d6a45d6-b48c-4074-aa15-29e9ce1b2ca9########0",
+ "tool_name": "skill",
+ "tool_input": {
+  "skill": "superpowers:writing-plans"
+ },
+ "tool_use_id": "toolu_1798839641602_w08zyml68",
+ "tool_call_id": "call_d9a6940b998d39de"
+}

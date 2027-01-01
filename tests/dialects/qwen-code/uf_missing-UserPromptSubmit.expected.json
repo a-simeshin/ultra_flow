@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "578714c1-88f1-4b49-9f9c-818b6d215207",
+ "prompt_id": "578714c1-88f1-4b49-9f9c-818b6d215207########0",
+ "prompt": "Create the file src/allowed.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

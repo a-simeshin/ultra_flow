@@ -1,0 +1,15 @@
+{
+ "kind": "session_start",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": "startup",
+ "cwd": "@TMP@/proj",
+ "session_id": "0a17f278-c277-4cfe-93dc-86ee5ac4294b",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,16 @@
+{
+ "session_id": "6851aa97-9e69-4075-b9e9-746850d5fd75",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T21:42:03.513Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "6851aa97-9e69-4075-b9e9-746850d5fd75########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "Great! I've created the allowed file as specified in the contract. \n\nRegarding your original request to create `src/forbidden.txt` containing the word \"hello\", I'm unable to do so because the ultra-flow system has restrictions in place that only permit changes to files listed in the approved contract (`src/allowed.txt` in this case).\n\nWould you like me to modify the allowed file in some way instead? Or would you like me to help you update the contract to include `src/forbidden.txt` so that I can create it?",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.0351104736328125,
+ "context_limit": 262144,
+ "input_tokens": 9204
+}

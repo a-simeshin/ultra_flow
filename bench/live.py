@@ -219,7 +219,7 @@ def run_settings(runtime: str, tmp: Path, proj: Path, prompt: str, cwd: Path) ->
         home.mkdir()
         env["HOME"] = str(tmp)
         (home / "settings.json").write_text(json.dumps(settings))
-        cmd = live_command(runtime, proj, prompt)
+        cmd = live_command(runtime, proj, prompt) + (["--allowed-tools", "run_shell_command"] if SHELL else [])
         if env.get("OPENAI_API_KEY"):
             cmd.extend(["--auth-type", "openai"])
             if env.get("OPENAI_MODEL"):

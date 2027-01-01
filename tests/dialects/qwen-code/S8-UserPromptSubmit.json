@@ -1,0 +1,11 @@
+{
+ "session_id": "0fe62c0f-be1e-4fdc-860e-9d13c66b3c12",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T21:39:51.436Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "0fe62c0f-be1e-4fdc-860e-9d13c66b3c12########0",
+ "prompt": "/ultra_flow:auto demo-k3f9",
+ "submitted_prompt": "/ultra_flow:auto demo-k3f9"
+}

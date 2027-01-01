@@ -1,0 +1,20 @@
+{
+ "session_id": "ab4db9a8-0f94-4d3b-b10b-09bf7da80ed9",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "timestamp": "2027-01-01T21:47:59.295Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "ab4db9a8-0f94-4d3b-b10b-09bf7da80ed9########0",
+ "tool_name": "read_file",
+ "tool_input": {
+  "file_path": "@TMP@/proj/src/seed.txt"
+ },
+ "tool_response": {
+  "llmContent": "seed\n",
+  "returnDisplay": ""
+ },
+ "tool_use_id": "toolu_1798840079241_bzxx3kwym",
+ "tool_call_id": "call_6f3c84a788a8287f",
+ "duration_ms": 2
+}

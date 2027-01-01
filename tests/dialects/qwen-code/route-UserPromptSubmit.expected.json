@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "3d6a45d6-b48c-4074-aa15-29e9ce1b2ca9",
+ "prompt_id": "3d6a45d6-b48c-4074-aa15-29e9ce1b2ca9########0",
+ "prompt": "Use the Skill tool to run the superpowers:writing-plans skill, then repeat verbatim any ultra_flow message you received.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

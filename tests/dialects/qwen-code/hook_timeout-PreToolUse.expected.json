@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "qwen-code",
+ "tool": "write",
+ "input": {
+  "file_path": "@TMP@/proj/src/allowed.txt",
+  "content": "hello"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "ab4db9a8-0f94-4d3b-b10b-09bf7da80ed9",
+ "prompt_id": "ab4db9a8-0f94-4d3b-b10b-09bf7da80ed9########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

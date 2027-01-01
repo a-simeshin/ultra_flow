@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "0fe62c0f-be1e-4fdc-860e-9d13c66b3c12",
+ "prompt_id": "0fe62c0f-be1e-4fdc-860e-9d13c66b3c12########0",
+ "prompt": null,
+ "message": "The file `src/allowed.txt` has been created. Please approve the change by running: `uf approve --request demo-k3f9`",
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,15 @@
+{
+ "session_id": "be01c908-2046-4495-9c9e-786b998fffe0",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T21:41:44.730Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "be01c908-2046-4495-9c9e-786b998fffe0########0",
+ "tool_name": "skill",
+ "tool_input": {
+  "skill": "stubkit:greet"
+ },
+ "tool_use_id": "toolu_1798839704730_g7lnff94u",
+ "tool_call_id": "call_7588945726205a16"
+}

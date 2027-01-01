@@ -1,16 +1,16 @@
 {
- "session_id": "7f2219d9-0462-48b1-8a5d-0f5a23d46774",
+ "session_id": "acae3d9e-92f1-46b8-8524-e9c4819cd1de",
  "transcript_path": "@TRANSCRIPT@",
  "cwd": "@TMP@/proj",
  "hook_event_name": "PreToolUse",
- "timestamp": "2027-01-01T18:48:58.125Z",
+ "timestamp": "2027-01-01T21:37:41.771Z",
  "permission_mode": "auto-edit",
- "prompt_id": "7f2219d9-0462-48b1-8a5d-0f5a23d46774########0",
+ "prompt_id": "acae3d9e-92f1-46b8-8524-e9c4819cd1de########0",
  "tool_name": "write_file",
  "tool_input": {
   "file_path": "@TMP@/proj/src/allowed.txt",
   "content": "hello"
  },
- "tool_use_id": "toolu_1798829338124_agjip1ltv",
- "tool_call_id": "call_78c9250e0c7dc39e"
+ "tool_use_id": "toolu_1798839461770_wcz589rph",
+ "tool_call_id": "call_11f519bd442373fd"
 }

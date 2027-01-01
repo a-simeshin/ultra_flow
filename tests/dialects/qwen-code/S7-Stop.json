@@ -1,0 +1,16 @@
+{
+ "session_id": "9a5db14a-a2c8-4675-8f78-106b748dca86",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T21:39:48.288Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "9a5db14a-a2c8-4675-8f78-106b748dca86########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "The change `demo-k3f9` has been successfully approved. Here are the details:\n\n- **Change Name**: demo-k3f9\n- **Status**: Approved\n- **Approver**: unknown (approved via command)\n- **Approval Time**: 2027-01-01T21:39:28+00:00\n- **Branch**: master\n- **Class**: XS (Extra Small)\n- **Task**: Create the allowed file (`src/allowed.txt`)\n- **Test**: Allowed file exists\n\nThe approval allows the change to proceed to the building phase. You can now run `uf next` to continue with the next steps in the workflow.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.035808563232421875,
+ "context_limit": 262144,
+ "input_tokens": 9387
+}

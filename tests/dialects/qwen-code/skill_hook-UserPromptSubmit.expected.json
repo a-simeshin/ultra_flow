@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "be01c908-2046-4495-9c9e-786b998fffe0",
+ "prompt_id": "be01c908-2046-4495-9c9e-786b998fffe0########0",
+ "prompt": "Use the Skill tool to run the stubkit:greet skill.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "be01c908-2046-4495-9c9e-786b998fffe0",
+ "prompt_id": "be01c908-2046-4495-9c9e-786b998fffe0########0",
+ "prompt": null,
+ "message": "It seems the `stubkit:greet` skill is not available. Would you like me to proceed with another task or use one of the available skills?",
+ "continued": false,
+ "path_key": null
+}

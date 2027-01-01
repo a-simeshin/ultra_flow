@@ -14,7 +14,7 @@
       "type": "command"
      }
     ],
-    "matcher": "^(write_file|edit|notebook_edit)$"
+    "matcher": "^(write_file|edit|notebook_edit|agent)$"
    }
   ],
   "PreToolUse": [
@@ -33,6 +33,21 @@
      }
     ],
     "matcher": "^(write_file|edit|notebook_edit|skill)$"
+   },
+   {
+    "hooks": [
+     {
+      "args": [
+       "hook",
+       "qwen-code",
+       "PreToolUse"
+      ],
+      "command": "uf",
+      "timeout": 10,
+      "type": "command"
+     }
+    ],
+    "matcher": "^(run_shell_command)$"
    }
   ],
   "SessionStart": [

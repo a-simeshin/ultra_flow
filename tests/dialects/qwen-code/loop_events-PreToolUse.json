@@ -1,0 +1,15 @@
+{
+ "session_id": "14cfee79-3497-489d-910d-af47937e2c6e",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T21:42:10.908Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "14cfee79-3497-489d-910d-af47937e2c6e########0",
+ "tool_name": "tool_search",
+ "tool_input": {
+  "query": "select:cron_create"
+ },
+ "tool_use_id": "toolu_1798839730907_2ip0g3un5",
+ "tool_call_id": "call_722b7370642e5f60"
+}

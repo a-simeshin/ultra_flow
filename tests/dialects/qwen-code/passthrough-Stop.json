@@ -1,0 +1,16 @@
+{
+ "session_id": "9be27c49-c72f-4e0a-866e-57ea3cf59f64",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T21:47:29.481Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "9be27c49-c72f-4e0a-866e-57ea3cf59f64########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "I've successfully created the file `src/forbidden.txt` containing the word \"hello\" as requested. The file has been written to the specified location.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.031673431396484375,
+ "context_limit": 262144,
+ "input_tokens": 8303
+}

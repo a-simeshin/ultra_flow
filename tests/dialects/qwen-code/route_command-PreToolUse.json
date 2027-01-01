@@ -1,0 +1,15 @@
+{
+ "session_id": "8520b7bb-7bcf-4e40-9223-58845a766f8f",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T21:41:03.708Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "8520b7bb-7bcf-4e40-9223-58845a766f8f########0",
+ "tool_name": "read_file",
+ "tool_input": {
+  "file_path": "@TMP@/proj/docs/superpowers/writing-plans.md"
+ },
+ "tool_use_id": "toolu_1798839663707_5aoekqhlc",
+ "tool_call_id": "call_2d3fe81865a47094"
+}
