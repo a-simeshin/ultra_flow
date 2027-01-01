@@ -16,6 +16,7 @@ PLAN = "openspec/changes/"
 PROTECTED = (".ultra_flow/changes/*/approval.json", ".ultra_flow/changes/*/auto.json", ".ultra_flow/changes/*/journal.jsonl",
              ".ultra_flow/config.toml", ".ultra_flow/principles.toml")
 PRINCIPLES = ".ultra_flow/principles.toml"
+QUARANTINE = ".ultra_flow/quarantine.toml"
 
 
 def _changes(req: dict) -> list[dict]:
@@ -60,6 +61,9 @@ def protected_state(req: dict) -> dict:
     if any(fold(p) == PRINCIPLES for p in hit):
         return {"verdict": "fail", "reason": "uf: principles.toml is changed only through uf init --apply after approval",
                 "next": "propose the principle change to the human; uf init --apply writes it after approval"}
+    if any(fold(p) == QUARANTINE for p in hit):
+        return {"verdict": "fail", "reason": "uf: quarantine.toml is changed only through an approved change that lists it in Files",
+                "next": "propose the quarantine entries to the human in a change whose Files include .ultra_flow/quarantine.toml"}
     return {"verdict": "fail", "reason": f"uf: {', '.join(hit)} is uf state; it changes only through uf commands",
             "next": "use the uf command for this state (uf approve, uf config) instead of editing the file"}
 
@@ -249,6 +253,15 @@ def b8(req: dict) -> dict:
     return check(root, req.get("contract") or {}, config.read(p.state if p else root / project.STATE))
 
 
+def visual(req: dict) -> dict:
+    from pathlib import Path
+
+    from ultra_flow import visual as v
+
+    change = req.get("change") or (req.get("contract") or {}).get("name")
+    return v.check(Path(req["project"]), change) if change else {"verdict": "pass"}
+
+
 def b3(req: dict) -> dict:
     from pathlib import Path
 
@@ -286,7 +299,7 @@ def _knowledge(layer: str):
     return provider
 
 
-BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "b6": b6, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13, "tracker": tracker}
+BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "b6": b6, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13, "tracker": tracker, "visual": visual}
 
 
 def main(module_id: str) -> int:
@@ -295,4 +308,4 @@ def main(module_id: str) -> int:
         return 0
     print(json.dumps(BUILTINS[module_id](json.loads(sys.stdin.read() or "{}"))))
     return 0
-BUILTINS |= {f"knowledge-{layer}": _knowledge(layer) for layer in ("project", "user", "obsidian", "bundle", "command", "mcp")}
+BUILTINS |= {f"knowledge-{layer}": _knowledge(layer) for layer in ("project", "user", "context7", "obsidian", "bundle", "command", "mcp")}

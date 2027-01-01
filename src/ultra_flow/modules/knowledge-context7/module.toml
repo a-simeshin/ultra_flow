@@ -1,0 +1,6 @@
+id = "knowledge-context7"
+kind = "provider"
+description = "With network.context7 enabled, look up the package tag at its locked version. Set package, id, question and optional command argv (default ctx7) in [modules.knowledge-context7.params]."
+command = ["uf", "module", "run", "knowledge-context7"]
+default_mode = "warn"
+fail = "open"

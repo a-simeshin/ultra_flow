@@ -1,0 +1,8 @@
+id = "pydata-mypy"
+description = "Type check changed Python data analysis files with mypy"
+events = ["task_end"]
+scope = ["**/*.py"]
+command = ["python", "{dir}/../validate.py", "mypy"]
+
+[params]
+timeout = 60

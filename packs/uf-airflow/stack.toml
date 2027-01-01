@@ -1,0 +1,19 @@
+versions = ">=3"
+knowledge = "knowledge"
+validators = ["airflow-import"]
+
+[detect]
+markers = ["airflow.cfg"]
+dependencies = ["apache-airflow", "apache-airflow-core"]
+
+[commands]
+test = ["pytest", "--junitxml=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["pytest", "-x", "--junitxml=junit.xml"]
+full = ["pytest", "--junitxml=junit.xml"]
+
+[grammar]
+package = "tree-sitter-python"
+comments = ["#", "docstring"]

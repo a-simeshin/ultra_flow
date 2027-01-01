@@ -21,6 +21,9 @@ def validate(c: dict) -> list[str]:
             problems.append(f"{key}: {c.get(key)!r} not in {sorted(allowed)}")
     if "skip_specs" in c:
         need("skip_specs", bool)
+    if "knowledge_exceptions" in c and not (isinstance(c["knowledge_exceptions"], list)
+                                            and all(isinstance(x, str) for x in c["knowledge_exceptions"])):
+        problems.append("knowledge_exceptions: expected a list of topics")
     need("limits", dict)
     need("plan_hash", (str, type(None)))
     need("base_sha", (str, type(None)))

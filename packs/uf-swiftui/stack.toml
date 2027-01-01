@@ -1,0 +1,19 @@
+# SwiftUI ships with the platform SDK. Version by the Swift toolchain.
+versions = ">=6.2"
+knowledge = "knowledge"
+validators = ["swiftui-state"]
+
+[detect]
+markers = ["ContentView.swift", "SwiftUIView.swift"]
+
+[commands]
+junit = true
+
+[commands.check]
+fast = ["swift", "test", "--xunit-output", "junit.xml"]
+full = ["swift", "test", "--configuration", "release", "--xunit-output", "junit.xml"]
+
+[tokens.sleep]
+rules = [
+    { id = "usleep", pattern = 'usleep(', in = "code" },
+]

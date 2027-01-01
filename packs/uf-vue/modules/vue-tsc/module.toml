@@ -1,0 +1,8 @@
+id = "vue-tsc"
+description = "Check Vue sources with vue-tsc"
+events = ["task_end"]
+scope = ["**/*.vue", "**/*.ts"]
+command = ["python", "{dir}/../validate.py", "vue-tsc", "--noEmit"]
+
+[params]
+timeout = 120

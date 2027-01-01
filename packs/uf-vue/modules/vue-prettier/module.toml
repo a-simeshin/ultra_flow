@@ -1,0 +1,8 @@
+id = "vue-prettier"
+description = "Check Vue sources with vue-prettier"
+events = ["task_end"]
+scope = ["**/*.vue"]
+command = ["python", "{dir}/../validate.py", "prettier", "--check"]
+
+[params]
+timeout = 120

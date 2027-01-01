@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "projects": {
+    "cart": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": { "tsConfig": "tsconfig.app.json" }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "runnerConfig": "vitest-base.config.mts" }
+        }
+      }
+    }
+  }
+}

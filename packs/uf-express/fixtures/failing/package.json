@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pretest": "npm install --legacy-peer-deps --ignore-scripts --no-audit --no-fund --no-package-lock --prefer-offline",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}

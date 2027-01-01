@@ -27,3 +27,30 @@ Bash = "shell"
 
 [wait_defaults]
 # unverified
+
+[live]
+# See claude-code.toml. No adapter yet (later E7 issues): an empty run skips live scenarios.
+run = []
+home_env = "CODEX_HOME"
+install = "unverified"
+
+[facts]
+# E7 facts, see claude-code.toml. Nothing here is live-checked yet (E7-03 onward).
+status = "conditional"
+skill_hookable = { status = "unverified" }
+expansion_hookable = { status = "unverified" }
+composition = { status = "unverified" }
+loop_events = { status = "unverified" }
+subagents = { status = "unverified" }
+parallel_isolation = { status = "unverified" }
+engine = { status = "unverified" }
+headless = { status = "unverified" }
+tier_m = { status = "unverified" }
+usage = { status = "unverified" }
+hooks_in_sandbox = { status = "verified", evidence = "https://github.com/a-simeshin/ultra_flow/blob/main/bench/codex_sandbox.py" }
+teammate_enable = { status = "unverified" }
+
+[facts.requirements]
+block = { status = "unverified" }
+artifact = { status = "unverified" }
+prompt_text = { status = "unverified" }

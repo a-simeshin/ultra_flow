@@ -1,0 +1,54 @@
+versions = ">=3.4"
+knowledge = "knowledge"
+validators = ["rubocop"]
+
+[detect]
+markers = ["Gemfile", "Gemfile.lock", "gems.rb", ".ruby-version"]
+dependencies = ["rspec", "minitest"]
+
+# Use the project's bundle, including rspec_junit_formatter in the test group.
+[commands]
+bootstrap = ["ruby", "-S", "bundle", "install"]
+format = ["ruby", "-S", "bundle", "exec", "rubocop", "--autocorrect", "--", "{files}"]
+lint = ["ruby", "-S", "bundle", "exec", "rubocop"]
+audit = ["ruby", "-S", "bundle", "exec", "bundle-audit", "check", "--update"]
+test = ["ruby", "-S", "bundle", "exec", "rspec", "--format", "RspecJunitFormatter", "--out", "junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["ruby", "-S", "bundle", "exec", "rspec", "--fail-fast", "--format", "RspecJunitFormatter", "--out", "junit.xml"]
+full = ["ruby", "-S", "bundle", "exec", "rspec", "--format", "RspecJunitFormatter", "--out", "junit.xml"]
+
+[paths]
+tests = ["**/spec/**", "**/test/**", "**/*_spec.rb", "**/*_test.rb", "**/test_*.rb"]
+generated = ["**/vendor/bundle/**", "**/coverage/**", "**/.bundle/**"]
+lockfiles = ["Gemfile.lock", "gems.locked"]
+
+[grammar]
+package = "tree-sitter-ruby"
+comments = ["#", "=begin"]
+
+[tokens.mock_framework]
+rules = [
+    { id = "rspec.double", pattern = 'double(', in = "code" },
+    { id = "rspec.allow_any_instance_of", pattern = 'allow_any_instance_of(', in = "code" },
+    { id = "minitest.mock", pattern = 'Minitest::Mock', in = "code" },
+]
+
+[tokens.call_assertion]
+rules = [
+    { id = "rspec.have_received", pattern = 'have_received', in = "code" },
+    { id = "rspec.receive", pattern = 'receive(', in = "code" },
+]
+
+[tokens.sleep]
+rules = [{ id = "ruby.sleep", pattern = 'sleep', in = "code" }]
+
+[tokens.clock_random]
+rules = [
+    { id = "ruby.time", pattern = 'Time.now', in = "code" },
+    { id = "ruby.rand", pattern = 'rand', in = "code" },
+]
+
+[tokens.port_literal]
+rules = [{ id = "localhost", pattern = 'localhost:\d+', in = "string" }]

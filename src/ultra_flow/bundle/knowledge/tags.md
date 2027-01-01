@@ -3,6 +3,9 @@ type: Dictionary
 ---
 # Knowledge tags
 
+- airflow: Apache Airflow
+- angular: Angular
+- angular22: Angular 22
 - api: API design, implementation and contracts
 - aspnetcore: ASP.NET Core
 - aspnetcore10: ASP.NET Core 10 and later
@@ -18,16 +21,23 @@ type: Dictionary
 - cpp20: C++20 and later
 - csharp: C#
 - csharp14: C# 14 and later
+- dart: Dart
+- dart3: Dart 3.x
 - data: Data models and test data
 - db: Databases and persistence
 - django: Django
 - django6: Django 6 and later
 - e2e: End-to-end tests
 - errors: Error handling and validation
+- expo58: Expo SDK 58
+- express: Express
+- express5: Express 5
 - fastapi: FastAPI
 - fastapi0100: FastAPI 0.100 and later
 - flask: Flask
 - flask3: Flask 3 and later
+- flutter: Flutter
+- flutter3: Flutter 3.x
 - frontend: User interfaces and browser applications
 - go: Go
 - go126: Go 1.26 and later
@@ -43,17 +53,40 @@ type: Dictionary
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
+- nestjs: NestJS
+- nestjs12: NestJS 12
+- nextjs: Next.js
+- nextjs16: Next.js 16
+- nuxt: Nuxt
+- nuxt4: Nuxt 4
 - opentofu: OpenTofu
 - opentofu113: OpenTofu 1.13 and later
 - php: PHP
 - php84: PHP 8.4 and later
 - powershell7: PowerShell 7.5 and later
+- pydata: Python data analysis
+- pyspark: PySpark
 - python: Python
 - python312: Python 3.12 and later
+- rails: Ruby on Rails
+- rails81: Rails 8.1 and later
 - react: React
+- react19: React 19
+- react-native: React Native
+- react-native088: React Native 0.88
+- ruby: Ruby
+- ruby34: Ruby 3.4 and later
 - rust: Rust
 - rust185: Rust 1.85 and later
 - shell: Bash and PowerShell
+- spring-boot: Spring Boot
+- spring-boot4: Spring Boot 4.x
+- svelte: Svelte and SvelteKit
+- svelte5: Svelte 5
+- swift: Swift
+- swift62: Swift 6.2 and later
+- swiftui: SwiftUI
+- swiftui62: SwiftUI with Swift 6.2 and later
 - symfony: Symfony
 - symfony8: Symfony 8 and later
 - terraform: Terraform
@@ -65,3 +98,5 @@ type: Dictionary
 - typescript6: TypeScript 6
 - typescript7: TypeScript 7
 - typing: Static types and type checking
+- vue: Vue
+- vue3: Vue 3

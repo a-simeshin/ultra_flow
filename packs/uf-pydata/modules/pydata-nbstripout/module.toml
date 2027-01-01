@@ -1,0 +1,8 @@
+id = "pydata-nbstripout"
+description = "Reject notebooks with stored output without rewriting them"
+events = ["task_end"]
+scope = ["**/*.ipynb"]
+command = ["python", "{dir}/../validate.py", "nbstripout", "--verify"]
+
+[params]
+timeout = 60

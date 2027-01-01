@@ -45,3 +45,12 @@ def test_openspec_rule_applies_only_to_uf_changes(tmp):
     detected(tmp, "openspec")
     assert skill(tmp, "openspec-apply-change", args="demo-k3f9")["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert skill(tmp, "openspec-apply-change", args="their-own-change") is None
+
+
+def test_gsd_routes_both_its_installer_command_and_its_plugin_skill(tmp):
+    from ultra_flow import coexist
+
+    root = detected(tmp, ".planning") / "proj"
+    for name in ("gsd:quick", "gsd-core:gsd-quick", "gsd-quick"):
+        assert "Define the quick task as a uf change" in (coexist.route(root, name) or ""), name
+    assert coexist.route(root, "other:quick") is None, "a same-named skill of another plugin passes"

@@ -1,0 +1,30 @@
+versions = ">=19,<20"
+knowledge = "knowledge"
+validators = ["react-hooks"]
+
+[detect]
+dependencies = ["react"]
+
+[commands]
+lint = ["npx", "--no", "--", "eslint", "."]
+test = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["npm", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows]
+lint = ["npx.cmd", "--no", "--", "eslint", "."]
+test = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows.check]
+fast = ["npm.cmd", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[paths]
+tests = ["**/*.test.jsx", "**/*.spec.jsx"]
+generated = ["**/.vite/**"]
+
+[tokens.private_access]
+rules = [{ id = "react.fiber", pattern = '__reactFiber*', in = "code" }]

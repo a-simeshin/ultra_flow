@@ -7,7 +7,7 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ultra_flow import config, journal, state
+from ultra_flow import config, journal, state, visual
 from ultra_flow.contract import model
 
 BY = {"phrase", "command", "auto"}
@@ -26,14 +26,33 @@ def plan_of(state_dir: Path, change: str) -> str:
 
 def approval_hash(state_dir: Path, change: str) -> tuple[str, str]:
     plan, cfg, rules, review = plan_of(state_dir, change), config.config_hash(state_dir), _principles(state_dir), _review(state_dir, change)
-    # no principles.toml or review.md: the hash stays as before
-    text = f"{plan}\n{cfg}" + (f"\n{rules}" if rules else "") + (f"\nreview {review}" if review else "")
+    picture = _visual(state_dir, change)
+    contract = state.read_json(_change(state_dir, change) / "contract.json")
+    waived = ",".join(sorted(contract.get("knowledge_exceptions", [])))  # a manual contract.json edit has no plan hash
+    # no principles.toml, review.md or visual.html: the hash stays as before
+    text = (f"{plan}\n{cfg}" + (f"\n{rules}" if rules else "") + (f"\nreview {review}" if review else "")
+            + (f"\nvisual {picture}" if picture else "") + (f"\nexceptions {waived}" if waived else ""))
     return hashlib.sha256(text.encode()).hexdigest(), cfg
 
 
 def _review(state_dir: Path, change: str) -> str:
     path = _change(state_dir, change) / "review.md"
     return state.content_hash([path]) if path.is_file() else ""  # line endings normalised to LF
+
+
+def _visual(state_dir: Path, change: str) -> str:
+    path = visual.plan_dir(state_dir.parent, change) / "visual.html"
+    return state.content_hash([path]) if path.is_file() else ""  # line endings normalised to LF
+
+
+def _visual_gate(state_dir: Path, change: str) -> dict:
+    mode = config.mode(config.load(state_dir), "visual")
+    if mode == "off":
+        return {}
+    v = visual.check(state_dir.parent, change)
+    if v["verdict"] == "fail" and mode == "block":
+        raise state.StateError(f"{change}: {v['reason']}")
+    return {"visual": v["visual"]}
 
 
 def _review_gate(state_dir: Path, change: str, contract: dict) -> dict:
@@ -81,15 +100,16 @@ def pending_request(digest: str) -> dict:
             "nonce": os.urandom(2).hex(), "requested_at": datetime.now(UTC).isoformat(timespec="seconds")}
 
 
-def approve_setup(directory: Path, nonce: str, message: str) -> str:
+def approve_setup(directory: Path, nonce: str | None, message: str) -> str:
+    """Approve the pending setup proposal; nonce None is the user-only /ultra_flow:approve setup command."""
     path = directory / SETUP_PENDING
     request = state.read_json(path) if path.is_file() else {}
-    if request.get("status") != "pending" or request["nonce"] != nonce.lower():
+    if request.get("status") != "pending" or (nonce is not None and request["nonce"] != nonce.lower()):
         return "uf: no matching pending setup proposal"
     proposal = directory / SETUP
     if not proposal.is_file() or state.content_hash([proposal]) != request["hash"]:
         return "uf: setup proposal changed, run uf init --propose again"
-    request.update(status="approved", by="phrase", message=message, at=datetime.now(UTC).isoformat(timespec="seconds"))
+    request.update(status="approved", by="phrase", approver=_git_user(directory.parent), message=message, at=datetime.now(UTC).isoformat(timespec="seconds"))
     state.write_json(path, request)
     return "APPROVED setup: the human approved the proposed settings."
 
@@ -99,10 +119,10 @@ def request(state_dir: Path, change: str) -> dict:
     problems = model.validate(contract)
     if problems:
         raise state.StateError(f"{change}: contract is invalid: {'; '.join(problems)}")
-    gate = _review_gate(state_dir, change, contract)
+    gate = _review_gate(state_dir, change, contract) | _visual_gate(state_dir, change)
     h, cfg = approval_hash(state_dir, change)
     data = {**pending_request(h), "config_hash": cfg, "principles_hash": _principles(state_dir),
-            "review_hash": _review(state_dir, change), **gate}
+            "review_hash": _review(state_dir, change), "visual_hash": _visual(state_dir, change), **gate}
     state.write_json(_change(state_dir, change) / "approval.json", data)
     journal.append(state_dir, change, "approval_requested", hash=h)
     return data
@@ -129,6 +149,7 @@ def record(state_dir: Path, change: str, by: str, message: str, session: str | N
         raise state.StateError(f"{change}: the plan or configuration changed since the request; request approval again")
     data = {"schema_version": state.SCHEMA_VERSION, "status": "approved", "hash": h, "config_hash": cfg, "by": by,
             "principles_hash": _principles(state_dir), "review_hash": _review(state_dir, change),
+            "visual_hash": _visual(state_dir, change), **({"visual": pending["visual"]} if "visual" in pending else {}),
             "approver": _git_user(state_dir.parent), "branch": _git_branch(state_dir.parent), "message": message, "session": session, "prompt": prompt,
             "requested_at": pending.get("requested_at"), "at": datetime.now(UTC).isoformat(timespec="seconds")}
     if by == "auto":
@@ -152,6 +173,8 @@ def check(state_dir: Path, change: str) -> str | None:
         return f"change {change} is not approved: principles.toml changed after approval; approve again"
     if _review(state_dir, change) != a.get("review_hash", ""):
         return f"change {change} is not approved: review.md changed after approval; approve again"
+    if _visual(state_dir, change) != a.get("visual_hash", ""):
+        return f"change {change} is not approved: visual.html changed after approval; approve again"
     if cfg != a.get("config_hash"):
         return f"change {change}: configuration changed after approval; approve again"
     return f"change {change} was edited after approval; approve again"

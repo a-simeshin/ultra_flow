@@ -1,0 +1,19 @@
+versions = ">=4"
+knowledge = "knowledge"
+validators = ["pyspark-mypy"]
+
+[detect]
+dependencies = ["pyspark"]
+
+[commands]
+typecheck = ["mypy", "."]
+test = ["pytest", "--junitxml=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["pytest", "-x", "--junitxml=junit.xml"]
+full = ["pytest", "--junitxml=junit.xml"]
+
+[grammar]
+package = "tree-sitter-python"
+comments = ["#", "docstring"]

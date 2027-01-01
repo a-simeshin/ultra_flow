@@ -1,0 +1,8 @@
+id = "brakeman"
+description = "Scan the Rails application with Brakeman"
+events = ["task_end"]
+scope = ["**/*.rb", "**/*.erb", "**/*.haml", "**/*.slim", "**/Gemfile.lock"]
+command = ["python", "{dir}/../validate.py", "ruby", "-S", "bundle", "exec", "brakeman", "--quiet"]
+
+[params]
+timeout = 120

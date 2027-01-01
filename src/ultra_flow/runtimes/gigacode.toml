@@ -44,3 +44,30 @@ run_shell_command = "shell"
 [wait_defaults]
 # Estimated durations in seconds.
 ci = 480
+
+[live]
+# See claude-code.toml.
+run = ["gigacode", "-p", "{prompt}", "--approval-mode", "auto-edit", "-o", "text", "--include-directories", "{proj}"]
+home_env = "GIGACODE_HOME"
+install = "user-settings"
+
+[facts]
+# E7 facts, see claude-code.toml. Values from the backlog tables wait for live checks (E7-03 onward).
+status = "conditional"
+skill_hookable = { status = "unverified" }
+expansion_hookable = { status = "unverified" }
+composition = { status = "unverified" }
+loop_events = { status = "unverified" }
+subagents = { status = "unverified", value = ".gigacode/agents/*.md, forks" }
+parallel_isolation = { status = "unverified" }
+engine = { status = "unverified" }
+headless = { status = "unverified" }
+tier_m = { status = "unverified", value = "2, sequential" }
+usage = { status = "unverified" }
+hooks_in_sandbox = { status = "unverified" }
+teammate_enable = { status = "unverified" }
+
+[facts.requirements]
+block = { status = "verified", evidence = "bench/results/live-gigacode.json#S1" }
+artifact = { status = "unverified" }
+prompt_text = { status = "unverified" }

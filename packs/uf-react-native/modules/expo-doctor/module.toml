@@ -1,0 +1,8 @@
+id = "expo-doctor"
+description = "Check Expo app configuration and native dependency compatibility"
+events = ["task_end"]
+scope = ["**/package.json", "**/app.json", "**/app.config.*", "**/package-lock.json", "**/yarn.lock", "**/pnpm-lock.yaml", "**/bun.lock"]
+command = ["python", "{dir}/../validate.py", "expo-doctor"]
+
+[params]
+timeout = 120

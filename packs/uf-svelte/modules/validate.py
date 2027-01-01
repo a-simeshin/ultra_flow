@@ -1,0 +1,32 @@
+"""Run project tools through npx and return the uf task_end verdict."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+npx = "npx.cmd" if os.name == "nt" else "npx"
+
+
+def run(*args):
+    return subprocess.run([npx, "--no", "--", *args], capture_output=True, text=True, check=True)
+
+
+def validate(tool, paths):
+    if tool == "svelte-check":
+        run("svelte-check")
+        return
+    files = [name for name in paths if name.endswith(".svelte") and Path(name).is_file()]
+    if files:
+        run("eslint", "--", *files)
+
+
+try:
+    validate(sys.argv[1], json.load(sys.stdin)["paths"])
+    verdict, reason = "pass", ""
+except subprocess.CalledProcessError as exc:
+    verdict, reason = "fail", (exc.stdout + exc.stderr).strip() or str(exc)
+except (OSError, ValueError) as exc:
+    verdict, reason = "fail", str(exc)
+print(json.dumps({"verdict": verdict, "reason": reason}))
