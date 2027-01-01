@@ -72,6 +72,7 @@ def test_the_hook_imports_no_heavy_module(tmp):
     runner.run(runtime, "PreToolUse", stdin)
     names = imported(tmp, stdin)
     assert "ultra_flow.hooks.fast" in names
+    assert "ultra_flow.validators" not in names
     assert not names & {"tree_sitter", "ultra_flow.render", "ultra_flow.contract.openspec", "ultra_flow.hooks.runner", "ultra_flow.config"}
 
 

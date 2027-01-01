@@ -13,6 +13,8 @@ from ultra_flow.run import run_project_command
 
 
 def _matching(root, files, pattern):
+    if pattern == "**" or not files:
+        return files
     if hasattr(Path, "full_match"):
         return [f for f in files if Path(f).full_match(pattern)]
     # Python 3.12 only supports recursive globs on disk, and a final ** selects directories.
@@ -21,17 +23,31 @@ def _matching(root, files, pattern):
 
 
 def format_changed(p: project.Project, change: str | None = None, base: str | None = None) -> tuple[list[str], str, bool]:
+    return _format(p, change=change, base=base)
+
+
+def format_written(p: project.Project, name: str) -> tuple[list[str], str, bool]:
+    from ultra_flow.stacks.detect import mapping, native_commands
+
+    _, entry = mapping(p.state, Path(name))
+    command = native_commands(entry).get("format")
+    return _format(p, written=name, command=command)
+
+
+def _format(p, *, change=None, base=None, written=None, command=None):
     from ultra_flow.gates.scope import changed
 
     paths = config._read(p.state / "config.toml").get("paths", [])
-    entries = [entry for entry in paths if isinstance(entry, dict) and entry.get("format")]
+    entries = [entry for entry in paths if isinstance(entry, dict) and entry.get("format") and "path" not in entry]
+    if command:
+        entries = [{"format": command}]
     if not entries:
         return [], "A3: no formatter configured", True
     selection = principles.read(p.state).get("principles", {}).get("A3", {})
     if not selection.get("enabled", True) or selection.get("mode") == "off":
         return [], "A3: disabled", True
     files = []
-    for name in changed(p, change, base):
+    for name in [written] if written else changed(p, change, base):
         path = p.root / name
         if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(p.root.resolve()):
             files.append(name)
@@ -42,9 +58,11 @@ def format_changed(p: project.Project, change: str | None = None, base: str | No
             cmd = shlex.split(cmd)
         if not isinstance(cmd, list) or not all(isinstance(arg, str) for arg in cmd):
             raise config.ConfigError("A3: format must be a command string or a list of arguments")
-        if not entry.get("glob") or cmd.count("{files}") != 1 or cmd[0] == "{files}":
+        if command and "{files}" not in cmd:
+            cmd = [*cmd, "{files}"]
+        if (not command and not entry.get("glob")) or cmd.count("{files}") != 1 or cmd[0] == "{files}":
             raise config.ConfigError("A3: each formatter needs a glob and a {files} argument")
-        selected = _matching(p.root, files, entry["glob"])
+        selected = files if command else _matching(p.root, files, entry["glob"])
         if not selected:
             continue
         args = [f"./{f}" if f.startswith("-") else f for f in selected]

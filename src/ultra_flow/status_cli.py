@@ -2,7 +2,9 @@
 
 import argparse
 import json
+import subprocess
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from ultra_flow import journal, project, readiness, state
@@ -79,9 +81,10 @@ def task(args: argparse.Namespace) -> int:
         return 2
     s = p.state
     try:
-        ids = [t["id"] for t in state.read_json(s / "changes" / args.change / "contract.json")["tasks"]]
-        if args.task not in ids:
-            raise state.StateError(f"{args.change} has no task {args.task!r} (tasks: {', '.join(ids)})")
+        contract = state.read_json(s / "changes" / args.change / "contract.json")
+        tasks = {t["id"]: t for t in contract["tasks"]}
+        if args.task not in tasks:
+            raise state.StateError(f"{args.change} has no task {args.task!r} (tasks: {', '.join(tasks)})")
         if args.result == "start":
             if refused := a4.evaluate(p, args.change, {}, "start"):
                 print(f"uf: {refused['reason']}", file=sys.stderr)
@@ -91,9 +94,16 @@ def task(args: argparse.Namespace) -> int:
                 return 1
             journal.append(s, args.change, "task_start", task=args.task)
         else:
-            journal.append(s, args.change, "task_result", task=args.task, result=args.result, message=args.message)
+            from ultra_flow.validators import check_fast
+
+            checks, failures = check_fast(p, args.change, contract, tasks[args.task])
+            journal.append(s, args.change, "task_result", task=args.task, result="fail" if failures else args.result,
+                           message=args.message, **{"check.fast": asdict(checks)})
+            if failures:
+                print("\n".join(failures), file=sys.stderr)
+                return 1
         print(render(p, args.change))
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1
     return 0
