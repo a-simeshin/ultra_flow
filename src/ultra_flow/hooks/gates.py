@@ -276,13 +276,16 @@ def approve_by_phrase(event: Event) -> Verdict | None:
     match = re.fullmatch(r"approve setup ([0-9a-f]{4})[.!]?", (event.prompt or "").strip(), re.IGNORECASE)
     if match and event.kind == "prompt" and event.agent != "sub":
         return Verdict("context", context=approval.approve_setup(project.state, match[1], event.prompt.strip()))
+    raw = event.raw
+    if (event.kind == "prompt_expansion" and str(raw.get("command_name", "")).endswith("approve")
+            and str(raw.get("command_args", "")).strip() == "setup"):  # user-only command: the model cannot expand it
+        return Verdict("context", context=approval.approve_setup(project.state, None, "/ultra_flow:approve setup"))
 
     pending = [{"name": c, "nonce": a["nonce"]} for c in journal.open_changes(project.state)
                if (a := approval.read(project.state, c)) and a.get("status") == "pending"]
     relaxation = config_set.pending(project.state)
     if not pending and not relaxation:
         return None
-    raw = event.raw
     text = f"/{raw.get('command_name', '')} {raw.get('command_args', '')}" if event.kind == "prompt_expansion" else event.prompt
     if not (text or "").strip():
         return None  # GigaCode sends a second, empty UserPromptSubmit
