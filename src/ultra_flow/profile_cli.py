@@ -51,6 +51,7 @@ def add(p: argparse.ArgumentParser) -> None:
     show.add_argument("--json", action="store_true")
     sub.add_parser("list", help="discipline profiles and where each is defined")
     sub.add_parser("for", help="the discipline profiles for a repository-relative file").add_argument("file")
+    sub.add_parser("detect", help="find discipline profiles by path").add_argument("--json", action="store_true")
     edit = sub.add_parser("set")
     edit.add_argument("key", help="question key, language, or sources.index/tap/mirror/fork")
     edit.add_argument("value", help="text, true/false, or a JSON array for lists")
@@ -145,7 +146,17 @@ def _discipline(args: argparse.Namespace) -> int:
 
     p = project.find(Path(args.project))
     state = p.state if p else None
-    if args.action == "list":
+    if args.action == "detect":
+        from ultra_flow.init import detect
+
+        root = Path(args.project).resolve()
+        paths, _, _ = detect(p or project.Project(root, root / project.STATE))
+        if args.json:
+            print(json.dumps(paths, ensure_ascii=False))
+        else:
+            for path, names in paths.items():
+                print(f"{path}\t{', '.join(names)}")
+    elif args.action == "list":
         for name, path in profiles.names(state).items():
             print(f"{name}\t{path}")
     elif args.action == "for":
@@ -168,7 +179,7 @@ def _flat(data: dict, prefix: str = "") -> dict:
 
 
 def run(args: argparse.Namespace) -> int:
-    if args.action in ("list", "for") or args.action == "show" and args.name:
+    if args.action in ("list", "for", "detect") or args.action == "show" and args.name:
         try:
             return _discipline(args)
         except (OSError, ValueError) as exc:

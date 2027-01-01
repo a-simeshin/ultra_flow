@@ -9,16 +9,18 @@ import subprocess
 import sys
 import tomllib
 from datetime import UTC, datetime
+from fnmatch import fnmatchcase
 from pathlib import Path
 
-from ultra_flow import __version__, approval, coexist, config, config_cli, config_set, state, visual
+from ultra_flow import __version__, approval, coexist, config, config_cli, config_set, profile_cli, state, visual
+from ultra_flow import profiles as disciplines
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.b11 import published_library_warning
 from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, Project
 from ultra_flow.run import command_timeout, run_project_command
 from ultra_flow.scan.b1 import LOCKFILES, TEST_DIRS, TEST_FILES
-from ultra_flow.stacks.detect import SKIP, _dependencies
+from ultra_flow.stacks.detect import MANIFESTS, SKIP, manifest_dependencies
 
 PRODUCTS = {
     "software": "code and contracts", "data": "models, schemas and DAGs", "analytics": "notebooks and queries",
@@ -38,8 +40,16 @@ LAYER_DIRS = {"ports": "ports", "adapters": "adapters", "fakes": "fakes", "memor
 TIER_DIRS = {"unit": "fast", "integration": "slow", "e2e": "slow"}
 
 
-def _detect(root):
+def detect(project, fallback=None):
+    """Scan once for profile roots, B1 exclusions and layer and test paths. Only setup needs a fallback."""
+    root = project.root
+    indicators = {}
+    for name in disciplines.names(project.state):
+        data, _ = disciplines.resolve(project.state, name)
+        if "indicators" in data:
+            indicators[name] = data["indicators"]
     candidates = {key: [] for key in ("ports", "adapters", "fakes", "service", "fast", "slow", "contract")}
+    matches = set()
     roots = set()
     exclude = {"src/test/**", "openspec/**", ".ultra_flow/**", *LOCKFILES, *TEST_FILES, *(f"{d}/**" for d in TEST_DIRS)}
     markdown_only = True
@@ -58,12 +68,19 @@ def _detect(root):
                 candidates[key].append((folder / directory).relative_to(root).as_posix())
             if re.fullmatch(r"e2e|specs?|integration|[\w-]+[-_]tests?", directory, re.IGNORECASE):
                 exclude.add((folder / directory).relative_to(root).as_posix() + "/**")
-        if "pyproject.toml" in names:
+        if fallback is not None and "pyproject.toml" in names:
             pytest = config._read(folder / "pyproject.toml").get("tool", {}).get("pytest", {})
             paths = pytest.get("ini_options", pytest).get("testpaths", [])
             for path in paths.split() if isinstance(paths, str) else paths:
                 if path and path != "." and not Path(path).anchor and ".." not in Path(path).parts:
                     exclude.add((folder / path).relative_to(root).as_posix() + "/**")
+        dependencies = manifest_dependencies(folder, names & MANIFESTS)
+        for profile, rules in indicators.items():
+            if any(dep.lower() in dependencies for dep in rules.get("dependencies", [])) or any(
+                fnmatchcase((folder / name).relative_to(root).as_posix() if "/" in glob else name, glob)
+                for glob in rules.get("globs", []) for name in names
+            ):
+                matches.add((folder, profile))
         if names & SOFTWARE:
             roots.add((folder, "software"))
         if "dbt_project.yml" in names or (folder.name == "dags" and ".py" in suffixes):
@@ -84,21 +101,26 @@ def _detect(root):
                     roots.add((folder, "infra"))
                 if re.search(r"(?m)^hydra:", body):
                     roots.add((folder, "ml"))
-        if names & {"dvc.yaml", "MLproject"} or "hydra" in dirs or any(
-            _dependencies(folder / name) & {"torch", "sklearn", "scikit-learn", "mlflow"}
-            for name in names & {"requirements.txt", "pyproject.toml"}
-        ):
+        if names & {"dvc.yaml", "MLproject"} or "hydra" in dirs or dependencies & {
+            "torch", "sklearn", "scikit-learn", "mlflow"
+        }:
             roots.add((folder, "ml"))
         if (".feature" in suffixes or folder.name.lower() in {"testcases", "test-cases", "test_cases"}
                 or any(re.match(r"(testrail|qase|allure|testit)\b", n, re.IGNORECASE) for n in names)):
             roots.add((folder, "qa"))
         if "PRODUCT.md" in names or folder.name == "requirements" or (folder.name == "prd" and folder.parent.name == "docs"):
             roots.add((folder, "product"))
-    if not roots:
-        roots.add((root, "docs" if has_markdown and markdown_only else "software"))
+    roots = matches | {(folder, name) for folder, name in roots if name not in indicators}
+    if not roots and has_markdown and markdown_only and "docs" not in indicators:
+        roots.add((root, "docs"))
+    if not roots and fallback is not None:
+        roots.update((root, name) for name in fallback or ["software"])
     if {profile for _, profile in roots} == {"software"}:
         exclude.update(("docs/**", "*.md"))
-    return sorted(roots), sorted(exclude), _test_candidates(root, candidates)
+    paths = {}
+    for folder, name in sorted(roots):
+        paths.setdefault(project.rel(folder), []).append(name)
+    return paths, sorted(exclude), candidates
 
 
 TARGETS = {
@@ -228,7 +250,7 @@ def _principles(project, profiles):
         mode = existing.get("mode", p.default_mode if p.default_mode != "off" else "block")
         entries[p.id] = {
             "group": p.group, "enabled": enabled, "mode": mode if enabled else "off",
-            "explanation": {name: f"{PRODUCTS[name]}: {p.principle}." for name in applicable},
+            "explanation": {name: f"{PRODUCTS.get(name, name)}: {p.principle}." for name in applicable},
         }
     return entries
 
@@ -242,27 +264,38 @@ def _path_commands(project, folder, cache):
     return cache[folder]
 
 
-def _setup(project):
-    roots, exclusions, candidates = _detect(project.root)
+def _role_defaults():
+    role = profile_cli.answers().get("role", "")
+    if not isinstance(role, str) or not role:
+        return {}
+    key = re.sub(r"[ _-]+", "-", role.strip().lower()).replace("devops-and-sre", "devops-sre")
+    roles = config._read(Path(__file__).parent / "bundle/roles.toml")
+    return {"role": key, **roles[key]} if key in roles else {}
+
+
+def _setup(project, fallback):
+    detected, exclusions, directories = detect(project, fallback)
+    candidates = _test_candidates(project.root, directories)
     previous = selection.read(project.state)
     for key in candidates:
         candidates[key].update(previous.get(key, {}))
-    profiles = sorted({profile for _, profile in roots})
-    return roots, exclusions, profiles, candidates
+    profiles = sorted({name for names in detected.values() for name in names})
+    paths = [{"path": rel, "glob": "**" if rel == "." else f"{rel}/**", "profile": names[0], "profiles": names}
+             for rel, names in detected.items()]
+    return profiles, paths, exclusions, candidates
 
 
 def _inspect(project):
-    roots, exclusions, profiles, test_settings = _setup(project)
+    defaults = _role_defaults()
+    profiles, paths, exclusions, test_settings = _setup(project, defaults.get("profiles", []))
     principles = _principles(project, profiles)
-    paths = []
     results = {}
     commands = {project.root: _commands(project.root)}
-    for folder, profile in roots:
-        relative = project.rel(folder)
-        entry = {"path": relative, "glob": "**" if relative == "." else f"{relative}/**", "profile": profile, "results": {}}
-        paths.append(entry)
-        print(f"{relative} ({profile})")
-        if profile == "software" and principles["B11"]["mode"] != "off":
+    for entry in paths:
+        folder = project.root / entry["path"]
+        entry["results"] = {}
+        print(f"{entry['path']} ({', '.join(entry['profiles'])})")
+        if "software" in entry["profiles"] and principles["B11"]["mode"] != "off":
             warning = published_library_warning(Project(folder, project.state))
             if warning:
                 print(warning)
@@ -286,7 +319,8 @@ def _inspect(project):
     for group in ("core", "recommended", "strict"):
         enabled = [key for key, value in principles.items() if value["group"] == group and value["enabled"]]
         print(f"{group.capitalize()} enabled: {', '.join(enabled) or 'none'}")
-    return {"profiles": profiles, "paths": paths, "principles": principles, "b1": {"limit": 200, "exclude": exclusions},
+    return {**({"role_defaults": defaults} if defaults else {}), "profiles": profiles, "paths": paths,
+            "principles": principles, "b1": {"limit": 200, "exclude": exclusions},
             **test_settings, "visual": {"style": visual.style(project.root)}}
 
 
@@ -339,9 +373,7 @@ def apply_proposal(project, proposal_path=None, *, runtime=None):
 
 
 def _defaults(project):
-    roots, exclusions, profiles, test_settings = _setup(project)
-    paths = [{"path": (rel := project.rel(folder)), "glob": "**" if rel == "." else f"{rel}/**", "profile": profile}
-             for folder, profile in roots]
+    profiles, paths, exclusions, test_settings = _setup(project, [])
     _settings(project, {**test_settings, "principles": _principles(project, profiles), "paths": paths,
                         "b1": {"limit": 200, "exclude": exclusions}}, "defaults")
 

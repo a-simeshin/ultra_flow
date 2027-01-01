@@ -1,0 +1,70 @@
+# Setup suggestions only. A role never changes an approved gate.
+[data-engineer]
+profiles = ["data"]
+stacks = ["dbt", "pyspark", "airflow"]
+settings = { exclude = ["seeds/**", "target/**"], lint = "modified models" }
+
+[ml-engineer]
+profiles = ["ml"]
+stacks = ["pytorch", "scikit-learn", "mlflow", "dvc"]
+settings = { comparison = "tolerance" }
+
+[data-scientist]
+profiles = ["analytics"]
+stacks = ["pydata", "sql"]
+settings = { product = "code cells", check = "fresh kernel" }
+
+[manual-tester]
+profiles = ["qa"]
+stacks = ["gherkin", "markdown", "yaml"]
+settings = { product = "test documents", manual_results = "human" }
+
+[test-automation-engineer]
+profiles = ["software"]
+stacks = ["playwright", "selenium", "restassured", "pytest", "pact"]
+settings = { product = "test code in dedicated test repositories" }
+
+[product-owner]
+profiles = ["product"]
+stacks = ["markdown"]
+settings = { product = "documents", require_success_metric = true }
+
+[business-analyst]
+profiles = ["product"]
+stacks = ["bpmn", "glossary"]
+settings = { product = "documents", check = "glossary consistency" }
+
+[designer]
+profiles = ["ui"]
+stacks = ["design-tokens"]
+settings = { design_source = "read-only", design_system = "DESIGN.md" }
+
+[markup-developer]
+profiles = ["ui"]
+stacks = ["html", "css", "sass", "tailwind", "email"]
+settings = { check = "responsive screenshots" }
+
+[devops-sre]
+profiles = ["infra"]
+stacks = ["terraform", "opentofu", "shell", "helm", "kubernetes", "ci", "prometheus", "ansible"]
+settings = { plan_only = true }
+
+[technical-writer]
+profiles = ["docs"]
+stacks = ["markdown", "vale", "mkdocs", "docusaurus", "openapi"]
+settings = { product = "documents", strict_build = true }
+
+[architect]
+profiles = ["architecture"]
+stacks = ["adr", "c4", "archunit", "import-linter", "dependency-cruiser", "deptrac"]
+settings = { check = "architecture fitness functions", immutable_accepted_adrs = true }
+
+[system-analyst]
+profiles = ["software"]
+stacks = []
+settings = { tasks = ["groom", "approve"] }
+
+[developer]
+profiles = ["software"]
+stacks = []
+settings = { tasks = ["build", "verify"] }
