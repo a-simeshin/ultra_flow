@@ -16,6 +16,7 @@ PLAN = "openspec/changes/"
 PROTECTED = (".ultra_flow/changes/*/approval.json", ".ultra_flow/changes/*/auto.json", ".ultra_flow/changes/*/journal.jsonl",
              ".ultra_flow/config.toml", ".ultra_flow/principles.toml")
 PRINCIPLES = ".ultra_flow/principles.toml"
+QUARANTINE = ".ultra_flow/quarantine.toml"
 
 
 def _changes(req: dict) -> list[dict]:
@@ -60,6 +61,9 @@ def protected_state(req: dict) -> dict:
     if any(fold(p) == PRINCIPLES for p in hit):
         return {"verdict": "fail", "reason": "uf: principles.toml is changed only through uf init --apply after approval",
                 "next": "propose the principle change to the human; uf init --apply writes it after approval"}
+    if any(fold(p) == QUARANTINE for p in hit):
+        return {"verdict": "fail", "reason": "uf: quarantine.toml is changed only through an approved change that lists it in Files",
+                "next": "propose the quarantine entries to the human in a change whose Files include .ultra_flow/quarantine.toml"}
     return {"verdict": "fail", "reason": f"uf: {', '.join(hit)} is uf state; it changes only through uf commands",
             "next": "use the uf command for this state (uf approve, uf config) instead of editing the file"}
 
