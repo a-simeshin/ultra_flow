@@ -11,9 +11,8 @@ from ultra_flow import modules
 from ultra_flow.modules import testing
 
 RANK = {"off": 0, "warn": 1, "block": 2}
-TABLES = {"review", "approval", "stuck", "locate", "language", "wait", "update", "forge", "b6", "b9", "knowledge", "check", "sources", "env", "network", "preset", "team", "worktrees", "tests", "done"}
+TABLES = {"review", "approval", "stuck", "locate", "language", "wait", "update", "forge", "b6", "b9", "sources", "env", "network", "preset", "team", "knowledge", "worktrees", "check", "tests", "done"}
 SCALARS = {"profile", "uf_version", "okf_path", "shell", "bootstrap"}
-PROFILE_META = {"indicators", "product", "checks"}  # describe the profile; E12 reads them
 
 
 class ConfigError(ValueError):
@@ -82,10 +81,6 @@ def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict
     return flat
 
 
-def _profile_file(state: Path | None, name: str) -> Path | None:
-    for root in ([state / "profiles"] if state else []) + [Path(str(modules.builtin_dir().parent / "profiles"))]:
-        if (root / name / "profile.toml").is_file():
-            return root / name / "profile.toml"
     return None
 
 
@@ -103,11 +98,14 @@ def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[obje
     project = _flatten(_read(project_file), project_file, known) if project_file else {}
     name = project.get("profile", user.get("profile"))
     if name:
-        pf = _profile_file(state, name)
-        if pf is None:
-            raise ConfigError(f"profile {name!r} not found")
-        data = {k: v for k, v in _read(pf).items() if k not in PROFILE_META}
-        merged |= {k: (v, f"profile:{name}") for k, v in _flatten(data, pf, known).items()}
+        from ultra_flow import profiles
+
+        try:
+            data, sources = profiles.settings(state, name)
+        except profiles.ProfileError as exc:
+            raise ConfigError(str(exc)) from exc
+        flat = _flatten(data, profiles.find(state, name), known)
+        merged |= {k: (v, sources.get(k, f"profile:{name}")) for k, v in flat.items()}
     merged |= {k: (v, "user") for k, v in user.items()}
     merged |= {k: (v, "project") for k, v in project.items()}
     # Only an explicit user answer counts as consent, even inside a project.
@@ -129,11 +127,16 @@ def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[obje
     return merged
 
 
-def product(state: Path | None) -> str:
+def product(state: Path | None) -> tuple[str, list[str] | None, list[str]]:
+    """What B1 counts under the selected profile: the product kind, product globs (None: every file), exclude globs."""
     name = load(state).get("profile", (None,))[0]
     if not name:
-        return "software"
-    return _read(_profile_file(state, name)).get("product") or name
+        return "software", None, []
+    from ultra_flow import profiles
+
+    data, _ = profiles.resolve(state, name)
+    value = data.get("product") or name
+    return (value, None, data.get("exclude", [])) if isinstance(value, str) else ("software", value, data.get("exclude", []))
 
 
 def mode(cfg: dict, module_id: str) -> str:
