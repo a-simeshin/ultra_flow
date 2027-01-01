@@ -122,6 +122,16 @@
       "name": "uf-ktor",
       "source": "./packs/uf-ktor",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-ruby",
+      "source": "./packs/uf-ruby",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-rails",
+      "source": "./packs/uf-rails",
+      "version": "0.1.0"
     }
   ]
 }

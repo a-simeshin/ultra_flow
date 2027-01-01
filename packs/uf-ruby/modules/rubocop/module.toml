@@ -1,0 +1,8 @@
+id = "rubocop"
+description = "Check changed Ruby files with RuboCop"
+events = ["task_end"]
+scope = ["**/*.rb", "**/*.rake", "**/*.gemspec", "**/Gemfile", "**/Rakefile"]
+command = ["python", "{dir}/../validate.py", "ruby", "-S", "bundle", "exec", "rubocop"]
+
+[params]
+timeout = 60

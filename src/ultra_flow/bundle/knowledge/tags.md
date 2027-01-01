@@ -50,7 +50,11 @@ type: Dictionary
 - powershell7: PowerShell 7.5 and later
 - python: Python
 - python312: Python 3.12 and later
+- rails: Ruby on Rails
+- rails81: Rails 8.1 and later
 - react: React
+- ruby: Ruby
+- ruby34: Ruby 3.4 and later
 - rust: Rust
 - rust185: Rust 1.85 and later
 - shell: Bash and PowerShell

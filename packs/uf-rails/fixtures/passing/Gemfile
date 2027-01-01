@@ -1,0 +1,4 @@
+# Resolve only installed gems so doctor can run offline.
+gem 'brakeman'
+gem 'minitest-ci'
+gem 'rails', '~> 8.1'
