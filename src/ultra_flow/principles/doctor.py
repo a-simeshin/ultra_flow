@@ -3,19 +3,19 @@
 import gettext
 import json
 import re
+import subprocess
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from ultra_flow import approval_cli, coexist, config, state
+from ultra_flow import approval_cli, coexist, config, junit, state
 from ultra_flow.doctor_platform import check_platform
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.b11 import linters
 from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, V1_MESSAGE, Project, find, is_v1_installed
 from ultra_flow.run import run_project_command
-
-TIMEOUT = 600
 
 
 def valid_command(cmd):
@@ -39,14 +39,52 @@ def commands(project, t):
                 details.append(f"{label}: " + t("missing or invalid command"))
                 failed = True
                 continue
-            result = run_project_command(project, f"{index}-{kind}", cmd, TIMEOUT)
+            result = run_project_command(project, f"{index}-{kind}", cmd, checks.get(f"{kind}_timeout_s"))
             detail = f"{label}: {cmd if isinstance(cmd, str) else ' '.join(cmd)}"
+            if result.detail:
+                detail += f" ({result.detail})"
             if result.exit_code:
                 failed = True
                 detail += t(" (exit {code}, log {log})").format(code=result.exit_code, log=result.log_path)
             details.append(detail)
     return ("fail" if failed else "ok", ", ".join(details) or t("No [[paths]] with check.fast and check.full"),
             t("Edit .ultra_flow/config.toml and rerun uf doctor") if failed else "")
+
+
+def machine_results(project, t):
+    cfg = config.load(project.state)
+    paths = cfg.get("paths", ([],))[0]
+    if not paths:
+        return "fail", t("No [[paths]] with check.fast"), t("Configure check.fast and check.junit or a JSON converter")
+    details = []
+    fixes = []
+    for index, entry in enumerate(paths):
+        checks = entry.get("check", {}) if isinstance(entry, dict) else {}
+        if not isinstance(checks, dict) or not valid_command(checks.get("fast")):
+            details.append(f"paths[{index}]: " + t("missing or invalid check.fast"))
+            fixes.append(t("Configure check.fast"))
+            continue
+        settings = cfg | {f"check.{key}": (value, "project") for key, value in checks.items()}
+        started = time.time_ns()
+        run = run_project_command(project, f"{index}-a5", checks["fast"], checks.get("fast_timeout_s"))
+        try:
+            reports = settings.get("check.junit", (None,))[0]
+            if settings.get("check.result_format", ("junit",))[0] == "junit" and not reports:
+                raise ValueError(t("missing check.junit"))
+            result = junit.parse_check(settings, reports, cwd=project.root, since_ns=started)
+            detail = t("{count} executed in {duration}s").format(count=result.executed, duration=result.duration_s)
+        except (OSError, ValueError, TypeError, subprocess.SubprocessError) as exc:
+            detail = str(exc)
+            if settings.get("check.result_format", ("junit",))[0] == "json":
+                fixes.append(t("Check the JSON converter in check.command"))
+            else:
+                fixes.append(t("Set check.junit to the report glob and configure pytest --junitxml, vitest --reporter=junit, "
+                               "Surefire (default), gotestsum --junitfile or the cargo nextest JUnit profile"))
+        if run.exit_code:
+            detail += t(" (exit {code}, log {log})").format(code=run.exit_code, log=run.log_path)
+            fixes.append(t("Fix check.fast and rerun uf doctor"))
+        details.append(f"paths[{index}]: {detail}")
+    return "fail" if fixes else "ok", ", ".join(details), ". ".join(dict.fromkeys(fixes))
 
 
 def tooling(project, t):
@@ -103,7 +141,7 @@ def fresh_checkout(project, t):
         bootstrap = data.get("bootstrap")
         if not valid_command(bootstrap):
             return "fail", t("bootstrap missing or invalid in HEAD"), fix
-        result = run_project_command(clone, "bootstrap", bootstrap, TIMEOUT)
+        result = run_project_command(clone, "bootstrap", bootstrap, check_tree=False)  # bootstrap prepares the clone: new files are its job
         if result.exit_code:
             return "fail", t("bootstrap failed (exit {code}, log {log})").format(
                 code=result.exit_code, log=result.log_path), fix
@@ -116,11 +154,11 @@ def fresh_checkout(project, t):
             cmd = checks.get("fast") if isinstance(checks, dict) else None
             if not valid_command(cmd):
                 return "fail", t("paths[{index}] check.fast missing or invalid in HEAD").format(index=index), fix
-            result = run_project_command(clone, f"{index}-clone-fast", cmd, TIMEOUT)
+            result = run_project_command(clone, f"{index}-clone-fast", cmd)
             if result.exit_code:
                 detail = t("paths[{index}] check.fast failed in fresh clone (log {log})").format(
                     index=index, log=result.log_path)
-                local = run_project_command(project, f"{index}-local-fast", cmd, TIMEOUT)
+                local = run_project_command(project, f"{index}-local-fast", cmd)
                 if local.exit_code:
                     detail += t(", also failed in working tree (log {log})").format(log=local.log_path)
                 else:
@@ -188,7 +226,7 @@ def architecture(project, t):
     return "warn", t("No architecture linter detected"), t("Configure import-linter, ArchUnit, dependency-cruiser or eslint-plugin-boundaries")
 
 
-CHECKS = {"A1": commands, "A3": tooling, "A4": branch, "A6": fresh_checkout, "B11": linters, "T11": architecture}
+CHECKS = {"A1": commands, "A3": tooling, "A4": branch, "A5": machine_results, "A6": fresh_checkout, "B11": linters, "T11": architecture}
 
 
 def principle_rows(project, t) -> list[dict]:
@@ -217,7 +255,7 @@ def principle_rows(project, t) -> list[dict]:
     return rows
 
 
-def readiness(root: Path, as_json: bool) -> int:
+def readiness(root: Path, as_json: bool, verify: bool = False) -> int:
     project = find(root) or Project(root.resolve(), root.resolve() / STATE)
     rows = []
     weakened = None
@@ -233,6 +271,12 @@ def readiness(root: Path, as_json: bool) -> int:
         from ultra_flow.principles import enforcement
 
         rows.append(enforcement.check(project.root, t))
+        from ultra_flow import lock
+
+        if (project.state / "uf.lock").exists():
+            rows.append(lock.row(project))
+        if verify:
+            rows.extend(lock.verify(project))
         rows += coexist.rows(project.root)
     except (OSError, ValueError) as exc:
         rows.append({"id": "config", "status": "fail", "detail": str(exc), "fix": t("Check configuration and rerun uf doctor")})

@@ -1,0 +1,19 @@
+{
+ "session_id": "14ec439f-cd7c-46a7-b2b3-cc18e3568f3a",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "93d2c055-74f8-458b-82c2-421090421d80",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PreToolUse",
+ "tool_name": "NotebookEdit",
+ "tool_input": {
+  "notebook_path": "@TMP@/proj/src/forbidden.ipynb",
+  "cell_id": "cell-0",
+  "new_source": "print(1)\n",
+  "edit_mode": "replace"
+ },
+ "tool_use_id": "toolu_01LX3HbDKRHNiwpd8R1ao7X7"
+}

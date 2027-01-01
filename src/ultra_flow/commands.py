@@ -19,6 +19,7 @@ from ultra_flow import (
     formatting,
     lifecycle,
     locate,
+    lock,
     packs,
     profile_cli,
     release,
@@ -29,6 +30,7 @@ from ultra_flow import (
     slot_cli,
     stacks,
     status_cli,
+    tracker,
     update,
 )
 from ultra_flow.contract import cli as contract_cli
@@ -43,6 +45,16 @@ COMMANDS: dict[str, tuple[str, Callable[[argparse.ArgumentParser], None], Callab
 def _runtimes(args: argparse.Namespace) -> int:
     rows = [{"id": d["id"], "tested": d["tested"], "dialect": d["dialect"]} for d in runtimes.load_all().values()]
     print(json.dumps(rows, indent=1) if args.json else "\n".join(f"{r['id']}\t{r['tested']}\t{r['dialect']}" for r in rows))
+    return 0
+
+
+def _tracker_args(p: argparse.ArgumentParser) -> None:
+    detect = p.add_subparsers(required=True).add_parser("detect")
+    detect.add_argument("-C", dest="project", metavar="PATH", default=argparse.SUPPRESS)
+
+
+def _tracker(args: argparse.Namespace) -> int:
+    print(tracker.detect(Path(args.project).resolve()))
     return 0
 
 
@@ -93,6 +105,7 @@ COMMANDS["park"] = ("park a change: keep its branches, free its clean worktrees"
 COMMANDS["resume"] = ("resume a parked change", lifecycle.add, lifecycle.run_resume)
 COMMANDS["cancel"] = ("cancel a change and archive it; uf never discards unmerged work", lifecycle.add_cancel, lifecycle.run_cancel)
 COMMANDS["pack"] = ("add, list or remove installed packs", packs.add, packs.run)
+COMMANDS["lock"] = ("pin uf and its dependencies by wheel sha256 in uf.lock", lock.add, lock.run)
 COMMANDS["modules"] = ("list modules with mode, events and source", modules_cli.add, modules_cli.run)
 def _module_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("action", choices=["run", "test"])
@@ -137,6 +150,7 @@ COMMANDS["update"] = ("update uf within the team version range", update.add, upd
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)
 COMMANDS["coexist"] = ("validate coexistence descriptors or detect other frameworks", coexist.add, coexist.run)
+COMMANDS["tracker"] = ("detect the project issue tracker", _tracker_args, _tracker)
 COMMANDS["stack"] = ("detect stacks, resolve commands, validate manifests or print their reference", stacks.add, stacks.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 

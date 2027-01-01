@@ -16,6 +16,7 @@ from pathlib import Path
 from ultra_flow import project, state
 
 REPOSITORY = "https://github.com/a-simeshin/ultra_flow"
+SCHEMA_VERSION = 1
 
 
 def cache() -> Path:
@@ -66,14 +67,24 @@ def read_lock(directory: Path) -> dict[str, Pack]:
         raise ValueError(f"{path}: {exc}") from exc
 
 
-def write_lock(directory: Path, packs: dict[str, Pack]) -> None:
+def read_packages(directory: Path) -> list[dict]:
+    """The [[package]] entries of uf.lock: uf and its dependencies as wheels (see ultra_flow.lock)."""
+    path = directory / "uf.lock"
+    return tomllib.loads(path.read_text(encoding="utf-8")).get("package", []) if path.exists() else []
+
+
+def write_lock(directory: Path, packs: dict[str, Pack], packages: list[dict] | None = None) -> None:
+    """Write uf.lock; packages=None keeps the [[package]] entries already in the file."""
+    packages = read_packages(directory) if packages is None else packages
     fd, tmp = tempfile.mkstemp(dir=directory, prefix=".uf.lock.")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-            for pack in packs.values():
-                f.write("[[packs]]\n")
-                for key, value in asdict(pack).items():
-                    f.write(f"{key} = {json.dumps(value, ensure_ascii=False)}\n")
+            f.write(f"schema_version = {SCHEMA_VERSION}\n")
+            for table, rows in (("package", packages), ("packs", [asdict(p) for p in packs.values()])):
+                for row in rows:
+                    f.write(f"\n[[{table}]]\n")
+                    for key, value in row.items():
+                        f.write(f"{key} = {json.dumps(value, ensure_ascii=False)}\n")
         os.replace(tmp, directory / "uf.lock")
     finally:
         Path(tmp).unlink(missing_ok=True)

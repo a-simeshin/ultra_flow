@@ -16,6 +16,7 @@ BENCH = Path(__file__).resolve().parents[1] / "bench"
 def bench(tmp_path):
     for name in ("run.py", "live.py"):
         shutil.copy(BENCH / name, tmp_path)
+    shutil.copytree(BENCH / "configs", tmp_path / "configs")
     shutil.copytree(BENCH / "tasks/demo", tmp_path / "tasks/demo")
     return tmp_path
 
@@ -98,3 +99,23 @@ def test_git_checkout_uses_pin_instead_of_latest_commit(bench):
     assert record["exit"] == 0
     assert record["hidden_pass"] == 0
     assert "AssertionError" in (bench / "results" / record["raw"]["hidden"]).read_text()
+
+
+@pytest.mark.parametrize("name", [
+    "bare", "superpowers", "pocock", "gsd", "openspec", "uf",
+    "uf-ponytail", "uf-no-ponytail", "uf-impeccable", "uf-no-impeccable",
+])
+def test_demo_config(bench, name):
+    record = json.loads(invoke(bench, name, """
+import sys
+from pathlib import Path
+print(sys.argv[1:])
+if sys.argv[1] != '/ultra_flow:auto':
+    Path('calculator.py').write_text('def add(a, b): return a + b')
+""", "--task", "demo", "--repeat", "1"))
+    assert record["config"] == name
+    assert record["exit"] == 0 and record["hidden_pass"] == 1
+    log = (bench / "results" / record["raw"]["runtime"]).read_text()
+    assert "Fix add(a, b)" in log
+    assert ("/ultra_flow:auto" in log) == name.startswith("uf")
+    assert ("--continue" in log) == name.startswith("uf")

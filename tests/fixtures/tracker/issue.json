@@ -1,0 +1,9 @@
+{
+  "body": "Blocked by: #12, #8\n\nOriginal request. See #22.\nBlocked by #12\nBlocked by #31",
+  "comments": [
+    {"body": "## Agent Brief\n\nDraft"},
+    {"body": "## Agent Brief\n\nPreserve the input order.\n\n## Acceptance criteria\n\nKeep duplicates."},
+    {"body": "The agent brief looks good."}
+  ],
+  "labels": [{"name": "queue: automation"}, {"name": "needs-info"}]
+}

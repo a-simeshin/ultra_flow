@@ -12,7 +12,7 @@ def repo(tmp_path, monkeypatch):
     root = tmp_path / "repo"
     state = root / ".ultra_flow"
     state.mkdir(parents=True)
-    (state / "principles.toml").write_text('[principles.A1]\nmode = "off"\n')
+    (state / "principles.toml").write_text('[principles.A1]\nmode = "off"\n[principles.A5]\nenabled = false\n')
     (root / ".gitignore").write_text(".ultra_flow/runs/\n")
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
 

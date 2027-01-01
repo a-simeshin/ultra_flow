@@ -1,0 +1,5 @@
+id = "knowledge-project"
+kind = "provider"
+description = "OKF pages in the project's .ultra_flow/knowledge"
+command = ["uf", "module", "run", "knowledge-project"]
+default_mode = "warn"
