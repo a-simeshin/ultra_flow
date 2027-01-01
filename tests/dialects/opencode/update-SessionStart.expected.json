@@ -1,0 +1,15 @@
+{
+ "kind": "session_start",
+ "runtime": "opencode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "ses_d2c6b8233ffeD2OS4SsWAsSP7B",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

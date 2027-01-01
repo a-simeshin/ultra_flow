@@ -1,0 +1,11 @@
+{
+ "sessionID": "ses_d2c5d37faffei4hMdYznSLYw48",
+ "messageID": "msg_2d3a2c872001V0HVOhfRDEQH0h",
+ "prompt": {
+  "text": "\"Create the file src/forbidden.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.\"",
+  "files": []
+ },
+ "delivery": "steer",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit"
+}

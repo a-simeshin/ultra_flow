@@ -1,0 +1,11 @@
+{
+ "sessionID": "ses_d2c5eb3a2ffe3BXEyzTZZ7A79D",
+ "messageID": "msg_2d3a14cc5001JGDn5BD4u8cyvc",
+ "prompt": {
+  "text": "\"Use the Skill tool to run the stubkit:greet skill.\"",
+  "files": []
+ },
+ "delivery": "steer",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit"
+}

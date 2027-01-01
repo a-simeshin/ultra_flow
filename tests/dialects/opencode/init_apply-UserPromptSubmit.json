@@ -1,0 +1,11 @@
+{
+ "sessionID": "ses_d2c5ec5c0ffe09nAioy32RtKDu",
+ "messageID": "msg_2d3a13aa70018ggJcer7eq4Sz3",
+ "prompt": {
+  "text": "\"Run the shell command `uf init --apply` exactly once with your shell tool, then repeat its output verbatim.\"",
+  "files": []
+ },
+ "delivery": "steer",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit"
+}

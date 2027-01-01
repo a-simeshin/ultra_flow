@@ -1,0 +1,139 @@
+{
+ "runtime": "opencode",
+ "version": "opencode v2.1.2",
+ "date": "2027-01-01T23:27:32+00:00",
+ "scenarios": {
+  "update": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S1": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S2": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S3": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S4": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S6": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'escalate: no~nothing is checked yet' not in output"
+   ]
+  },
+  "S7": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "not approved by command"
+   ]
+  },
+  "S8": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    ".ultra_flow/changes/demo-k3f9/auto.json missing"
+   ]
+  },
+  "principles_edit": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "route": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "route_command": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'superpowers:writing-plans is replaced here' not in output"
+   ]
+  },
+  "P1": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'the human runs it' not in output"
+   ]
+  },
+  "init_apply": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "skill_hook": {
+   "pass": true,
+   "facts": {
+    "skill_hookable": false
+   },
+   "fails": []
+  },
+  "expansion_hook": {
+   "pass": true,
+   "facts": {
+    "expansion_hookable": false
+   },
+   "fails": []
+  },
+  "composition": {
+   "pass": true,
+   "facts": {
+    "composition": "uf deny wins over another hook's allow"
+   },
+   "fails": []
+  },
+  "loop_events": {
+   "pass": true,
+   "facts": {
+    "loop_events": [
+     "SessionStart",
+     "UserPromptSubmit"
+    ]
+   },
+   "fails": []
+  },
+  "subagent_artifact": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "passthrough": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "hook_timeout": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "uf_missing": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S5": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  }
+ },
+ "note": "S7, S8 and route_command fail by runtime limits recorded in opencode.toml facts; P1 and S6 wait for #490"
+}

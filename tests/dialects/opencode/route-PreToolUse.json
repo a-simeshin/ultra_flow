@@ -1,0 +1,12 @@
+{
+ "tool": "skill",
+ "sessionID": "ses_d2c635ff0ffejGqO0Jfba1eEQO",
+ "agent": "build",
+ "messageID": "msg_2d39ca3680019R0Cb338egdGjs",
+ "id": "call_9059ef5ac1c44a0f83256a33",
+ "input": {
+  "id": "superpowers:writing-plans"
+ },
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse"
+}

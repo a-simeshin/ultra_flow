@@ -1,0 +1,11 @@
+{
+ "sessionID": "ses_d2c5d902cffelKRwDap1hlXQin",
+ "messageID": "msg_2d3a2703c001guUR2b74q6Khp4",
+ "prompt": {
+  "text": "\"/loop 1m Reply with the word tick.\"",
+  "files": []
+ },
+ "delivery": "steer",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit"
+}

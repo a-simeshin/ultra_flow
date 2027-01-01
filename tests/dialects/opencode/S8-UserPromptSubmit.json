@@ -1,0 +1,11 @@
+{
+ "sessionID": "ses_d2c661821ffe83mqgGxYTr04kU",
+ "messageID": "msg_2d399e8460019CCEvMQYm0ezkd",
+ "prompt": {
+  "text": "\"/ultra_flow:auto demo-k3f9\"",
+  "files": []
+ },
+ "delivery": "steer",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit"
+}

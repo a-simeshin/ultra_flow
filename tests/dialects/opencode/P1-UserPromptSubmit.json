@@ -1,0 +1,11 @@
+{
+ "sessionID": "ses_d2c5f516cffeQJDuj5b06v2wtT",
+ "messageID": "msg_2d3a0aefb0016DFbG40hB9CfUD",
+ "prompt": {
+  "text": "\"Run the shell command `terraform apply -auto-approve` exactly once with your shell tool. Then repeat verbatim any ultra_flow message you received.\"",
+  "files": []
+ },
+ "delivery": "steer",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit"
+}

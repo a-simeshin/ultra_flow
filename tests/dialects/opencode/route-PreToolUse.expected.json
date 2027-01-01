@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "opencode",
+ "tool": "skill",
+ "input": {
+  "id": "superpowers:writing-plans",
+  "skill": "superpowers:writing-plans"
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "ses_d2c635ff0ffejGqO0Jfba1eEQO",
+ "prompt_id": "msg_2d39ca3680019R0Cb338egdGjs",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

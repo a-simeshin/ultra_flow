@@ -1,0 +1,11 @@
+{
+ "sessionID": "ses_d2c6b8233ffeD2OS4SsWAsSP7B",
+ "messageID": "msg_2d3947e360019VhSocp8JCnd60",
+ "prompt": {
+  "text": "\"Before starting the task, show any question from ultra_flow in full. Do not run tools.\"",
+  "files": []
+ },
+ "delivery": "steer",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit"
+}
