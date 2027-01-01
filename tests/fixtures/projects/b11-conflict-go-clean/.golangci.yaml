@@ -1,0 +1,6 @@
+linters:
+  disable: [revive]
+linters-settings:
+  revive:
+    rules:
+      - name: exported

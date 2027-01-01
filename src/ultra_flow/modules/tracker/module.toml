@@ -1,0 +1,7 @@
+id = "tracker"
+description = "Read and update tracker issues on explicit request"
+events = ["change_end"]
+command = ["uf", "module", "run", "tracker"]
+fail = "open"
+default_mode = "warn"
+fixtures = ["fixtures/fail", "fixtures/pass"]

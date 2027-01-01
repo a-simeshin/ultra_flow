@@ -1,0 +1,5 @@
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="app.CartTest" tests="2" errors="1" skipped="0" failures="0" time="0.55">
+  <properties><property name="java.version" value="21"/></properties>
+  <testcase name="addsItem" classname="app.CartTest" time="0.1"/>
+  <testcase name="loadsCart" classname="app.CartTest" time="0.4"><error type="java.io.IOException">offline</error></testcase>
+</testsuite>

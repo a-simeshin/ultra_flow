@@ -1,0 +1,5 @@
+[project]
+name = "sample"
+classifiers = ["Programming Language :: Python :: 3"]
+[tool.ruff.lint]
+select = ["D103"]
