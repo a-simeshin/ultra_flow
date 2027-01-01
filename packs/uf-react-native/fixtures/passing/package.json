@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "scripts": {
+    "pretest": "npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund --prefer-offline",
+    "test": "jest --runInBand"
+  },
+  "peerDependencies": {
+    "expo": "~58.1.5",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "jest": "30.5.2",
+    "jest-junit": "17.0.0"
+  }
+}

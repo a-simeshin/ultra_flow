@@ -27,6 +27,7 @@ type: Dictionary
 - django6: Django 6 and later
 - e2e: End-to-end tests
 - errors: Error handling and validation
+- expo58: Expo SDK 58
 - express: Express
 - express5: Express 5
 - fastapi: FastAPI
@@ -64,6 +65,8 @@ type: Dictionary
 - rails: Ruby on Rails
 - rails81: Rails 8.1 and later
 - react: React
+- react-native: React Native
+- react-native088: React Native 0.88
 - ruby: Ruby
 - ruby34: Ruby 3.4 and later
 - rust: Rust
