@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "78b0fd98-8b95-4525-b81b-467707255431",
+ "prompt_id": "78b0fd98-8b95-4525-b81b-467707255431########0",
+ "prompt": null,
+ "message": "The command `uf init --apply` failed with the following output:\n\n```\nuf: the setup proposal is not approved.\n\nNext\nType `approve setup d4cb` in chat, or run /ultra_flow:approve setup, then repeat uf init --apply.\n```\n\nTo proceed, you need to approve the setup proposal by typing `approve setup d4cb` in chat or running the `/ultra_flow:approve setup` command, and then repeat the `uf init --apply` command.",
+ "continued": false,
+ "path_key": null
+}

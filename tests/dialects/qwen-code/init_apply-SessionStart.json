@@ -1,0 +1,10 @@
+{
+ "session_id": "78b0fd98-8b95-4525-b81b-467707255431",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "SessionStart",
+ "timestamp": "2027-01-01T21:41:24.898Z",
+ "permission_mode": "auto_edit",
+ "source": "startup",
+ "model": "qwen/qwen3-coder"
+}

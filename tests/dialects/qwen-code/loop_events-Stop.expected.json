@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "14cfee79-3497-489d-910d-af47937e2c6e",
+ "prompt_id": "14cfee79-3497-489d-910d-af47937e2c6e########0",
+ "prompt": null,
+ "message": "I've successfully scheduled a recurring loop that will run every minute and reply with the word \"tick\". \n\nThe job has been created with ID `d8rd10ip` and will run according to the cron expression `*/1 * * * *` (every minute). This is a session-only job, meaning it will only run while this Qwen Code session is active and will be automatically deleted when Qwen Code exits. The job is set to auto-expire after 7 days if not cancelled sooner.\n\nYou can cancel this job at any time using the CronDelete tool with the job ID `d8rd10ip`.",
+ "continued": false,
+ "path_key": null
+}

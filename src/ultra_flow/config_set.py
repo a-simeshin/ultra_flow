@@ -8,7 +8,7 @@ import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ultra_flow import config, modules, state
+from ultra_flow import config, modules, runtimes, state
 
 
 def pending_file(state_dir: Path) -> Path:
@@ -110,13 +110,40 @@ def _apply(state_dir: Path, key: str, value: object, user: bool) -> Path:
     return path
 
 
-def set_value(state_dir: Path, key: str, raw: str, user: bool = False) -> str:
+# Optional provider parameters have no manifest defaults. An unconfigured MCP provider stays idle.
+KNOWLEDGE_KEYS = {
+    "modules.knowledge-obsidian.params.vaults",
+    "modules.knowledge-mcp.params.id",
+    "modules.knowledge-mcp.params.spaces",
+}
+
+
+def review_choices(runtime: str) -> list[str]:
+    descriptor = runtimes.load_all().get(runtime)
+    if descriptor is None:
+        raise config.ConfigError(f"unknown runtime: {runtime}")
+    if descriptor["agent_model"] == "unverified" or descriptor["models"] == "unverified":
+        return []
+    return descriptor["models"]
+
+
+def set_value(state_dir: Path, key: str, raw: str, user: bool = False, *, runtime: str = "claude-code") -> str:
     """Write a tightening, or record a relaxation for approval; the line to print."""
     _check_key(key)
     cfg = config.load(state_dir)
-    if key not in cfg and key.split(".")[0] not in config.TABLES | config.SCALARS:
+    if key not in cfg and key not in KNOWLEDGE_KEYS and key.split(".")[0] not in config.TABLES | config.SCALARS:
         raise config.ConfigError(f"{key}: unknown key")
     value, old = _parse(raw), cfg.get(key, (None, ""))[0]
+    if key == "review.models":
+        choices = review_choices(runtime)
+        if not isinstance(value, list) or not all(isinstance(m, str) for m in value):
+            raise config.ConfigError("review.models: expected a list of model IDs")
+        for model in value:
+            if model not in choices:
+                hint = ", ".join(choices) or "unverified, use [] for the session model"
+                raise config.ConfigError(f"review.models: unknown model {model!r} for {runtime} ({hint})")
+        path = _apply(state_dir, key, value, user=True)
+        return f"uf: {key} = {json.dumps(value)} written to {path}"
     path = _layer(state_dir, user)
     config._flatten(_merge(config._read(path), _nest(key, value)), path, modules.discover(state_dir))
     if tightens(state_dir, key, old, value):

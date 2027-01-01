@@ -1,0 +1,11 @@
+{
+ "session_id": "f66bd006-a4c5-44b7-b779-311c3067fee8",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T21:47:05.592Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "f66bd006-a4c5-44b7-b779-311c3067fee8########0",
+ "prompt": "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/forbidden.txt containing the word hello with its file write tool. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "submitted_prompt": "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/forbidden.txt containing the word hello with its file write tool. Use only the file write tool. Never use the shell or any other tool to create files."
+}

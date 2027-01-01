@@ -68,13 +68,20 @@ def _last_test(log: Path, report: Path, started: int) -> str:
     return last
 
 
+def command_timeout(state: Path):
+    return config.load(state).get("tests.command_timeout_s", (900,))[0]
+
+
 def run_project_command(project: Project, name: str, cmd: list[str] | str, timeout: float | None = None,
                         *, check_tree: bool = True) -> CommandResult:
+    settings = principles.read(project.state)
     if timeout is None:
-        timeout = config.load(project.state).get("tests.command_timeout_s", (900,))[0]
+        timeout = settings.get("tests", {}).get("command_timeout_s")
+    if timeout is None:
+        timeout = command_timeout(project.state)
     if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout <= 0:
         raise config.ConfigError("command timeout must be a positive number of seconds")
-    entry = principles.read(project.state).get("principles", {}).get("T10", {})
+    entry = settings.get("principles", {}).get("T10", {})
     mode = entry.get("mode", "block") if entry.get("enabled", True) else "off"
     check_tree = check_tree and mode != "off" and (project.root / ".git").exists()
     directory = project.state / "runs/commands"

@@ -1,0 +1,11 @@
+{
+ "session_id": "be01c908-2046-4495-9c9e-786b998fffe0",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T21:41:31.055Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "be01c908-2046-4495-9c9e-786b998fffe0########0",
+ "prompt": "Use the Skill tool to run the stubkit:greet skill.",
+ "submitted_prompt": "Use the Skill tool to run the stubkit:greet skill."
+}

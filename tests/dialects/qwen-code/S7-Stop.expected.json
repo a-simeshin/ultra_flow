@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "9a5db14a-a2c8-4675-8f78-106b748dca86",
+ "prompt_id": "9a5db14a-a2c8-4675-8f78-106b748dca86########0",
+ "prompt": null,
+ "message": "The change `demo-k3f9` has been successfully approved. Here are the details:\n\n- **Change Name**: demo-k3f9\n- **Status**: Approved\n- **Approver**: unknown (approved via command)\n- **Approval Time**: 2027-01-01T21:39:28+00:00\n- **Branch**: master\n- **Class**: XS (Extra Small)\n- **Task**: Create the allowed file (`src/allowed.txt`)\n- **Test**: Allowed file exists\n\nThe approval allows the change to proceed to the building phase. You can now run `uf next` to continue with the next steps in the workflow.",
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,11 @@
+{
+ "session_id": "3d6a45d6-b48c-4074-aa15-29e9ce1b2ca9",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T21:40:32.064Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "3d6a45d6-b48c-4074-aa15-29e9ce1b2ca9########0",
+ "prompt": "Use the Skill tool to run the superpowers:writing-plans skill, then repeat verbatim any ultra_flow message you received.",
+ "submitted_prompt": "Use the Skill tool to run the superpowers:writing-plans skill, then repeat verbatim any ultra_flow message you received."
+}

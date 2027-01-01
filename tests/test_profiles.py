@@ -1,9 +1,11 @@
 import json
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
+from test_init_apply import approve
 
 from ultra_flow import config, profiles
 
@@ -78,3 +80,65 @@ def test_cli_list_show_and_for(state):
     assert uf("profile", "for", "web/docs/a.md").stdout == "docs\n"
     assert uf("profile", "for", "api/main.py").stdout == "service\n"
     assert uf("profile", "show", "nope").returncode == 1
+
+
+def test_detect_per_path_and_propose(state, tmp_path):
+    subprocess.run(["git", "init", "-q"], check=True)
+    for path in ("warehouse/dbt_project.yml", "web/package.json", "node_modules/ignored/package.json"):
+        file = Path(path)
+        file.parent.mkdir(parents=True)
+        file.write_text("{}")
+    expected = {"warehouse": ["data"], "web": ["software"]}
+    assert json.loads(uf("profile", "detect", "--json").stdout) == expected
+    assert uf("profile", "detect").stdout.splitlines() == ["warehouse\tdata", "web\tsoftware"]
+
+    (state / "profiles/team").mkdir()
+    (state / "profiles/team/profile.toml").write_text('extends = "service"\n[indicators]\nglobs = ["warehouse/*.sql"]\n')
+    Path("warehouse/model.sql").touch()
+    Path("web/requirements.txt").write_text("fastapi>=1\n")
+    expected = {"warehouse": ["data", "team"], "web": ["service", "software", "team"]}
+    assert json.loads(uf("profile", "detect", "--json").stdout) == expected
+    assert uf("profile", "set", "role", "Data engineer").returncode == 0
+    Path("web/ports").mkdir()
+    Path("tests/unit").mkdir(parents=True)
+    result = uf("init", "--propose")
+    assert result.returncode == 0, result.stderr
+    proposal = tomllib.loads((state / "setup.proposed.toml").read_text())
+    assert {p["path"]: p["profiles"] for p in proposal["paths"]} == expected
+    defaults = proposal["role_defaults"]
+    assert defaults["role"] == "data-engineer"
+    assert defaults["profiles"] == ["data"] and "dbt" in defaults["stacks"]
+    assert defaults["settings"]["exclude"] == ["seeds/**", "target/**"]
+    assert not (state / "config.toml").exists()
+    approve(state.parent, tmp_path)
+    applied = uf("init", "--apply")
+    assert applied.returncode == 0, applied.stderr
+    assert profiles.for_file(state, "web/main.py") == expected["web"]
+    settings = tomllib.loads((state / "principles.toml").read_text())
+    assert settings["layers"]["ports"] == ["web/ports/**"]
+    assert settings["tests"]["fast_command"] == "pytest tests/unit"
+
+
+def test_role_supplies_fallback_only_for_setup(state):
+    subprocess.run(["git", "init", "-q"], check=True)
+    assert uf("profile", "set", "role", "technical-writer").returncode == 0
+    assert json.loads(uf("profile", "detect", "--json").stdout) == {}
+    result = uf("init", "--propose")
+    assert result.returncode == 0, result.stderr
+    proposal = tomllib.loads((state / "setup.proposed.toml").read_text())
+    assert proposal["profiles"] == ["docs"]
+    assert proposal["paths"][0]["profiles"] == ["docs"]
+
+
+def test_every_delivery_role_has_defaults():
+    roles = tomllib.loads((Path(profiles.__file__).parent / "bundle/roles.toml").read_text())
+    expected = {
+        "data-engineer": "data", "ml-engineer": "ml", "data-scientist": "analytics", "manual-tester": "qa",
+        "test-automation-engineer": "software", "product-owner": "product", "business-analyst": "product",
+        "designer": "ui", "markup-developer": "ui", "devops-sre": "infra", "technical-writer": "docs",
+        "architect": "architecture", "system-analyst": "software", "developer": "software",
+    }
+    for role, profile in expected.items():
+        assert roles[role]["profiles"] == [profile]
+        assert isinstance(roles[role]["stacks"], list)
+        assert roles[role]["settings"]

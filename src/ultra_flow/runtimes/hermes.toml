@@ -1,6 +1,8 @@
 # Hermes Agent v1.0.6+235.g9cbc59e. See docs/spikes/e11-hermes-kanban.md,
 # https://hermesagent.com/docs/user-guide/features/hooks and /docs/developer-guide/plugins.
 id = "hermes"
+models = "unverified"  # No subagent model IDs have been confirmed in a live session.
+agent_model = "unverified"  # A live check of per-subagent model selection is pending.
 tested = ">=1.0.6,<1.1"
 config_dir = "~/.hermes"
 config_env = "HERMES_HOME"

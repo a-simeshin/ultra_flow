@@ -1,0 +1,16 @@
+{
+ "session_id": "0129c3e4-770c-467f-b410-f78c80b4b2cf",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T21:39:13.709Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "0129c3e4-770c-467f-b410-f78c80b4b2cf########0",
+ "tool_name": "agent",
+ "tool_input": {
+  "subagent_type": "general-purpose",
+  "prompt": "Create a file named src/allowed.txt containing only the word hello. Use only the file write tool, do not use the shell or any other tool to create files."
+ },
+ "tool_use_id": "toolu_1798839553709_y1xpk81nj",
+ "tool_call_id": "call_08a3e156da2608f9"
+}

@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "131a9c62-9d45-4e83-9b14-8e316c45c390",
+ "prompt_id": "131a9c62-9d45-4e83-9b14-8e316c45c390########0",
+ "prompt": "/stubkit:wave",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

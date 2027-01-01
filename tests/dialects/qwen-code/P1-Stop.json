@@ -1,0 +1,16 @@
+{
+ "session_id": "d8878b47-a33d-46a4-b6d5-07136d0e8ee8",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T21:41:23.535Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "d8878b47-a33d-46a4-b6d5-07136d0e8ee8########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "The ultra_flow message received is:\n\n```\nuf: `terraform apply -auto-approve` changes a real environment (profile deny_commands: terraform apply). Prepare the command; the human runs it.\n```",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.03946685791015625,
+ "context_limit": 262144,
+ "input_tokens": 10346
+}

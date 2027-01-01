@@ -9,16 +9,18 @@ import subprocess
 import sys
 import tomllib
 from datetime import UTC, datetime
+from fnmatch import fnmatchcase
 from pathlib import Path
 
-from ultra_flow import __version__, approval, config, config_set, context, state, visual
+from ultra_flow import __version__, approval, config, config_cli, config_set, context, profile_cli, state, visual
+from ultra_flow import profiles as disciplines
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.b11 import published_library_warning
 from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, Project
-from ultra_flow.run import run_project_command
+from ultra_flow.run import command_timeout, run_project_command
 from ultra_flow.scan.b1 import LOCKFILES, TEST_DIRS, TEST_FILES
-from ultra_flow.stacks.detect import SKIP, _dependencies
+from ultra_flow.stacks.detect import MANIFESTS, SKIP, manifest_dependencies
 
 PRODUCTS = {
     "software": "code and contracts", "data": "models, schemas and DAGs", "analytics": "notebooks and queries",
@@ -33,7 +35,21 @@ def _text(path):
     return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
 
 
-def _detect(root):
+LAYER_DIRS = {"ports": "ports", "adapters": "adapters", "fakes": "fakes", "memory": "fakes",
+              "domain": "service", "service": "service", "services": "service"}
+TIER_DIRS = {"unit": "fast", "integration": "slow", "e2e": "slow"}
+
+
+def detect(project, fallback=None):
+    """Scan once for profile roots, B1 exclusions and layer and test paths. Only setup needs a fallback."""
+    root = project.root
+    indicators = {}
+    for name in disciplines.names(project.state):
+        data, _ = disciplines.resolve(project.state, name)
+        if "indicators" in data:
+            indicators[name] = data["indicators"]
+    candidates = {key: [] for key in ("ports", "adapters", "fakes", "service", "fast", "slow", "contract")}
+    matches = set()
     roots = set()
     exclude = {"src/test/**", "openspec/**", ".ultra_flow/**", *LOCKFILES, *TEST_FILES, *(f"{d}/**" for d in TEST_DIRS)}
     markdown_only = True
@@ -45,14 +61,26 @@ def _detect(root):
         has_markdown |= ".md" in suffixes
         markdown_only &= all(name.startswith(".") or name.lower().endswith(".md") for name in names)
         for directory in dirs:
+            key = LAYER_DIRS.get(directory) or TIER_DIRS.get(directory)
+            if folder.name == "tests" and directory in ("support", "contract"):
+                key = "fakes" if directory == "support" else "contract"
+            if key:
+                candidates[key].append((folder / directory).relative_to(root).as_posix())
             if re.fullmatch(r"e2e|specs?|integration|[\w-]+[-_]tests?", directory, re.IGNORECASE):
                 exclude.add((folder / directory).relative_to(root).as_posix() + "/**")
-        if "pyproject.toml" in names:
+        if fallback is not None and "pyproject.toml" in names:
             pytest = config._read(folder / "pyproject.toml").get("tool", {}).get("pytest", {})
             paths = pytest.get("ini_options", pytest).get("testpaths", [])
             for path in paths.split() if isinstance(paths, str) else paths:
                 if path and path != "." and not Path(path).anchor and ".." not in Path(path).parts:
                     exclude.add((folder / path).relative_to(root).as_posix() + "/**")
+        dependencies = manifest_dependencies(folder, names & MANIFESTS)
+        for profile, rules in indicators.items():
+            if any(dep.lower() in dependencies for dep in rules.get("dependencies", [])) or any(
+                fnmatchcase((folder / name).relative_to(root).as_posix() if "/" in glob else name, glob)
+                for glob in rules.get("globs", []) for name in names
+            ):
+                matches.add((folder, profile))
         if names & SOFTWARE:
             roots.add((folder, "software"))
         if "dbt_project.yml" in names or (folder.name == "dags" and ".py" in suffixes):
@@ -73,21 +101,26 @@ def _detect(root):
                     roots.add((folder, "infra"))
                 if re.search(r"(?m)^hydra:", body):
                     roots.add((folder, "ml"))
-        if names & {"dvc.yaml", "MLproject"} or "hydra" in dirs or any(
-            _dependencies(folder / name) & {"torch", "sklearn", "scikit-learn", "mlflow"}
-            for name in names & {"requirements.txt", "pyproject.toml"}
-        ):
+        if names & {"dvc.yaml", "MLproject"} or "hydra" in dirs or dependencies & {
+            "torch", "sklearn", "scikit-learn", "mlflow"
+        }:
             roots.add((folder, "ml"))
         if (".feature" in suffixes or folder.name.lower() in {"testcases", "test-cases", "test_cases"}
                 or any(re.match(r"(testrail|qase|allure|testit)\b", n, re.IGNORECASE) for n in names)):
             roots.add((folder, "qa"))
         if "PRODUCT.md" in names or folder.name == "requirements" or (folder.name == "prd" and folder.parent.name == "docs"):
             roots.add((folder, "product"))
-    if not roots:
-        roots.add((root, "docs" if has_markdown and markdown_only else "software"))
+    roots = matches | {(folder, name) for folder, name in roots if name not in indicators}
+    if not roots and has_markdown and markdown_only and "docs" not in indicators:
+        roots.add((root, "docs"))
+    if not roots and fallback is not None:
+        roots.update((root, name) for name in fallback or ["software"])
     if {profile for _, profile in roots} == {"software"}:
         exclude.update(("docs/**", "*.md"))
-    return sorted(roots), sorted(exclude)
+    paths = {}
+    for folder, name in sorted(roots):
+        paths.setdefault(project.rel(folder), []).append(name)
+    return paths, sorted(exclude), candidates
 
 
 TARGETS = {
@@ -96,7 +129,7 @@ TARGETS = {
 }
 
 
-def _lines(root):
+def _ci_lines(root):
     for path in [*sorted((root / ".github/workflows").glob("*.y*ml")), root / ".gitlab-ci.yml"]:
         block = None
         for line in _text(path).splitlines():
@@ -114,16 +147,53 @@ def _lines(root):
                     yield from match[1][1:-1].split(",")
                 else:
                     yield match[1]
+
+
+def _lines(root):
+    yield from _ci_lines(root)
     for path in sorted(root.glob("README*")):
         for body in re.findall(r"(?ms)^`{3}(?:sh|shell|bash|console|zsh)?[ \t]*\n(.*?)^`{3}", _text(path)):
             for line in body.splitlines():
                 yield line.strip().removeprefix("$ ")
 
 
+def _test_candidates(root, paths):
+    """Suggest commands for review only. CI marker selections outrank directory names."""
+    def globs(key):
+        return [path + "/**" for path in sorted(paths[key])]
+
+    def suite(key):
+        return shlex.join(["pytest", *sorted(paths[key])]) if paths[key] else ""
+
+    layers = {key: globs(key) for key in ("ports", "adapters", "fakes", "service")}
+    layers["contract_command"] = suite("contract")
+    tests = {"fast_command": suite("fast"), "slow_command": suite("slow"), "slow_paths": globs("slow"),
+             "fast_budget_s": 1.0, "command_timeout_s": command_timeout(root / STATE)}
+    for line in _ci_lines(root):
+        cmd = line.strip()
+        if cmd[:1] in ("'", '"') and cmd.endswith(cmd[0]):
+            cmd = cmd[1:-1]
+        if re.fullmatch(r"""[\w./:@= +,'"-]+""", cmd) and (tier := _pytest_tier(cmd)):
+            tests[tier + "_command"] = cmd
+    return {"layers": layers, "tests": tests}
+
+
+def _pytest_tier(cmd):
+    if not re.match(r"^(?:(?:uv run|poetry run) )?(?:python3? -m )?pytest ", cmd):
+        return None
+    match = re.search(r""" -m[ =]['"]?(not )?(fast|unit|slow|integration|e2e)\b""", cmd)
+    if match:
+        fast = (match[2] in ("fast", "unit")) != bool(match[1])
+        return "fast" if fast else "slow"
+    return None
+
+
 def _classify(cmd):
     # Only simple, recognisable project commands qualify. Never run arbitrary shell snippets from prose.
     if re.fullmatch(r"(?:uv sync|npm ci|(?:npm|pnpm|yarn|poetry) install|pip install -r [\w./-]+)(?: .*)?", cmd):
         return "bootstrap"
+    if tier := _pytest_tier(cmd):
+        return tier
     command = re.sub(r"^(?:uv run|poetry run|python3? -m|npx) ", "", cmd)
     tool, _, args = command.partition(" ")
     if tool in {"make", "npm", "yarn", "pnpm", "cargo", "go", "mvn", "./gradlew", "./mvnw"}:
@@ -149,7 +219,7 @@ def _commands(root):
         if not re.fullmatch(r"[\w./:@= +,-]+", cmd):
             continue
         kind = _classify(cmd)
-        if kind:
+        if kind and kind != "slow":
             commands.setdefault(kind, cmd)
     tools = config._read(root / "pyproject.toml").get("tool", {})
     if "pytest" in tools:
@@ -180,7 +250,7 @@ def _principles(project, profiles):
         mode = existing.get("mode", p.default_mode if p.default_mode != "off" else "block")
         entries[p.id] = {
             "group": p.group, "enabled": enabled, "mode": mode if enabled else "off",
-            "explanation": {name: f"{PRODUCTS[name]}: {p.principle}." for name in applicable},
+            "explanation": {name: f"{PRODUCTS.get(name, name)}: {p.principle}." for name in applicable},
         }
     return entries
 
@@ -194,19 +264,38 @@ def _path_commands(project, folder, cache):
     return cache[folder]
 
 
+def _role_defaults():
+    role = profile_cli.answers().get("role", "")
+    if not isinstance(role, str) or not role:
+        return {}
+    key = re.sub(r"[ _-]+", "-", role.strip().lower()).replace("devops-and-sre", "devops-sre")
+    roles = config._read(Path(__file__).parent / "bundle/roles.toml")
+    return {"role": key, **roles[key]} if key in roles else {}
+
+
+def _setup(project, fallback):
+    detected, exclusions, directories = detect(project, fallback)
+    candidates = _test_candidates(project.root, directories)
+    previous = selection.read(project.state)
+    for key in candidates:
+        candidates[key].update(previous.get(key, {}))
+    profiles = sorted({name for names in detected.values() for name in names})
+    paths = [{"path": rel, "glob": "**" if rel == "." else f"{rel}/**", "profile": names[0], "profiles": names}
+             for rel, names in detected.items()]
+    return profiles, paths, exclusions, candidates
+
+
 def _inspect(project):
-    roots, exclusions = _detect(project.root)
-    profiles = sorted({profile for _, profile in roots})
+    defaults = _role_defaults()
+    profiles, paths, exclusions, test_settings = _setup(project, defaults.get("profiles", []))
     principles = _principles(project, profiles)
-    paths = []
     results = {}
     commands = {project.root: _commands(project.root)}
-    for folder, profile in roots:
-        relative = project.rel(folder)
-        entry = {"path": relative, "glob": "**" if relative == "." else f"{relative}/**", "profile": profile, "results": {}}
-        paths.append(entry)
-        print(f"{relative} ({profile})")
-        if profile == "software" and principles["B11"]["mode"] != "off":
+    for entry in paths:
+        folder = project.root / entry["path"]
+        entry["results"] = {}
+        print(f"{entry['path']} ({', '.join(entry['profiles'])})")
+        if "software" in entry["profiles"] and principles["B11"]["mode"] != "off":
             warning = published_library_warning(Project(folder, project.state))
             if warning:
                 print(warning)
@@ -230,8 +319,9 @@ def _inspect(project):
     for group in ("core", "recommended", "strict"):
         enabled = [key for key, value in principles.items() if value["group"] == group and value["enabled"]]
         print(f"{group.capitalize()} enabled: {', '.join(enabled) or 'none'}")
-    return {"profiles": profiles, "paths": paths, "principles": principles, "b1": {"limit": 200, "exclude": exclusions},
-            "layer_map": [], "t4": {"budget_seconds": 1}, "visual": {"style": visual.style(project.root)}}
+    return {**({"role_defaults": defaults} if defaults else {}), "profiles": profiles, "paths": paths,
+            "principles": principles, "b1": {"limit": 200, "exclude": exclusions},
+            **test_settings, "visual": {"style": visual.style(project.root)}}
 
 
 class NotApproved(ValueError):
@@ -248,7 +338,9 @@ def _settings(project, data, by):
     at = datetime.now(UTC).isoformat(timespec="seconds")
     principles = {pid: {"enabled": e["enabled"], "mode": e["mode"], "selected_by": by, "selected_at": at}
                   for pid, e in data.get("principles", {}).items()}
-    selection.write(project.state, {"schema_version": selection.SCHEMA_VERSION, "principles": principles,
+    test_settings = {key: data[key] for key in ("layers", "tests") if key in data}
+    selection.write(project.state, {**test_settings,
+                                    "schema_version": selection.SCHEMA_VERSION, "principles": principles,
                                     "b1": data.get("b1", {"limit": 200, "exclude": []})})
     paths = [{k: v for k, v in entry.items() if k != "results"} for entry in data.get("paths", [])]
     current = config._read(project.state / "config.toml")
@@ -258,7 +350,7 @@ def _settings(project, data, by):
     config_set._write(project.state / "config.toml", config_set._merge(current, settings))
 
 
-def apply_proposal(project, proposal_path=None):
+def apply_proposal(project, proposal_path=None, *, runtime=None):
     """Apply an approved setup (or later relaxation) proposal; refuse unless the approval binds its current hash."""
     proposal = proposal_path or project.state / approval.SETUP
     request = state.read_json(project.state / approval.SETUP_PENDING) if (project.state / approval.SETUP_PENDING).is_file() else {}
@@ -273,21 +365,37 @@ def apply_proposal(project, proposal_path=None):
     data = tomllib.loads(proposal.read_text(encoding="utf-8"))
     if "principles" not in data:
         raise NotApproved("the proposal has no settings to apply (is this a Git repository?)")
+    if runtime:
+        _review_models(project, runtime)
     _settings(project, data, request.get("approver") or "phrase")
     proposal.unlink()
     (project.state / approval.SETUP_PENDING).unlink()
 
 
 def _defaults(project):
-    roots, exclusions = _detect(project.root)
-    profiles = sorted({profile for _, profile in roots})
-    paths = [{"path": (rel := project.rel(folder)), "glob": "**" if rel == "." else f"{rel}/**", "profile": profile}
-             for folder, profile in roots]
-    _settings(project, {"principles": _principles(project, profiles), "paths": paths,
+    profiles, paths, exclusions, test_settings = _setup(project, [])
+    _settings(project, {**test_settings, "principles": _principles(project, profiles), "paths": paths,
                         "b1": {"limit": 200, "exclude": exclusions}}, "defaults")
 
 
+def _review_models(project, runtime):
+    choices = config_set.review_choices(runtime)
+    if not choices:
+        print(f"Review models for {runtime} are unverified. Use the session model only.")
+        return
+    question = f"Which review models for {runtime} ({', '.join(choices)})? Use [] for the session model only."
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        example = json.dumps(choices[:1])
+        print(f"{question} Example: uf config set review.models '{example}' --runtime {runtime}")
+        return
+    answer = input(f"{question} Enter comma-separated IDs or press Enter to keep the current setting: ").strip()
+    if answer:
+        models = [] if answer == "[]" else [m.strip() for m in answer.split(",")]
+        print(config_set.set_value(project.state, "review.models", json.dumps(models), runtime=runtime))
+
+
 def add(parser):
+    config_cli.add_runtime(parser)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--propose", action="store_true", help="inspect the checkout and write a proposal")
     action.add_argument("--apply", action="store_true", help="apply the proposal the human approved")
@@ -305,9 +413,11 @@ def run(args):
                 if "CI" not in os.environ and not (sys.stdin.isatty() and sys.stdout.isatty()):
                     raise NotApproved("uf init --defaults runs only in CI or at a terminal.\n\nNext\n"
                                       "Run uf init --propose and approve the proposal in chat.")
+                if "CI" not in os.environ:
+                    _review_models(project, args.runtime)
                 _defaults(project)
             else:
-                apply_proposal(project)
+                apply_proposal(project, runtime=args.runtime)
         except (NotApproved, OSError, ValueError) as exc:
             print(f"uf: {exc}", file=sys.stderr)
             return 1

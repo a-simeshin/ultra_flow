@@ -112,6 +112,12 @@
    "pass": true,
    "facts": {},
    "fails": []
+  },
+  "hook_timeout": {
+   "pass": true,
+   "facts": {},
+   "fails": []
   }
- }
+ },
+ "note": "hook_timeout added 2027-01-01 (E7-40)"
 }

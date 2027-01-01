@@ -8,7 +8,7 @@ import shlex
 import subprocess
 import sys
 
-from ultra_flow import context, doctor_platform, forge, packs, profile_cli, state
+from ultra_flow import context, doctor_platform, forge, knowledge_setup, packs, profile_cli, state
 from ultra_flow.principles.registry import PRINCIPLES
 
 
@@ -120,6 +120,8 @@ def _items(project, rows, answers, t):
         check = "uf doctor --plan --verify" if key.startswith("verify ") else "uf doctor --plan"
         yield _item(key, part, why, tasks, fix, check, admin="needs admin" in fix)
     yield from _tools(project, answers, t)
+    for key, action in knowledge_setup.missing(project):
+        yield _item(key, "install", t("A selected knowledge source is missing"), tasks, action, "uf knowledge detect")
 
 
 def refresh_providers(project, rows):

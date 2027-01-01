@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "8520b7bb-7bcf-4e40-9223-58845a766f8f",
+ "prompt_id": "8520b7bb-7bcf-4e40-9223-58845a766f8f########0",
+ "prompt": "/superpowers:writing-plans",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

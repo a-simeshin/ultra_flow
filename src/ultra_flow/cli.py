@@ -11,7 +11,8 @@ def main(argv: list[str] | None = None) -> int:
     if len(args) == 3 and args[0] == "hook":
         from ultra_flow.hooks import fast
 
-        if args[1:] in (["codex", "PreToolUse"], ["gemini", "BeforeTool"]):
+        # runtimes where a hook past its timeout lets the write through: uf blocks first
+        if args[1:] in (["codex", "PreToolUse"], ["gigacode", "PreToolUse"], ["gemini", "BeforeTool"]):
             return fast.guarded(args[1], args[2])
         return fast.main(args[1], args[2])
     from ultra_flow import commands

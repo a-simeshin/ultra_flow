@@ -10,7 +10,7 @@
   "schema_version": {"const": 1},
   "change": {"type": "string"},
   "class": {"enum": ["Research", "XS", "S", "M"]},
-  "base_branch": {"type": "string", "description": "uf/<change>"},
+  "base_branch": {"type": "string", "description": "uf/<change>/main: git cannot hold both uf/<change> and uf/<change>/<task>"},
   "tasks": {
    "type": "array",
    "items": {

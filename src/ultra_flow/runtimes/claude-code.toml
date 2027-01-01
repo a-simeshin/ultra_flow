@@ -1,6 +1,8 @@
 # Facts verified by bench/live.py on 2026-12-31 (prototype E8) and 2027-01-01 (E7-03, all 19 scenarios), Claude Code 2.1.330.
 # Workflow facts verified on 2027-01-01 with Claude Code 2.1.330 (docs/spikes/e11-claude-workflow.md).
 id = "claude-code"
+models = ["sonnet", "opus", "haiku"]  # https://code.claude.com/docs/en/sub-agents
+agent_model = "Agent.model"
 tested = ">=2.1.330,<2.2"
 config_dir = "~/.claude"
 config_env = "CLAUDE_CONFIG_DIR"

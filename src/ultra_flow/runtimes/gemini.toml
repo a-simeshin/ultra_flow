@@ -4,6 +4,8 @@
 # https://geminicli.com/docs/tools/file-system/
 # https://geminicli.com/docs/cli/custom-commands/
 id = "gemini"
+models = "unverified"  # No subagent model IDs have been confirmed in a live session.
+agent_model = "unverified"  # A live check of per-subagent model selection is pending.
 tested = "==0.74.1"
 config_dir = "~/.gemini"
 config_env = "GEMINI_CLI_HOME"

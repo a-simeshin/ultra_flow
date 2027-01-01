@@ -28,12 +28,24 @@ Select the project profile with `profile = "<name>"` in
 `[[paths]] path = "web" profiles = ["frontend"]`; the most specific path wins.
 
 ```bash
+uf profile detect --json      # matched profiles by directory, with "." for the root
 uf profile list               # names and where each is defined
 uf profile show <name>        # merged values with their sources (--json)
 uf profile for web/src/a.ts   # profiles that apply to a file
 ```
 
 `uf profile show` without a name prints the setup interview answers instead.
+
+Detection matches bare globs against filenames and globs containing a slash
+against repository-relative paths. A matching file or manifest dependency
+selects its directory. Installed indicators replace the built-in hints for
+the same profile. A directory can match several profiles.
+
+`uf init --propose` includes the saved role's suggested profiles, stacks and
+settings under `[role_defaults]` when the role is known. For example, set
+`uf profile set role data-engineer` to see the defaults for data work.
+The role supplies a root profile only when detection finds no matches.
+Stack and setting suggestions are for review and do not change active gates.
 
 ## Commands the human runs
 

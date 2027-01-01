@@ -1,0 +1,11 @@
+{
+ "session_id": "131a9c62-9d45-4e83-9b14-8e316c45c390",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T21:41:47.300Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "131a9c62-9d45-4e83-9b14-8e316c45c390########0",
+ "prompt": "/stubkit:wave",
+ "submitted_prompt": "/stubkit:wave"
+}

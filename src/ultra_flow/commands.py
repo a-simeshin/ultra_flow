@@ -16,10 +16,12 @@ from ultra_flow import (
     context,
     doctor,
     done,
+    exec_tier,
     failures,
     formatting,
     init,
     install,
+    knowledge_setup,
     lifecycle,
     locate,
     lock,
@@ -36,6 +38,7 @@ from ultra_flow import (
     sources,
     stacks,
     status_cli,
+    task_done,
     tracker,
     update,
 )
@@ -99,6 +102,7 @@ def _hook(args: argparse.Namespace) -> int:
 
 COMMANDS["init"] = ("propose project settings for approval", init.add, init.run)
 COMMANDS["install"] = ("install a runtime adapter", install.add, install.run)
+COMMANDS["knowledge"] = ("detect knowledge sources for setup", knowledge_setup.add, knowledge_setup.run)
 COMMANDS["context"] = ("select OKF pages by task tags", context.add, context.run)
 COMMANDS["ci"] = ("print CI templates", _ci_args, _ci)
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
@@ -113,6 +117,9 @@ COMMANDS["size"] = ("classify a change from its planned files", size.add, size.r
 COMMANDS["class"] = ("the class floor of a change and its signals", size.add, size.run)
 COMMANDS["bug"] = ("draft an issue for a uf internal error; uf sends nothing", failures.add_bug, failures.bug)
 COMMANDS["principles"] = ("list principles and their enforcement modes", principles_cli.add, principles_cli.run)
+COMMANDS["exec-tier"] = ("print the execution tier and parallel flag of an approved change on a runtime", exec_tier.add, exec_tier.run)
+COMMANDS["task-start"] = ("check that a task branch starts at its base before the builder writes", task_done.add_start, task_done.run_start)
+COMMANDS["task-done"] = ("check a task's artifact: base, commits, Files, clean tree, tests", task_done.add, task_done.run)
 COMMANDS["plan-exec"] = ("print the engine-neutral execution plan of an approved change", plan_exec.add, plan_exec.run)
 COMMANDS["release"] = ("check that every manifest carries the package version", release.add, release.run)
 COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)
@@ -169,7 +176,7 @@ COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch 
 COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
 COMMANDS["install-route"] = ("print installation commands for the selected sources", lambda p: None, sources.run)
-COMMANDS["profile"] = ("setup interview answers, and discipline profiles: list, show <name>, for <file>", profile_cli.add, profile_cli.run)
+COMMANDS["profile"] = ("setup interview answers, and discipline profiles: detect, list, show <name>, for <file>", profile_cli.add, profile_cli.run)
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)

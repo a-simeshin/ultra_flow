@@ -37,8 +37,11 @@ def test_qwen_tool_filter_and_failure_policy():
             for hook in group["hooks"]:
                 assert hook["command"] == "uf" and hook["args"] == ["hook", RUNTIME, event]
                 assert hook["timeout"] == (30 if event == "PostToolUse" else 10)
-    pre, = hooks["PreToolUse"]
+    pre, shell = hooks["PreToolUse"]
     assert pre["hooks"][0]["onFailure"] == "block"
+    # profile deny_commands need shell commands (live P1); a shell hook that fails does not block the command
+    assert re.search(shell["matcher"], "run_shell_command") and "onFailure" not in shell["hooks"][0]
+    assert any(re.search(g["matcher"], "agent") for g in hooks["PostToolUse"]), "the subagent check (live S6)"
     for name in ("write_file", "edit", "notebook_edit", "skill"):
         assert re.search(pre["matcher"], name)
         event = dialects.get(RUNTIME).parse("PreToolUse", {"tool_name": name, "agent_id": "sub1"})

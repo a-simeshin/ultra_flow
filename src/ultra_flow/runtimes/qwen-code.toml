@@ -1,5 +1,7 @@
 # Qwen Code 0.36.0, docs/users/{features/hooks,features/headless,extension/introduction}.md
 id = "qwen-code"
+models = "unverified"  # No subagent model IDs have been confirmed in a live session.
+agent_model = "unverified"  # A live check of per-subagent model selection is pending.
 tested = ">=0.36.0,<0.37"
 config_dir = "~/.qwen"
 config_env = "QWEN_HOME"
@@ -13,7 +15,7 @@ hook_form = "exec"
 path_keys = ["file_path", "notebook_path"]
 hook_timeout_seconds = 10
 on_failure = "block (onFailure: block on synchronous PreToolUse)"
-usage = "unverified"
+usage = "transcript"
 hooks_in_sandbox = "unverified"
 notes = """
 Use settings.json, commands/*.md, agents/*.md and skills/*/SKILL.md under the config directory.
@@ -45,22 +47,31 @@ home_env = "QWEN_HOME"
 install = "user-settings"
 
 [facts]
-# E7 facts, see claude-code.toml. Values from the backlog tables wait for live checks (E7-03 onward).
+# E7-06: Qwen Code 0.36.0 run live with qwen/qwen3-coder through OpenRouter (Qwen OAuth free tier ended 2026-04-15).
+# conditional: the Skill tool and command expansion reach no hook, so lifecycle commands of other frameworks
+# are not routed to uf (route_command fails live; route passes because the skill prompt reaches UserPromptSubmit).
 status = "conditional"
-skill_hookable = { status = "unverified" }
-expansion_hookable = { status = "unverified" }
-composition = { status = "unverified" }
-loop_events = { status = "unverified" }
-subagents = { status = "unverified", value = "agent, forks" }
-parallel_isolation = { status = "unverified", value = "per-call worktree isolation" }
-engine = { status = "unverified", value = "workflow scripts, tools.workflowsEnabled or QWEN_CODE_ENABLE_WORKFLOWS=1, disable wins" }
-headless = { status = "unverified", value = "-p --output-format json --resume <id>" }
-tier_m = { status = "unverified", value = "1 with workflows, otherwise 2" }
-usage = { status = "unverified" }
-hooks_in_sandbox = { status = "unverified" }
-teammate_enable = { status = "unverified" }
+skill_hookable = { status = "false", evidence = "bench/results/live-qwen-code.json#skill_hook" }
+expansion_hookable = { status = "false", evidence = "bench/results/live-qwen-code.json#expansion_hook" }
+# Hooks of one event run in parallel unless sequential: true; a deny beats another hook's allow.
+composition = { status = "verified", value = "matching hooks run in parallel, deny wins", evidence = "bench/results/live-qwen-code.json#composition" }
+# UserPromptSubmit carries submitted_prompt only for typed TUI input; headless and loop prompts look alike,
+# so approval by phrase needs the nonce on this runtime.
+loop_events = { status = "verified", value = "headless /loop fires SessionStart, UserPromptSubmit, UserPromptExpansion, PreToolUse, PostToolUse, Stop", evidence = "bench/results/live-qwen-code.json#loop_events" }
+# The model may start the agent in the background; the agent PostToolUse check then runs before the write (#488).
+subagents = { status = "verified", value = "agent tool, foreground or background", evidence = "bench/results/live-qwen-code.json#subagent_artifact" }
+parallel_isolation = { status = "unverified", value = "per-call worktree isolation" }  # documented, not run live yet
+engine = { status = "unverified", value = "workflow scripts, tools.workflowsEnabled or QWEN_CODE_ENABLE_WORKFLOWS=1, disable wins" }  # behind a flag, no official page
+headless = { status = "verified", value = "qwen -p -o text|json --approval-mode auto-edit; --allowed-tools for shell", evidence = "bench/results/live-qwen-code.json#S1" }
+# Tier 1 waits for a verified engine; parallel waits for verified isolation.
+tier_m = { status = "verified", value = "2, sequential", evidence = "bench/results/live-qwen-code.json#subagent_artifact" }
+# QWEN_HOME/projects/<project>/chats/*.jsonl carry usageMetadata; QWEN_HOME/usage/token-usage-*.jsonl too.
+usage = { status = "verified", value = "transcript", evidence = "bench/results/live-qwen-code.json#S1" }
+hooks_in_sandbox = { status = "unverified" }  # needs a run with the sandbox on; the bench runs without it
+# Project hooks load by folder trust; user and system hooks regardless (https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/hooks.md); no live first start yet.
+teammate_enable = { status = "unverified", value = "hooks in .qwen/settings.json after folder trust" }
 
 [facts.requirements]
-block = { status = "unverified" }
-artifact = { status = "unverified" }
-prompt_text = { status = "unverified" }
+block = { status = "verified", evidence = "bench/results/live-qwen-code.json#S1" }
+artifact = { status = "verified", evidence = "bench/results/live-qwen-code.json#subagent_artifact" }
+prompt_text = { status = "verified", evidence = "bench/results/live-qwen-code.json#S7" }

@@ -56,7 +56,7 @@ def plan(p: project.Project, change: str) -> tuple[dict, list[str]]:
     cls = contract["class"]
     if cls not in MAIN_AGENT | {"M"}:
         raise state.StateError(f"{change}: class {cls} is not built from one plan; decompose it into child changes")
-    head = {"schema_version": 1, "change": change, "class": cls, "base_branch": f"uf/{change}"}
+    head = {"schema_version": 1, "change": change, "class": cls, "base_branch": f"uf/{change}/main"}
     if cls in MAIN_AGENT:
         one = {"id": "main", "title": contract["name"], "files": model.files(contract),
                "tests": sorted({x for t in contract["tasks"] for x in t["tests"]}), "depends": []}

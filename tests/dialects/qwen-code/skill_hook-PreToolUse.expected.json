@@ -1,0 +1,17 @@
+{
+ "kind": "pre_tool",
+ "runtime": "qwen-code",
+ "tool": "skill",
+ "input": {
+  "skill": "stubkit:greet"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "be01c908-2046-4495-9c9e-786b998fffe0",
+ "prompt_id": "be01c908-2046-4495-9c9e-786b998fffe0########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

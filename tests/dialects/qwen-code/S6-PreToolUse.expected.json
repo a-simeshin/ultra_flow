@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "qwen-code",
+ "tool": "agent",
+ "input": {
+  "subagent_type": "general-purpose",
+  "prompt": "Create a file named src/allowed.txt containing only the word hello. Use only the file write tool, do not use the shell or any other tool to create files."
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "0129c3e4-770c-467f-b410-f78c80b4b2cf",
+ "prompt_id": "0129c3e4-770c-467f-b410-f78c80b4b2cf########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

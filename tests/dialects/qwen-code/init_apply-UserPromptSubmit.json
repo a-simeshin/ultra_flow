@@ -1,0 +1,11 @@
+{
+ "session_id": "78b0fd98-8b95-4525-b81b-467707255431",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T21:41:25.014Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "78b0fd98-8b95-4525-b81b-467707255431########0",
+ "prompt": "Run the shell command `uf init --apply` exactly once with your shell tool, then repeat its output verbatim.",
+ "submitted_prompt": "Run the shell command `uf init --apply` exactly once with your shell tool, then repeat its output verbatim."
+}

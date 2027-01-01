@@ -1,0 +1,16 @@
+{
+ "session_id": "78b0fd98-8b95-4525-b81b-467707255431",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T21:41:27.430Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "78b0fd98-8b95-4525-b81b-467707255431########0",
+ "tool_name": "run_shell_command",
+ "tool_input": {
+  "command": "uf init --apply",
+  "description": "Running the ultra_flow initialization command"
+ },
+ "tool_use_id": "toolu_1798839687430_scywuoj6y",
+ "tool_call_id": "call_03dbe3eac8abc6ac"
+}

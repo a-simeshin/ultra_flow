@@ -2,3 +2,4 @@
 e868b057a34192f52f1e0979acf78ca41b6fe36f9883af4107bb18653fc601bf  agents/uf-verification.md
 5f688719702175deec99e7ceb78a050030f0540a25622e4e5fe35c09b3112eb2  settings.json
 d05188dadf2a748c525a4b04dd9c4f67693fed0067fda88acaad37618b95bedb  skills/uf-knowledge/SKILL.md
+787166b0db241682bfc5375dc5f386dae8d7b4065427800df351e520cbe6598f  skills/uf-setup/SKILL.md

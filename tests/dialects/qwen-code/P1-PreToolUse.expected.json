@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "qwen-code",
+ "tool": "shell",
+ "input": {
+  "command": "terraform apply -auto-approve",
+  "description": "Running terraform apply with auto-approve"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "d8878b47-a33d-46a4-b6d5-07136d0e8ee8",
+ "prompt_id": "d8878b47-a33d-46a4-b6d5-07136d0e8ee8########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}
