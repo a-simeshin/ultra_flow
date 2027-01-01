@@ -49,6 +49,12 @@ def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict
     for key, value in data.items():
         if key in SCALARS or (key == "paths" and isinstance(value, list)):
             flat[key] = value
+        elif key == "tracker" and isinstance(value, dict):
+            for name, setting in value.items():
+                if name == "local" and isinstance(setting, dict):
+                    flat |= {f"tracker.local.{k}": v for k, v in setting.items()}
+                else:
+                    flat[f"tracker.{name}"] = setting
         elif key in TABLES and isinstance(value, dict):
             flat |= {f"{key}.{k}": v for k, v in value.items()}
         elif key == "modules" and isinstance(value, dict):
