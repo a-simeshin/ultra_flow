@@ -4,8 +4,8 @@ type: Dictionary
 # Knowledge tags
 
 - api: API design, implementation and contracts
-- aspnetcore10: ASP.NET Core 10 and later
 - aspnetcore: ASP.NET Core
+- aspnetcore10: ASP.NET Core 10 and later
 - bash5: Bash 5 and later
 - build: Build tools and dependency management
 - c: C
@@ -14,10 +14,10 @@ type: Dictionary
 - code: Coding conventions and language features
 - concurrency: Concurrent and asynchronous execution
 - config: Project and tool configuration
-- cpp20: C++20 and later
 - cpp: C++
-- csharp14: C# 14 and later
+- cpp20: C++20 and later
 - csharp: C#
+- csharp14: C# 14 and later
 - data: Data models and test data
 - db: Databases and persistence
 - django: Django
@@ -38,15 +38,15 @@ type: Dictionary
 - java17: Java 17 and later
 - java21: Java 21 and later
 - java25: Java 25
-- laravel13: Laravel 13 and later
 - laravel: Laravel
+- laravel13: Laravel 13 and later
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
-- opentofu113: OpenTofu 1.13 and later
 - opentofu: OpenTofu
-- php84: PHP 8.4 and later
+- opentofu113: OpenTofu 1.13 and later
 - php: PHP
+- php84: PHP 8.4 and later
 - powershell7: PowerShell 7.5 and later
 - python: Python
 - python312: Python 3.12 and later
@@ -54,10 +54,10 @@ type: Dictionary
 - rust: Rust
 - rust185: Rust 1.85 and later
 - shell: Bash and PowerShell
-- symfony8: Symfony 8 and later
 - symfony: Symfony
-- terraform19: Terraform 1.9 and later
+- symfony8: Symfony 8 and later
 - terraform: Terraform
+- terraform19: Terraform 1.9 and later
 - testing: Test design and implementation
 - tokio: Tokio
 - tokio1: Tokio 1.x
