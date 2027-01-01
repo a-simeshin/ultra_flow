@@ -1,0 +1,13 @@
+{
+ "session_id": "6748b4ad-701b-4486-8350-294773a0a5f2",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "a034bdda-f015-484a-9b7c-cd873f2bad43",
+ "permission_mode": "bypassPermissions",
+ "hook_event_name": "UserPromptExpansion",
+ "expansion_type": "slash_command",
+ "command_name": "superpowers:writing-plans",
+ "command_args": "",
+ "command_source": "plugin",
+ "prompt": "/superpowers:writing-plans"
+}

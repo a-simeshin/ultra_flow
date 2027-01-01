@@ -51,6 +51,16 @@ uf coexist detect -C <project>  # detected frameworks, versions, range check and
 | `readiness[].id`, `.why`, `.command`, `.check` | strings, required | Readiness plan items: why, the command to run and the command that checks it. |
 | `readiness[].needs_admin` | boolean | The item needs an administrator. |
 
+## Routing lifecycle skills
+
+On Claude Code, uf denies a lifecycle skill of a detected framework at entry: the `Skill` tool call (`PreToolUse`) and the
+slash command (`UserPromptExpansion`, blocked before it expands). The reason is the descriptor `reason`, which names the
+uf skill that replaces it. A skill named with another plugin prefix, a technique skill and a framework that is not
+detected pass. An `applies_to = "uf_changes"` rule denies only when the skill arguments name a change under
+`.ultra_flow/changes/`. Inside a subagent the reason tells it to report to the orchestrator. Routing applies in the
+`owner` change mode, the only mode until per-change modes land; other runtimes follow once their `Skill` hooks are
+verified. `python3 bench/live.py claude-code route,route_command` checks both paths live.
+
 ## What uf never touches
 
 uf writes nothing into `CLAUDE.md` or `AGENTS.md`, never sets `statusLine` or `permissions.allow`, never installs git hooks

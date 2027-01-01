@@ -1,0 +1,16 @@
+{
+ "session_id": "59c6d434-0e37-4aad-9bca-1f041dfe6dae",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "6adb2072-f6ff-43c5-80b1-864e696e83b2",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PreToolUse",
+ "tool_name": "Skill",
+ "tool_input": {
+  "skill": "superpowers:writing-plans"
+ },
+ "tool_use_id": "toolu_01ErEhLTmtKBZ6dLkKcWpHog"
+}

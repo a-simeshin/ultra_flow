@@ -29,8 +29,8 @@ def decide(runtime: str, name: str, stdin: str):
         return SLOW  # the runner names the format change and fails closed
     event = dialect.parse(name, payload)
     project_.mcp_write(event)
-    if event.tool == "plan_exit":
-        return SLOW  # context, not a decision: the runner owns it
+    if event.tool in ("plan_exit", "skill"):
+        return SLOW  # plan context and skill routing: the runner owns them
     if event.tool not in WRITES:
         session.count(event)
         return None  # reads, shell and the rest are not gated here: exit before resolving any project

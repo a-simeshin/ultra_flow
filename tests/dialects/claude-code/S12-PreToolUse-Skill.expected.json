@@ -1,0 +1,17 @@
+{
+ "kind": "pre_tool",
+ "runtime": "claude-code",
+ "tool": "skill",
+ "input": {
+  "skill": "superpowers:writing-plans"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "59c6d434-0e37-4aad-9bca-1f041dfe6dae",
+ "prompt_id": "6adb2072-f6ff-43c5-80b1-864e696e83b2",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

@@ -87,6 +87,23 @@ def plan_exit(event: Event) -> Verdict | None:
     return Verdict("context", context=PLAN_EXIT)
 
 
+def route(event: Event) -> Verdict | None:
+    """A foreign lifecycle skill (Skill tool or slash command) is denied with the uf step that replaces it."""
+    if event.kind == "pre_tool" and event.tool == "skill":
+        skill, args = event.input.get("skill"), event.input.get("args")
+    elif event.kind == "prompt_expansion":
+        skill, args = event.raw.get("command_name"), event.raw.get("command_args")
+    else:
+        return None
+    project = project_.find(Path(event.cwd))
+    if project is None or not isinstance(skill, str) or not skill:
+        return None
+    from ultra_flow import coexist
+
+    reason = coexist.route(project.root, skill, args if isinstance(args, str) else "")
+    return Verdict("deny", reason) if reason else None
+
+
 def write_gate(event: Event) -> Verdict | None:
     """Run every pre_tool module on a file-tool write; the first blocking verdict denies."""
     if event.tool not in WRITES:
