@@ -52,7 +52,8 @@ def test_corporate_knowledge(tmp, monkeypatch, capsys, layer):
     output = capsys.readouterr()
     assert not output.err
     item = {"source": f"{layer}:corp", "path": "wiki:1", "version": "7", "body": "Team rules"}
-    assert json.loads(output.out) == [{**item, "stale": False}]
+    (got,) = json.loads(output.out)["items"]
+    assert {k: got[k] for k in (*item, "stale")} == {**item, "stale": False}
     provider = BUILTINS[f"knowledge-{layer}"]
     assert provider({"params": params(layer), "operation": "fetch", "path": "wiki:1"}) == {"item": item}
     assert provider({"params": params(layer), "operation": "version"}) == {"version": "7"}
@@ -70,7 +71,7 @@ def test_unavailable_keeps_local_pages(tmp, monkeypatch, capsys, layer, mode):
     (root / "page.md").write_text("---\ntags: [java]\n---\nLocal")
     assert cli.main(["context", "--tags", "java", "--json"]) == 0
     output = capsys.readouterr()
-    assert [i["source"] for i in json.loads(output.out)] == ["project"]
+    assert [i["source"] for i in json.loads(output.out)["items"]] == ["project"]
     assert f"uf: provider knowledge-{layer} unavailable:" in output.err
     assert "private diagnostics" not in output.err
     if mode == "slow":
