@@ -13,8 +13,8 @@ repo = test_status.repo
 
 def select_a1(state_dir):
     entry = {"enabled": True, "mode": "block", "selected_by": "team", "selected_at": "2027-01-01"}
-    b9_off = {**entry, "enabled": False, "mode": "off"}  # uf done then needs no CI
-    config.write(state_dir, {"schema_version": 1, "principles": {"A1": entry, "B9": b9_off}})
+    off = {**entry, "enabled": False, "mode": "off"}  # uf done then needs no CI
+    config.write(state_dir, {"schema_version": 1, "principles": {"A1": entry, "A5": off, "B9": off}})
 
 
 def uf(repo, *args):

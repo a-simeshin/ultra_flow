@@ -75,7 +75,7 @@ def _case(node: ET.Element) -> Test:
     return Test(f"{classname}::{name}", name, classname, node.get("file"), float(node.get("time", "0")), outcome)
 
 
-def parse(paths: Paths, *, cwd: Path | None = None) -> Result:
+def parse(paths: Paths, *, cwd: Path | None = None, since_ns: int | None = None) -> Result:
     """Read each matching report once, preserving input order and sorting glob matches."""
     tests = []
     seen = set()
@@ -90,6 +90,8 @@ def parse(paths: Paths, *, cwd: Path | None = None) -> Result:
             if path in seen:
                 continue
             seen.add(path)
+            if since_ns is not None and path.stat().st_mtime_ns < since_ns:
+                raise ValueError(f"stale JUnit report: {path}")
             try:
                 root = ET.parse(path, parser=ET.XMLParser(target=_ReportBuilder())).getroot()
                 if root.tag not in ("testsuite", "testsuites"):
@@ -120,14 +122,32 @@ def parse_json(stdout: str) -> Result:
     return result
 
 
-def parse_check(cfg: dict, paths: Paths = (), *, cwd: Path | None = None) -> Result:
+def parse_check(cfg: dict, paths: Paths = (), *, cwd: Path | None = None, since_ns: int | None = None) -> Result:
     """Use config.load() settings and run an explicitly configured converter in cwd."""
     fmt = cfg.get("check.result_format", ("junit",))[0]
     if fmt == "junit":
-        return parse(paths, cwd=cwd)
+        return parse(paths, cwd=cwd, since_ns=since_ns)
     if fmt != "json":
         raise ValueError(f"unknown check.result_format: {fmt!r}")
     command = cfg.get("check.command", (None,))[0]
     if not isinstance(command, list) or not command or not all(isinstance(arg, str) for arg in command):
         raise ValueError("check.command must be a nonempty argument list")
     return parse_json(subprocess.check_output(command, cwd=cwd, encoding="utf-8", timeout=30))
+
+
+def last_started(path: Path) -> str:
+    """Keep start tags even when the watchdog interrupted the XML writer."""
+    class LastCase(_ReportBuilder):
+        last = ""
+
+        def start(self, tag, attrs):
+            if tag == "testcase" and attrs.get("name"):
+                self.last = f"{attrs.get('classname', '')}::{attrs['name']}"
+            return super().start(tag, attrs)
+
+    target = LastCase()
+    try:
+        ET.parse(path, parser=ET.XMLParser(target=target))
+    except (OSError, ET.ParseError, ValueError, LookupError):
+        pass
+    return target.last

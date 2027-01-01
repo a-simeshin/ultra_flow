@@ -45,3 +45,10 @@ requires the GitHub publisher `a-simeshin/ultra_flow` with workflow
 for the signature. `pypi-attestations` runs through `uvx` so it never becomes
 a runtime dependency of the hooks. On a corporate mirror there are no
 attestations; the lock hashes are the anchor.
+
+## uf's own supply chain
+
+Every release carries `ultra-flow-<version>.cdx.json`, a CycloneDX 1.6 SBOM of the wheel installed alone into a fresh
+environment, attached to the GitHub release. `dev/sbom.sh <out>` produces it from `dist/`; pull request CI runs the same
+command so a broken SBOM step shows up before a tag. Dependabot watches `pyproject.toml`, `uv.lock` and the workflow
+actions weekly, and Dependabot alerts are enabled for the repository.

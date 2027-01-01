@@ -89,3 +89,12 @@ def test_gates_do_not_reference_agent_names():
     pattern = re.compile(rf"""['"](?:ultra_flow:|uf-)?(?:{agents})['"]|\b(?:subagent_type|agent_type|agent_name)\b""")
     for path in render.adapters_dir().parents[1].rglob("*.py"):
         assert not pattern.search(path.read_text(encoding="utf-8")), path
+
+
+def test_shipped_mcp_edit_tools_join_the_write_matcher(monkeypatch):
+    from ultra_flow import coexist, runtimes
+    from ultra_flow.render import claude_code, load_flow
+
+    monkeypatch.setattr(coexist, "shipped", lambda: Path(__file__).parent / "fixtures/coexist/example/.ultra_flow/coexist")
+    hooks = json.loads(claude_code(runtimes.load("claude-code"), load_flow())["hooks/hooks.json"])["hooks"]
+    assert hooks["PreToolUse"][0]["matcher"] == "Write|Edit|MultiEdit|NotebookEdit|Skill|ExitPlanMode|mcp__example__write_note"

@@ -3,7 +3,7 @@ id = "example"
 name = "Example Framework"
 version_range = ">=1.0,<2"
 bookkeeping_paths = [".example/**", "STATE.md"]
-write_mcp_tools = ["mcp__example__write_note"]
+write_mcp_tools = [{ name = "mcp__example__write_note", path_key = "path" }]
 git_guards = ["git commit --no-verify"]
 question_skills = ["example:ask"]
 name_collisions = ["groom"]
