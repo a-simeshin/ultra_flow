@@ -49,7 +49,7 @@
       "type": "command"
      }
     ],
-    "matcher": "Write|Edit|MultiEdit|NotebookEdit|Skill"
+    "matcher": "Write|Edit|MultiEdit|NotebookEdit|Skill|ExitPlanMode"
    }
   ],
   "SessionStart": [

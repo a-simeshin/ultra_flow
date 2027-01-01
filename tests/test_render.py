@@ -40,7 +40,7 @@ def test_claude_code_hooks_are_exec_form_with_timeouts():
     groups = [g for gs in json.loads(text)["hooks"].values() for g in gs]
     assert all(h["timeout"] and h["command"] == "uf" for g in groups for h in g["hooks"])
     pre = json.loads(text)["hooks"]["PreToolUse"][0]
-    assert pre["matcher"] == "Write|Edit|MultiEdit|NotebookEdit|Skill" and pre["hooks"][0]["onFailure"] == "block"
+    assert pre["matcher"] == "Write|Edit|MultiEdit|NotebookEdit|Skill|ExitPlanMode" and pre["hooks"][0]["onFailure"] == "block"
 
 
 def test_gigacode_hooks_carry_a_timeout_in_milliseconds():
@@ -97,4 +97,4 @@ def test_shipped_mcp_edit_tools_join_the_write_matcher(monkeypatch):
 
     monkeypatch.setattr(coexist, "shipped", lambda: Path(__file__).parent / "fixtures/coexist/example/.ultra_flow/coexist")
     hooks = json.loads(claude_code(runtimes.load("claude-code"), load_flow())["hooks/hooks.json"])["hooks"]
-    assert hooks["PreToolUse"][0]["matcher"] == "Write|Edit|MultiEdit|NotebookEdit|Skill|mcp__example__write_note"
+    assert hooks["PreToolUse"][0]["matcher"] == "Write|Edit|MultiEdit|NotebookEdit|Skill|ExitPlanMode|mcp__example__write_note"

@@ -14,7 +14,7 @@ repo = test_status.repo
 def select_a1(state_dir):
     entry = {"enabled": True, "mode": "block", "selected_by": "team", "selected_at": "2027-01-01"}
     off = {**entry, "enabled": False, "mode": "off"}  # uf done then needs no CI
-    config.write(state_dir, {"schema_version": 1, "principles": {"A1": entry, "A5": off, "B9": off}})
+    config.write(state_dir, {"schema_version": 1, "principles": {"A1": entry, "A5": off, "A6": off, "B9": off}})  # A5 and A6 have their own tests
 
 
 def uf(repo, *args):

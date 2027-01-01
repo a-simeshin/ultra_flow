@@ -17,7 +17,8 @@ def isolated(tmp_path, monkeypatch):
 
 
 def select(root, settings=""):
-    (root / ".ultra_flow/principles.toml").write_text("[principles.A5]\nenabled = false\n" + settings)
+    # These fixtures are plain directories without a committed checkout, so A6 cannot pass.
+    (root / ".ultra_flow/principles.toml").write_text('[principles.A5]\nenabled = false\n[principles.A6]\nmode = "off"\n' + settings)
 
 
 def fixture(tmp_path, name="green"):
@@ -90,7 +91,7 @@ def test_weakened_json_and_language_fallback(tmp_path):
     assert doctor(root).splitlines()[0] == "Weakened guarantees: approval warn"
     data = json.loads(doctor(root, "--json"))
     assert data["weakened"] == "Weakened guarantees: approval warn"
-    assert [row["id"] for row in data["checks"]] == ["A1", "A3", "A4", "A5", "T11", "enforcement", "sources", "platform"]
+    assert [row["id"] for row in data["checks"]] == ["A1", "A3", "A4", "A5", "A6", "T11", "enforcement", "sources", "platform"]
     assert data["checks"][0]["status"] == "warn"
     assert all(set(row) == {"id", "status", "detail", "fix"} for row in data["checks"])
 
