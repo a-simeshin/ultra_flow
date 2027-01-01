@@ -62,6 +62,7 @@ def dictionary(body: str):
 def select(directory: Path | None, requested: set[str], vocab: bool = False) -> list:
     items = []
     known = set()
+    topic_sources = {}
     for source, root in layers(directory):
         for path in sorted(root.rglob("*.md")):
             if path.name == "index.md" or path.is_symlink() or any(part.startswith(".") for part in path.relative_to(root).parts):
@@ -76,10 +77,13 @@ def select(directory: Path | None, requested: set[str], vocab: bool = False) -> 
             if vocab:
                 known.update(tags)
             elif tags and tags <= requested:
+                topic = fields.get("topic")
+                if topic and topic_sources.setdefault(topic, source) != source:
+                    continue
                 version = fields.get("version") or fields.get("timestamp") or hashlib.sha256(text.encode()).hexdigest()
                 items.append({
                     "source": source, "path": str(path), "version": version,
-                    "tags": sorted(tags), "topic": fields.get("topic") or ",".join(sorted(tags)),
+                    "tags": sorted(tags), "topic": topic or ",".join(sorted(tags)),
                     "enforce": fields.get("enforce", "").lower() == "true", "body": body,
                 })
     return sorted(known) if vocab else items
