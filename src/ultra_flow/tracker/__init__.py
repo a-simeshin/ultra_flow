@@ -1,6 +1,7 @@
 """Issue operations. A disabled tracker or a backend failure returns None."""
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -8,14 +9,74 @@ from urllib.parse import urlparse
 
 from ultra_flow import config, forge, modules
 from ultra_flow.modules import protocol
-from ultra_flow.project import Project, find
+from ultra_flow.project import STATE, Project, find
+
+
+def _remote_url(remote: str):
+    return urlparse(remote if "://" in remote else "ssh://" + remote.replace(":", "/", 1))
+
+
+def detect(root: Path) -> str:
+    """Setup can run before a project has uf state. Prefer the team's explicit choice."""
+    guide = root / "docs/agents/issue-tracker.md"
+    if guide.is_file():
+        match = re.search(r"^# Issue tracker:[ \t]*(.+)$", guide.read_text(encoding="utf-8"), re.IGNORECASE | re.MULTILINE)
+        if match:
+            name = match[1].strip().lower()
+            return "local" if name == "local markdown" else name
+    try:
+        result = forge._run(["git", "remote", "-v"], Project(root, root / STATE))
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    if result.returncode:
+        return "unknown"
+    fallback = "unknown"
+    for line in result.stdout.splitlines():
+        fields = line.split()
+        if len(fields) < 2 or ":" not in fields[1]:
+            continue
+        try:
+            host = _remote_url(fields[1]).hostname or ""
+        except ValueError:
+            continue
+        kind = host.split(".")[0]
+        if kind in ("github", "gitlab"):
+            if fields[0] == "origin":
+                return kind
+            if fallback == "unknown":
+                fallback = kind
+    return fallback
+
+
+def _triage_roles(path: Path, labels: list) -> list[str]:
+    names = {label["name"] for label in labels}
+    roles = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        cells = [cell.strip().strip("`") for cell in line.strip().strip("|").split("|")]
+        if len(cells) >= 2 and cells[1] in names:
+            roles.append(cells[0])
+    return roles
+
+
+def _contract(data: dict) -> str:
+    for comment in reversed(data["comments"]):
+        text = comment["body"].strip()
+        match = re.match(r"^#{1,6}[ \t]+agent[ -]brief[ \t]*:?[ \t]*\r?\n", text, re.IGNORECASE)
+        if match and (brief := text[match.end():].strip()):
+            return brief
+    return data["body"]
+
+
+def _blockers(body: str) -> list[int]:
+    groups = re.findall(r"\bblocked by[ \t]*:?[ \t]*(#\d+(?:[ \t]*,[ \t]*#\d+)*)", body, re.IGNORECASE)
+    return list(dict.fromkeys(int(n) for group in groups for n in re.findall(r"#(\d+)", group)))
 
 
 class GitHub:
     def __init__(self, project: Project):
         self.project = project
         remote = forge._git(project, "remote", "get-url", "origin")
-        url = urlparse(remote if "://" in remote else "ssh://" + remote.replace(":", "/", 1))
+        url = _remote_url(remote)
         repo = url.path.strip("/").removesuffix(".git")
         if not url.hostname or len(repo.split("/")) != 2 or not all(repo.split("/")):
             raise ValueError("cannot determine GitHub repository from origin")
@@ -30,9 +91,16 @@ class GitHub:
         return result.stdout.strip()
 
     def read(self, issue):
-        data = json.loads(self._issue("view", str(issue), "--json", "body,comments"))
+        mapping = self.project.root / "docs/agents/triage-labels.md"
+        mapped = mapping.is_file()
+        fields = "body,comments,labels" if mapped else "body,comments"
+        data = json.loads(self._issue("view", str(issue), "--json", fields))
         if not isinstance(data, dict) or not isinstance(data.get("body"), str) or not isinstance(data.get("comments"), list):
             raise TypeError("invalid issue body or comments")
+        data["contract"] = _contract(data)
+        data["blockers"] = _blockers(data["body"])
+        if mapped:
+            data["triage_roles"] = _triage_roles(mapping, data["labels"])
         return data
 
     def create(self, title, body):
@@ -85,7 +153,7 @@ def _call(project: Project, operation: str, *args):
 
 
 def read(project: Project, issue):
-    """Return the issue body and comments as a dict."""
+    """Return the raw issue with its contract, blocker numbers and any mapped triage roles."""
     return _call(project, "read", issue)
 
 
