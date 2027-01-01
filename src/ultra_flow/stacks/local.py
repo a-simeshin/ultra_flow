@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from ultra_flow import config, packs, state
+from ultra_flow import config, packs, providers, state
 from ultra_flow.project import Project
 from ultra_flow.run import run_project_command
 from ultra_flow.stacks import _read, check_stack, load, merge
@@ -54,14 +54,14 @@ def passed(directory: Path, name: str) -> bool:
         return False
 
 
-def _problems(directory: Path, root: Path, commands: dict) -> list[str]:
+def _problems(directory: Path, root: Path, commands: dict, checks: dict) -> list[str]:
     windows = commands.pop("windows", {})
     if sys.platform == "win32":
         commands = merge(commands, windows, commands=True)
-    checks = commands.pop("check", {})
+    levels = commands.pop("check", {})
     commands.pop("junit", None)
-    commands.update({f"check.{key}": cmd for key, cmd in checks.items()})
-    if not commands:
+    commands.update({f"check.{key}": cmd for key, cmd in levels.items()})
+    if not commands and not checks:
         return ["no commands to test"]
     problems = []
     for kind in ("failing", "passing"):
@@ -74,6 +74,7 @@ def _problems(directory: Path, root: Path, commands: dict) -> list[str]:
                 if result.rejected or (result.exit_code == 0) != (kind == "passing"):
                     expected = "pass" if kind == "passing" else "fail"
                     problems.append(f"{kind} {key}: expected {expected}, got exit {result.exit_code} (log {result.log_path})")
+    problems.extend(providers.fixture_problems(directory, root, checks, project=True))
     return problems
 
 
@@ -91,7 +92,7 @@ def doctor_rows(project: Project) -> list[dict]:
         try:
             layers = project_layers(root, installed)
             fingerprint = _fingerprint(layers)
-            problems = _problems(project.state, root, load(*layers).get("commands", {}))
+            problems = _problems(project.state, root, load(*layers).get("commands", {}), load(root).get("providers", {}))
             if not problems:
                 passed_stacks[root.name] = fingerprint
         except (OSError, ValueError) as exc:

@@ -276,15 +276,21 @@ def readiness(root: Path, as_json: bool, verify: bool = False, *, plan=False, di
     weakened = None
     t = str
     try:
-        language = config.load(project.state).get("language.chat", ("en", None))[0]
+        cfg = config.load(project.state)
+        language = cfg.get("language.chat", ("en", None))[0]
         if isinstance(language, str):
             t = gettext.translation("ultra_flow", languages=[language], fallback=True).gettext
         if is_v1_installed(project):
             rows.append({"id": "v1", "status": "fail", "detail": t(V1_MESSAGE), "fix": ""})
-        weakened = config.weakened(project.state, config.load(project.state), t)
+        weakened = config.weakened(project.state, cfg, t)
+        from ultra_flow import doctor_plan, providers
         from ultra_flow.stacks.local import doctor_rows
 
         rows += doctor_rows(project)
+        checks = list(providers.doctor_rows(project, cfg))
+        rows += checks
+        if not plan:
+            doctor_plan.refresh_providers(project, checks)
         rows += principle_rows(project, t)
         from ultra_flow.principles import enforcement
 

@@ -106,7 +106,7 @@ FIXTURE_TIMEOUT = 600
 
 
 def _stack(directory: Path) -> int:
-    from ultra_flow import junit, stacks
+    from ultra_flow import junit, providers, stacks
     from ultra_flow.run import _execute
     from ultra_flow.stacks.detect import native_commands
 
@@ -116,7 +116,13 @@ def _stack(directory: Path) -> int:
         problems = stacks.check(directory)
         if problems:
             raise ValueError(", ".join(problems))
-        commands = native_commands(stacks.load(directory).get("commands", {}))
+        stack = stacks.load(directory)
+        commands = native_commands(stack.get("commands", {}))
+        if checks := stack.get("providers"):
+            with tempfile.TemporaryDirectory() as tmp:
+                problems = list(providers.fixture_problems(Path(tmp), directory, checks, project=False))
+                if problems:
+                    raise ValueError(", ".join(problems))
         for level in ("fast", "full"):
             cmd = commands.get("check", {}).get(level)
             if not cmd:

@@ -17,7 +17,19 @@ PACK = {
     "base": (STR, "For a framework pack: the language pack it sits on."),
     "profiles": (STRS, "Profiles the pack provides."),
 }
+PROVIDER = {
+    "wheel": (STR, "Python distribution to import or build from source."),
+    "command": (CMD, "Tool or project command. With a wrapper, supply only its arguments as a list."),
+    "wrapper": (STR, "Project executable relative to the stack root, such as mvnw."),
+    "config": (STR, "Build file relative to the stack root."),
+    "plugin": (STR, "Literal marker required in the build file."),
+    "fragment": (STR, "Configuration to propose as a separate approved change."),
+    "format": (STR, "junit or json for common results. Other formats use the exit code and retain the log."),
+    "report": (STR, "Report path relative to the working directory. Defaults to command output."),
+    "fix": (STR, "Command to restore a missing tool."),
+}
 STACK = {
+    "providers": {"<check>": PROVIDER},
     "detect": {"markers": (STRS, "Files whose presence marks the stack, such as pyproject.toml."),
                "dependencies": (STRS, "Dependency names that mark the stack.")},
     "commands": {**{c: (CMD, f"The {c} command.") for c in COMMANDS},
@@ -53,6 +65,22 @@ def _check(data: dict, spec: dict, at: str) -> list[str]:
         field = f"{at}{key}"
         if key not in spec:
             problems.append(f"{field}: unknown field")
+        elif key == "providers" and not at and isinstance(value, dict):
+            for name, provider in value.items():
+                field = f"providers.{name}"
+                if not isinstance(provider, dict):
+                    problems.append(f"{field}: expected a table")
+                    continue
+                problems += _check(provider, PROVIDER, f"{field}.")
+                if not (provider.get("wheel") or provider.get("command")):
+                    problems.append(f"{field}: expected wheel or command")
+                if "wrapper" in provider and not isinstance(provider.get("command"), list):
+                    problems.append(f"{field}.command: expected a list of wrapper arguments")
+                if "plugin" in provider and not all(provider.get(k) for k in ("config", "fragment")):
+                    problems.append(f"{field}.plugin: expected config and fragment")
+                for k in ("config", "wrapper", "report"):
+                    if isinstance(path := provider.get(k), str) and (Path(path).anchor or ".." in Path(path).parts):
+                        problems.append(f"{field}.{k}: expected a relative path")
         elif isinstance(spec[key], dict):
             problems += _check(value, spec[key], f"{field}.") if isinstance(value, dict) else [f"{field}: expected a table"]
         elif key == "tokens" and not at:
@@ -133,6 +161,8 @@ def merge(base: dict, layer: dict, *, commands: bool = False) -> dict:
         old = out.get(key)
         if isinstance(value, dict) and value.get("override") is True and "rules" in value:
             out[key] = {k: v for k, v in value.items() if k != "override"}
+        elif key == "providers" and isinstance(old, dict):
+            out[key] = old | value  # A replacement command owns its entire detection and report contract.
         elif isinstance(value, dict) and isinstance(old, dict):
             out[key] = merge(old, value, commands=commands or key == "commands")
         elif not commands and isinstance(value, list) and isinstance(old, list):
@@ -167,6 +197,15 @@ def schema_markdown() -> str:
                 lines.append(f"| `{at}{key}` | {kind} | {value[1]} |")
 
     rows(STACK, "")
+    lines += ["", "## Check providers", "",
+              "Each table names the check it covers. A project table replaces the whole pack entry for that check.",
+              "The grammar check defaults to `grammar.package`. A tool can also serve as a fallback for a missing wheel.",
+              "", "```toml", "[providers.lint]", 'wrapper = "mvnw"', 'command = ["-q", "checkstyle:check"]',
+              'config = "pom.xml"', 'plugin = "maven-checkstyle-plugin"',
+              'fragment = "<plugin><artifactId>maven-checkstyle-plugin</artifactId></plugin>"', "```", "",
+              "Run `uf config list` to see the selected provider and `uf doctor` to test project commands on copies",
+              "of the failing and passing fixtures. Use `uf doctor --stack <directory>` only for a trusted local pack.",
+              "It can build a missing provider from source in a temporary directory."]
     return "\n".join(lines) + "\n"
 
 

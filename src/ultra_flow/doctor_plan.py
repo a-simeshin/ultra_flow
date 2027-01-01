@@ -121,10 +121,23 @@ def _items(project, rows, answers, t):
     yield from _tools(project, answers, t)
 
 
+def refresh_providers(project, rows):
+    """Plain doctor refreshes just the provider steps in the last plan."""
+    saved = _saved(project)
+    steps = [step for step in open_steps(project) if not step.startswith("[provider:")]
+    for row in rows:
+        if row["fix"] and row["id"] not in saved.get("dismissed", []):
+            steps.append(_action(_item(row["id"], "optional", row["detail"], "", row["fix"]), str))
+    if steps != saved.get("open", []):
+        state.write_json(_path(project), {**saved, "schema_version": state.SCHEMA_VERSION, "open": steps})
+
+
 def _action(item, t):
     action = item["command"]
     if item["needs_admin"] and "needs admin" not in action:
         action = t("needs admin: ask IT") + " - " + action
+    if item["id"].startswith("provider:"):
+        action = f"{item['why']} - {action}"
     return f"[{item['id']}] {action}"
 
 
