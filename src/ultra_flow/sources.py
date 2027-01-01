@@ -138,11 +138,13 @@ def route(settings):
     urls = [] if local else indexes(settings)
     tap = sources.get("tap") if "tap" in kinds else None
     brew = "public" in kinds and "brew" in settings.get("env", {}).get("package_managers", [])
-    if not local and (tap or brew):
-        name = tap or "a-simeshin/ultra-flow"
-        print("brew tap", quote(name, powershell))
-        print("brew install", quote(name + "/uv" if tap else "uv", powershell))
-        print("brew install", quote(name + "/ultra-flow", powershell))
+    if not local and tap:
+        print("brew tap", quote(tap, powershell))
+        print("brew install", quote(tap + "/uv", powershell))
+        print("brew install", quote(tap + "/ultra-flow", powershell))
+    elif not local and brew:
+        # ponytail: no public uf tap exists yet, so Homebrew brings uv and the index below brings ultra-flow
+        print("brew install uv")
 
     fork = ""
     if "fork" in kinds and not local:

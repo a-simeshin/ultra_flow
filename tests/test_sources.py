@@ -123,7 +123,7 @@ def test_no_implicit_public_index(monkeypatch, capsys):
     assert doctor(capsys)["status"] == "skip"
     config_set._write(config.user_file(), {"sources": {"kind": ["public"]}, "env": {"package_managers": ["brew"]}, "shell": "bash"})
     out = route(capsys)
-    assert "brew install uv" in out and "brew install a-simeshin/ultra-flow/ultra-flow" in out
+    assert "brew install uv" in out and "brew tap" not in out
     assert "UV_DEFAULT_INDEX=https://pypi.org/simple uv tool install ultra-flow" in out
 
 
