@@ -4,6 +4,7 @@ import gettext
 import json
 import re
 import subprocess
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -17,7 +18,7 @@ from ultra_flow.project import STATE, V1_MESSAGE, Project, find, is_v1_installed
 from ultra_flow.run import run_project_command
 
 
-def _valid_command(cmd):
+def valid_command(cmd):
     return isinstance(cmd, str) and cmd.strip() or isinstance(cmd, list) and cmd and all(isinstance(a, str) for a in cmd)
 
 
@@ -34,7 +35,7 @@ def commands(project, t):
         for kind in ("fast", "full"):
             label = f"{entry['profile']} {entry['glob']} check.{kind}"
             cmd = checks.get(kind) if isinstance(checks, dict) else None
-            if not _valid_command(cmd):
+            if not valid_command(cmd):
                 details.append(f"{label}: " + t("missing or invalid command"))
                 failed = True
                 continue
@@ -59,7 +60,7 @@ def machine_results(project, t):
     fixes = []
     for index, entry in enumerate(paths):
         checks = entry.get("check", {}) if isinstance(entry, dict) else {}
-        if not isinstance(checks, dict) or not _valid_command(checks.get("fast")):
+        if not isinstance(checks, dict) or not valid_command(checks.get("fast")):
             details.append(f"paths[{index}]: " + t("missing or invalid check.fast"))
             fixes.append(t("Configure check.fast"))
             continue
@@ -125,6 +126,49 @@ def branch(project, t):
     return "ok", detail, ""
 
 
+def fresh_checkout(project, t):
+    fix = t("Commit the corrected .ultra_flow/config.toml and rerun uf doctor")
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            approval_cli._git(project.root, "clone", "--local", "--no-hardlinks", str(project.root), tmp)
+            approval_cli._git(Path(tmp), "rev-parse", "--verify", "HEAD")
+        except (OSError, state.StateError) as exc:
+            return "fail", t("Cannot clone HEAD: {error}").format(error=exc), t("Check git status and rerun uf doctor")
+
+        # Use committed commands and files, but keep logs after the clone is removed.
+        clone = Project(Path(tmp), project.state)
+        data = config._read(clone.root / STATE / "config.toml")
+        bootstrap = data.get("bootstrap")
+        if not valid_command(bootstrap):
+            return "fail", t("bootstrap missing or invalid in HEAD"), fix
+        result = run_project_command(clone, "bootstrap", bootstrap, check_tree=False)  # bootstrap prepares the clone: new files are its job
+        if result.exit_code:
+            return "fail", t("bootstrap failed (exit {code}, log {log})").format(
+                code=result.exit_code, log=result.log_path), fix
+
+        paths = data.get("paths")
+        if not isinstance(paths, list) or not paths:
+            return "fail", t("No [[paths]] with check.fast in HEAD"), fix
+        for index, entry in enumerate(paths):
+            checks = entry.get("check") if isinstance(entry, dict) else None
+            cmd = checks.get("fast") if isinstance(checks, dict) else None
+            if not valid_command(cmd):
+                return "fail", t("paths[{index}] check.fast missing or invalid in HEAD").format(index=index), fix
+            result = run_project_command(clone, f"{index}-clone-fast", cmd)
+            if result.exit_code:
+                detail = t("paths[{index}] check.fast failed in fresh clone (log {log})").format(
+                    index=index, log=result.log_path)
+                local = run_project_command(project, f"{index}-local-fast", cmd)
+                if local.exit_code:
+                    detail += t(", also failed in working tree (log {log})").format(log=local.log_path)
+                else:
+                    files = approval_cli._git(project.root, "ls-files", "--others", "--exclude-standard")
+                    detail += t(", passes in working tree. Likely untracked file dependency: {files}").format(
+                        files=", ".join(files.splitlines()) or t("none found"))
+                return "fail", detail, t("Fix check.fast in a fresh checkout and rerun uf doctor")
+    return "ok", t("bootstrap and check.fast passed in a fresh clone"), ""
+
+
 def _archunit(root: Path) -> bool:
     pom = root / "pom.xml"
     if pom.is_file():
@@ -182,7 +226,7 @@ def architecture(project, t):
     return "warn", t("No architecture linter detected"), t("Configure import-linter, ArchUnit, dependency-cruiser or eslint-plugin-boundaries")
 
 
-CHECKS = {"A1": commands, "A3": tooling, "A4": branch, "A5": machine_results, "B11": linters, "T11": architecture}
+CHECKS = {"A1": commands, "A3": tooling, "A4": branch, "A5": machine_results, "A6": fresh_checkout, "B11": linters, "T11": architecture}
 
 
 def principle_rows(project, t) -> list[dict]:

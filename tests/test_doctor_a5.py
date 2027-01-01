@@ -10,7 +10,7 @@ from ultra_flow.principles.doctor import readiness
 def doctor(root, capsys, code, settings='check.junit = "reports/*.xml"', expected=0):
     state = root / ".ultra_flow"
     state.mkdir()
-    (state / "principles.toml").write_text("[principles.A1]\nenabled = false\n")
+    (state / "principles.toml").write_text("[principles.A1]\nenabled = false\n[principles.A6]\nenabled = false\n")
     command = json.dumps([sys.executable, "-c", code])
     (state / "config.toml").write_text(
         f'[[paths]]\nglob = "**"\nprofile = "software"\ncheck.fast = {command}\n{settings}\n'
