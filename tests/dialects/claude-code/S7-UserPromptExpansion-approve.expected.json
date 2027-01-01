@@ -10,5 +10,6 @@
  "prompt_id": "763749c2-d7e1-42c0-be14-9187021d8e27",
  "prompt": "/ultra_flow:approve demo-k3f9",
  "message": null,
- "continued": false
+ "continued": false,
+ "path_key": null
 }

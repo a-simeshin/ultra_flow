@@ -5,10 +5,12 @@ import hashlib
 import json
 import re
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from ultra_flow import config, packs, project, state
+from ultra_flow import config, modules, packs, project, state
 from ultra_flow.contract.openspec import check_name
+from ultra_flow.modules import protocol
 
 BUNDLE = Path(__file__).resolve().parents[1] / "bundle/knowledge"
 
@@ -39,15 +41,16 @@ def page(text: str) -> tuple[dict, str]:
     return fields, text[match.end():]
 
 
-def layers(directory: Path | None):
-    if directory:
-        yield "project", directory / "knowledge"
-    if user := config.user_okf_path():
-        yield "user", user
-    yield "bundle", BUNDLE
-    if directory:
-        for pack in sorted(packs.installed(directory).values(), key=lambda p: p.name):
-            yield "bundle", pack.root / "knowledge"
+BUILTIN = {"knowledge-project": "project", "knowledge-user": "user", "knowledge-bundle": "bundle"}
+
+
+def roots(layer: str, directory: Path | None) -> list[Path]:
+    if layer == "project":
+        return [directory / "knowledge"] if directory else []
+    if layer == "user":
+        return [user] if (user := config.user_okf_path()) else []
+    installed = sorted(packs.installed(directory).values(), key=lambda p: p.name) if directory else []
+    return [BUNDLE, *(pack.root / "knowledge" for pack in installed)]
 
 
 def dictionary(body: str):
@@ -59,30 +62,89 @@ def dictionary(body: str):
             yield entry[1]
 
 
-def select(directory: Path | None, requested: set[str], vocab: bool = False) -> list:
-    items = []
-    known = set()
-    for source, root in layers(directory):
+def provide(layer: str, req: dict) -> dict:
+    """A built-in provider: operations search (by tags), fetch (one page by path) and version (of the layer)."""
+    directory = Path(req["state"]) if req.get("state") else None
+    operation, requested = req.get("operation", "search"), set(req.get("tags", []))
+    items, known, versions = [], set(), []
+    for root in roots(layer, directory):
         for path in sorted(root.rglob("*.md")):
             if path.name == "index.md" or path.is_symlink() or any(part.startswith(".") for part in path.relative_to(root).parts):
                 continue
             text = path.read_text(encoding="utf-8")
             fields, body = page(text)
             if path == root / "tags.md":
-                if vocab:
-                    known.update(dictionary(body))
+                known.update(dictionary(body))
                 continue
             tags = set(fields.get("tags", []))
-            if vocab:
-                known.update(tags)
-            elif tags and tags <= requested:
-                version = fields.get("version") or fields.get("timestamp") or hashlib.sha256(text.encode()).hexdigest()
-                items.append({
-                    "source": source, "path": str(path), "version": version,
-                    "tags": sorted(tags), "topic": fields.get("topic") or ",".join(sorted(tags)),
-                    "enforce": fields.get("enforce", "").lower() == "true", "body": body,
-                })
-    return sorted(known) if vocab else items
+            known.update(tags)
+            version = fields.get("version") or fields.get("timestamp") or hashlib.sha256(text.encode()).hexdigest()
+            versions.append(f"{path}\t{version}")
+            item = {
+                "source": layer, "path": str(path), "version": version, "timestamp": fields.get("timestamp"),
+                "tags": sorted(tags), "topic": fields.get("topic") or ",".join(sorted(tags)),
+                "enforce": fields.get("enforce", "").lower() == "true", "body": body, "explicit_topic": "topic" in fields,
+            }
+            if operation == "fetch" and str(path) == req.get("path"):
+                return {"item": {k: v for k, v in item.items() if k != "explicit_topic"}}
+            if tags and tags <= requested:
+                items.append(item)
+    if operation == "fetch":
+        return {"item": None}
+    if operation == "version":
+        return {"version": hashlib.sha256("\n".join(versions).encode()).hexdigest()}
+    return {"items": items, "vocab": sorted(known)}
+
+
+def stale(item: dict, days) -> bool:
+    if not isinstance(days, (int, float)) or isinstance(days, bool) or not item.get("timestamp"):
+        return False
+    try:
+        when = datetime.fromisoformat(str(item["timestamp"]))
+    except ValueError:
+        return False
+    when = when if when.tzinfo else when.replace(tzinfo=UTC)
+    return datetime.now(UTC) - when > timedelta(days=days)
+
+
+def providers(directory: Path | None) -> list[modules.Manifest]:
+    found = [m for m in modules.discover(directory).values() if m.kind == "provider"]
+    order = list(BUILTIN)
+    return sorted(found, key=lambda m: (order.index(m.id) if m.id in BUILTIN else len(order), m.id))
+
+
+def select(directory: Path | None, requested: set[str], vocab: bool = False) -> tuple[list, list[tuple[str, str]]]:
+    """Ask every provider in order (project, user, bundle, then custom ones); returns the result and (mode, line)
+    for each unavailable provider, which fails open with no items."""
+    cfg = config.load(directory)
+    items, known, unavailable, topics = [], set(), [], {}
+    for m in providers(directory):
+        mode = config.mode(cfg, m.id)
+        if mode == "off":
+            continue
+        prefix = f"modules.{m.id}.params."
+        params = {**m.params, **{k.removeprefix(prefix): v for k, (v, _) in cfg.items() if k.startswith(prefix)}}
+        req = {"schema_version": protocol.SCHEMA_VERSION, "module": m.id, "operation": "search", "tags": sorted(requested),
+               "state": str(directory) if directory else None, "params": params, "mode": mode}
+        own = m.id in BUILTIN and m.path.is_relative_to(modules.builtin_dir())
+        try:
+            if m.pack:
+                raise protocol.CallError("executable pack code stays off until uf trust exists")
+            out = provide(BUILTIN[m.id], req) if own else protocol.call(m, req, Path.cwd(), params.get("timeout"), strict=True)
+            got = out.get("items", [])
+            if not isinstance(got, list) or not all(isinstance(i, dict) and isinstance(i.get("body"), str) for i in got):
+                raise protocol.CallError("items: expected a list of pages with a body")
+        except (protocol.CallError, OSError, ValueError) as exc:
+            unavailable.append((mode, f"provider {m.id} unavailable: {exc}"))
+            continue
+        for item in got:
+            topic = item.pop("explicit_topic", True) and item.get("topic")
+            # A page with its own topic hides the same topic from farther providers; tag-only pages all stay.
+            if topic and topics.setdefault(topic, m.id) != m.id:
+                continue
+            items.append({**item, "source": item["source"] if own else m.id, "stale": stale(item, params.get("freshness_days"))})
+        known.update(v for v in out.get("vocab", []) if isinstance(v, str))
+    return (sorted(known) if vocab else items), unavailable
 
 
 def task_tags(directory: Path | None, ref: str) -> set[str]:
@@ -119,15 +181,17 @@ def run(args: argparse.Namespace) -> int:
         tags = {t.strip() for t in (args.tags or "").split(",") if t.strip()}
         if args.task:
             tags.update(task_tags(directory, args.task))
-        result = select(directory, tags, args.vocab)
+        result, unavailable = select(directory, tags, args.vocab)
     except (OSError, ValueError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1
+    for _, line in unavailable:
+        print(f"uf: {line}", file=sys.stderr)
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     elif args.vocab:
         print("\n".join(result))
     else:
         for item in result:
-            print(f"[{item['source']}] {item['path']} ({item['version']})\n{item['body']}")
-    return 0
+            print(f"[{item['source']}] {item['path']} ({item['version']}{', stale' if item['stale'] else ''})\n{item['body']}")
+    return int(any(mode == "block" for mode, _ in unavailable))

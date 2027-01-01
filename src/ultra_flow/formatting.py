@@ -8,7 +8,6 @@ from pathlib import Path
 
 from ultra_flow import config, project
 from ultra_flow.principles import config as principles
-from ultra_flow.principles.doctor import TIMEOUT
 from ultra_flow.run import run_project_command
 
 
@@ -50,7 +49,7 @@ def format_changed(p: project.Project, change: str | None = None, base: str | No
         args = [f"./{f}" if f.startswith("-") else f for f in selected]
         slot = cmd.index("{files}")
         argv = cmd[:slot] + args + cmd[slot + 1:]
-        result = run_project_command(p, f"format-{index}", argv, TIMEOUT)
+        result = run_project_command(p, f"format-{index}", argv, 600, check_tree=False)
         if result.exit_code:
             error = f"A3: formatter failed (exit {result.exit_code}, log {result.log_path})"
             return formatted, error, selection.get("mode") == "warn"

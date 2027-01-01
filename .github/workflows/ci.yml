@@ -34,3 +34,6 @@ jobs:
       - run: uv run uf build-adapters --check
       - run: uv run uf release --check
       - run: uv build
+      - name: SBOM
+        if: runner.os == 'Linux'
+        run: sh dev/sbom.sh "$RUNNER_TEMP/ultra-flow.cdx.json"

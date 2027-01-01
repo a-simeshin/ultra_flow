@@ -1,0 +1,7 @@
+<testsuites name="pytest tests">
+  <testsuite name="pytest" tests="3" errors="0" failures="1" skipped="1" time="0.250">
+    <testcase classname="tests.test_cart" name="test_add[2]" time="0.010"/>
+    <testcase classname="tests.test_cart" name="test_total" time="0.020"><failure message="assert 4 == 5"/></testcase>
+    <testcase classname="tests.test_cart" name="test_tax" time="0.001"><skipped type="pytest.skip" message="offline"/></testcase>
+  </testsuite>
+</testsuites>

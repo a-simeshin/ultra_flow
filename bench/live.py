@@ -85,8 +85,8 @@ def prepare(tmp: Path, approved: bool | str) -> Path:
     return proj
 
 
-def claude_command(proj: Path, prompt: str, *plugins: Path) -> list[str]:
-    cmd = ["claude", "-p", prompt, "--setting-sources", "project", "--permission-mode", "bypassPermissions",
+def claude_command(proj: Path, prompt: str, *plugins: Path, local: bool = False) -> list[str]:
+    cmd = ["claude", "-p", prompt, "--setting-sources", "project,local" if local else "project", "--permission-mode", "bypassPermissions",
            "--model", "sonnet", "--add-dir", str(proj)]
     for plugin in plugins:
         cmd.extend(["--plugin-dir", str(plugin)])

@@ -1,0 +1,9 @@
+id = "provider-echo"
+kind = "provider"
+description = "Test provider: one page per requested tag; ECHO_SLEEP delays, ECHO_MARK records each run"
+command = ["python", "{dir}/provider.py"]
+default_mode = "warn"
+
+[params]
+timeout = 2
+freshness_days = 30

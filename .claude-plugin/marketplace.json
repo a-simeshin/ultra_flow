@@ -1,0 +1,32 @@
+{
+  "name": "ultra_flow",
+  "description": "Engineering gates, wiki skills and stack packs for Ultra Flow.",
+  "owner": { "name": "a-simeshin" },
+  "plugins": [
+    {
+      "name": "ultra_flow",
+      "source": "./src/ultra_flow/adapters/claude-code",
+      "version": "0.1.0"
+    },
+    {
+      "name": "okf-wiki",
+      "source": "./plugins/okf-wiki",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-java",
+      "source": "./packs/uf-java",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-python",
+      "source": "./packs/uf-python",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-react",
+      "source": "./packs/uf-react",
+      "version": "0.1.0"
+    }
+  ]
+}
