@@ -25,6 +25,7 @@ def repo(tmp_path, monkeypatch):
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@e.org", "commit", "-qm", "init", "--allow-empty", "--no-gpg-sign"],
                    cwd=tmp_path, check=True)
+    subprocess.run(["git", "switch", "-qc", "demo"], cwd=tmp_path, check=True)  # A4: builds run on the change branch
     (tmp_path / ".ultra_flow").mkdir()
     change = tmp_path / "openspec/changes/demo"
     shutil.copytree(FIXTURES / "valid", change)

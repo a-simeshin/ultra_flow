@@ -1,0 +1,6 @@
+id = "a4"
+description = "Block builder commits on the default branch"
+events = ["change_end"]
+command = ["uf", "module", "run", "a4"]
+default_mode = "block"
+fixtures = ["fixtures/fail", "fixtures/pass"]
