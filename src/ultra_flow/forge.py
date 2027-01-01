@@ -28,9 +28,13 @@ def _git(project: Project, *args: str) -> str:
     return r.stdout.strip()
 
 
-def _run(argv: list[str], project: Project) -> subprocess.CompletedProcess:
+def _run(argv: list[str], project: Project, stdin: str | None = None) -> subprocess.CompletedProcess:
     argv = [shutil.which(argv[0]) or argv[0], *argv[1:]]  # finds gh.cmd-style shims on Windows too
-    return subprocess.run(argv, cwd=project.root, capture_output=True, text=True, check=False, timeout=60)
+    # bytes in and out: text-mode stdin turns \n into \r\n on Windows, which would land in issue bodies
+    r = subprocess.run(argv, cwd=project.root, input=None if stdin is None else stdin.encode("utf-8"),
+                       capture_output=True, check=False, timeout=60)
+    dec = lambda b: b.decode("utf-8", "replace").replace("\r\n", "\n")
+    return subprocess.CompletedProcess(r.args, r.returncode, dec(r.stdout), dec(r.stderr))
 
 
 def kind(project: Project) -> str:
