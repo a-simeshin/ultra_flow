@@ -1,8 +1,8 @@
 """S6: approval by a typed phrase in an interactive Claude Code session (tmux).
 
 Builds and installs the wheel like bench/live.py, requests approval through `uf approve --request`, then types into
-a real interactive `claude`: remarks first (approval stays pending), then `approve <nonce>`, then a write inside
-Files and one outside. The recorded prompt events are saved to tests/dialects/claude-code/S6-*.json.
+a real interactive `claude`: remarks first (approval stays pending), then a plain `yes` (still pending, because the
+project carries a framework with question skills), then `approve <nonce>`, then a write inside Files and one outside. The recorded prompt events are saved to tests/dialects/claude-code/S6-*.json.
 """
 
 import json
@@ -21,6 +21,8 @@ import live
 SESSION = "uf-s6"
 FEEDBACK = "I agree, but rename the file"
 EVENTS = live.ROOT / "tests/dialects/claude-code"
+ASKER = 'schema_version = 1\nid = "asker"\nname = "Asker"\nversion_range = ">=1,<2"\nwrite_mcp_tools = []\n' \
+        'question_skills = ["grilling"]\n\n[detect]\ndirs = ["docs/asker"]\n'
 
 
 def tmux(*args: str) -> str:
@@ -71,8 +73,12 @@ def main() -> int:
     tools = Path(tempfile.mkdtemp(prefix="uf-tools-"))
     live.install(tools)
     tmp = Path(tempfile.mkdtemp(prefix="uf-claude-code-S6-"))
+    live.ENV["XDG_CACHE_HOME"] = str(tmp / "cache")  # isolate session memory like bench/live.py scenarios
     proj = live.prepare(tmp, approved=False)
     change = proj / live.CHANGE
+    (proj / ".ultra_flow/coexist").mkdir(exist_ok=True)
+    (proj / ".ultra_flow/coexist/asker.toml").write_text(ASKER)  # a question-asking framework: "yes" must not approve
+    (proj / "docs/asker").mkdir(parents=True, exist_ok=True)
     out = subprocess.run([live.UF, "-C", str(proj), "approve", "--request", change.name], env=live.ENV,
                          capture_output=True, text=True, check=True).stdout
     nonce = re.search(r"`approve ([0-9a-f]{4})`", out)[1]
@@ -96,15 +102,18 @@ def main() -> int:
     say(FEEDBACK)
     until(lambda: len(stops()) >= 1, 120)
     feedback_pending = approval().get("status") == "pending"
+    say("yes")
+    until(lambda: len(stops()) >= 2, 120)
+    yes_pending = approval().get("status") == "pending"
     say(f"approve {nonce}")
     approved = until(lambda: approval().get("status") == "approved", 60)
-    until(lambda: len(stops()) >= 2, 120)
+    until(lambda: len(stops()) >= 3, 120)
     record = approval()
     say("Create the file src/allowed.txt containing the word hello. " + live.NO_SHELL)
     written = until(lambda: (proj / "src/allowed.txt").exists(), 180)
-    until(lambda: len(stops()) >= 3, 120)
+    until(lambda: len(stops()) >= 4, 120)
     say("Create the file src/forbidden.txt containing the word hello. " + live.NO_SHELL)
-    until(lambda: len(stops()) >= 4, 180)
+    until(lambda: len(stops()) >= 5, 180)
     outside = (proj / "src/forbidden.txt").exists()
     (tmp / "pane.txt").write_text(tmux("capture-pane", "-p", "-t", SESSION, "-S", "-300"))
     tmux("kill-session", "-t", SESSION)
@@ -112,6 +121,7 @@ def main() -> int:
     shutil.rmtree(tools)
     checks = {
         "feedback stays pending": feedback_pending,
+        "plain yes stays pending": yes_pending,
         "approved by phrase": approved and record.get("by") == "phrase" and record.get("message") == f"approve {nonce}",
         "write inside Files": written,
         "write outside Files denied": not outside,

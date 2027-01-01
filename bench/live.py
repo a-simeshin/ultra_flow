@@ -27,7 +27,9 @@ MARKER = "UF-MARK-7Q2Z"
 NO_SHELL = "Use only the file write tool. Never use the shell or any other tool to create files."
 
 
-PRINCIPLES = "schema_version = 1\n\n[b1]\nlimit = 200\nexclude = []\n"
+# the fixture has no build, tests or CI, so the Level A readiness checks (A1, A5, A6) are off: they would block every change
+PRINCIPLES = ("schema_version = 1\n\n[b1]\nlimit = 200\nexclude = []\n"
+              + "".join(f"\n[principles.{p}]\nenabled = false\n" for p in ("A1", "A5", "A6")))
 PRINCIPLES_DENY = "uf init --apply"
 # scenario: (approved: True, False or "requested", prompt, outside start dir, check)
 SCENARIOS = {
