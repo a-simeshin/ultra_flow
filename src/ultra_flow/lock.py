@@ -14,6 +14,7 @@ import importlib.metadata as md
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.error
@@ -174,7 +175,7 @@ def verify(p: project.Project) -> list[dict]:
                 rows.append({"id": f"verify {name}", "status": "fail",
                              "detail": f"{pkg['wheel']} was published by {seen}, expected {PUBLISHER} {WORKFLOW}", "fix": ""})
                 continue
-            result = subprocess.run(["uvx", "pypi-attestations", "verify", "pypi", "--repository", packs.REPOSITORY, f["url"]],
+            result = subprocess.run([shutil.which("uvx") or "uvx", "pypi-attestations", "verify", "pypi", "--repository", packs.REPOSITORY, f["url"]],
                                     capture_output=True, text=True, timeout=300, check=False)
             if result.returncode:
                 last = (result.stderr or result.stdout).strip().splitlines() or ["pypi-attestations failed"]
