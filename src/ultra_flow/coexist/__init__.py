@@ -261,8 +261,12 @@ def route(root: Path, skill: str, args: str = "") -> str | None:
     words = re.findall(r"[\w.-]+", args or "")
     for d in descriptors.values():
         ids = d["detect"].get("plugin_ids", [])
-        rules = [r for r in d.get("lifecycle", []) if r["skill"] == name]
-        if not rules or prefix and prefix not in ids and prefix != d["id"]:
+        lifecycle = d.get("lifecycle", [])
+        # a rule names either the whole namespaced command (gsd:quick from a project installer)
+        # or the bare skill of the framework's plugin, under a prefix of the framework or none
+        rules = [r for r in lifecycle if r["skill"] == skill] or (
+            [r for r in lifecycle if r["skill"] == name] if not prefix or prefix in ids or prefix == d["id"] else [])
+        if not rules:
             continue
         plugins = _plugins() if plugins is None else plugins
         if not (any(p in plugins for p in ids) or _on_disk(root, d["detect"])):
