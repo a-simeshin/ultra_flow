@@ -113,15 +113,15 @@ def main():
     migrations = plan(base)
     conflicts = [path for *_, pages in migrations for path, _, _ in pages if path.exists()]
     for path in conflicts:
-        print(f"{path.relative_to(base)}: already exists")
+        print(f"{path.relative_to(base).as_posix()}: already exists")
     if conflicts:
         return 1
     hashes = []
     for notes, _, _, _, pages in migrations:
         hashes.append(digest(base, [(notes, heading, text) for _, heading, text in pages]))
-        print(f"{notes.relative_to(base)}: {len(pages)} sections, sha256 {hashes[-1]}")
+        print(f"{notes.relative_to(base).as_posix()}: {len(pages)} sections, sha256 {hashes[-1]}")
         for path, _, _ in pages:
-            print(f"  -> {path.relative_to(base)}")
+            print(f"  -> {path.relative_to(base).as_posix()}")
     if args.dry_run or not migrations:
         return 0
     for migration in migrations:
@@ -130,7 +130,7 @@ def main():
     for (notes, _, _, _, pages), before in zip(migrations, hashes):
         after = [written(path) for path, _, _ in pages if path.is_file()]
         if len(after) != len(pages) or digest(base, after) != before:
-            problems.append(f"{notes.relative_to(base)}: {len(after)} pages, sha256 {digest(base, after)}")
+            problems.append(f"{notes.relative_to(base).as_posix()}: {len(after)} pages, sha256 {digest(base, after)}")
     for problem in problems:
         print(problem)
     print(f"problems: {len(problems)}")
