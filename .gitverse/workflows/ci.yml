@@ -1,0 +1,35 @@
+# Backup CI on GitVerse (gitverse.ru/saddecember/ultra_flow), fed by .github/workflows/gitverse-mirror.yml.
+# GitVerse reads only .gitverse/workflows when it exists, so ci.yml and release.yml from .github do not run there.
+# Its cloud runner is ubuntu-24.04 only, so this is the Linux half of .github/workflows/ci.yml; keep the steps in sync.
+# A run costs about 6 of the 1000 monthly build minutes, so it does not fire on push (the mirror pushes every branch):
+# daily on main proves the backup still works, and a manual run on the branch stands in while GitHub Actions is down.
+name: ci
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+      - run: uv run python bench/latency.py
+      - run: uv run uf build-adapters --check
+      - run: uv run uf release --check
+      - run: uv build
+      - name: SBOM
+        run: sh dev/sbom.sh "$RUNNER_TEMP/ultra-flow.cdx.json"
