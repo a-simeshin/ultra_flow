@@ -1,6 +1,8 @@
 # Verified PreToolUse state writes and Git access on macOS, 2026-12-31,
 # with uv run python bench/codex_sandbox.py and codex-cli 0.174.0.
 id = "codex"
+models = "unverified"  # No subagent model IDs have been confirmed in a live session.
+agent_model = "unverified"  # A live check of per-subagent model selection is pending.
 tested = ">=0.174.0,<0.175"
 config_dir = "~/.codex"
 config_env = "CODEX_HOME"

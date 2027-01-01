@@ -10,6 +10,7 @@ TRI = {True, False, "unverified"}
 LIVE_INSTALL = {"plugin-dir", "codex-hooks", "hermes-plugin", "opencode-local", "user-settings", "unverified"}
 SPEC = re.compile(r"^\s*(==|!=|<=|>=|<|>|~=)\s*[0-9][0-9A-Za-z.*+-]*\s*$")
 SCHEMA: dict[str, type | tuple[type, ...]] = {
+    "models": (list, str), "agent_model": str,
     "id": str, "tested": str, "config_dir": str, "config_env": str, "local_dir": str, "command_style": str,
     "namespace": str, "hooks": list, "dialect": str, "hook_form": str, "tool_map": dict, "path_keys": list,
     "hook_timeout_seconds": int, "version_command": list, "on_failure": str, "usage": str, "hooks_in_sandbox": (bool, str), "wait_defaults": dict, "live": dict,
@@ -35,6 +36,11 @@ def validate(data: dict, source: str) -> dict:
             fail(key, "missing")
         if not isinstance(data[key], kind):
             fail(key, f"expected {kind}")
+    models = data["models"]
+    if models != "unverified" and not (isinstance(models, list) and all(isinstance(m, str) and m.strip() for m in models)):
+        fail("models", "expected a list of model IDs or 'unverified'")
+    if not data["agent_model"].strip():
+        fail("agent_model", "expected a model selection mechanism or 'unverified'")
     for key, allowed in CHOICES.items():
         if data[key] not in allowed:
             fail(key, f"{data[key]!r} not in {sorted(allowed)}")

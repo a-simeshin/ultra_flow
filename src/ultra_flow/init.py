@@ -11,7 +11,7 @@ import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ultra_flow import __version__, approval, coexist, config, config_set, state, visual
+from ultra_flow import __version__, approval, coexist, config, config_cli, config_set, state, visual
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.b11 import published_library_warning
 from ultra_flow.principles.registry import PRINCIPLES
@@ -316,7 +316,7 @@ def _settings(project, data, by):
     config_set._write(project.state / "config.toml", config_set._merge(current, settings))
 
 
-def apply_proposal(project, proposal_path=None):
+def apply_proposal(project, proposal_path=None, *, runtime=None):
     """Apply an approved setup (or later relaxation) proposal; refuse unless the approval binds its current hash."""
     proposal = proposal_path or project.state / approval.SETUP
     request = state.read_json(project.state / approval.SETUP_PENDING) if (project.state / approval.SETUP_PENDING).is_file() else {}
@@ -331,6 +331,8 @@ def apply_proposal(project, proposal_path=None):
     data = tomllib.loads(proposal.read_text(encoding="utf-8"))
     if "principles" not in data:
         raise NotApproved("the proposal has no settings to apply (is this a Git repository?)")
+    if runtime:
+        _review_models(project, runtime)
     _settings(project, data, request.get("approver") or "phrase")
     proposal.unlink()
     (project.state / approval.SETUP_PENDING).unlink()
@@ -344,7 +346,24 @@ def _defaults(project):
                         "b1": {"limit": 200, "exclude": exclusions}}, "defaults")
 
 
+def _review_models(project, runtime):
+    choices = config_set.review_choices(runtime)
+    if not choices:
+        print(f"Review models for {runtime} are unverified. Use the session model only.")
+        return
+    question = f"Which review models for {runtime} ({', '.join(choices)})? Use [] for the session model only."
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        example = json.dumps(choices[:1])
+        print(f"{question} Example: uf config set review.models '{example}' --runtime {runtime}")
+        return
+    answer = input(f"{question} Enter comma-separated IDs or press Enter to keep the current setting: ").strip()
+    if answer:
+        models = [] if answer == "[]" else [m.strip() for m in answer.split(",")]
+        print(config_set.set_value(project.state, "review.models", json.dumps(models), runtime=runtime))
+
+
 def add(parser):
+    config_cli.add_runtime(parser)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--propose", action="store_true", help="inspect the checkout and write a proposal")
     action.add_argument("--apply", action="store_true", help="apply the proposal the human approved")
@@ -362,9 +381,11 @@ def run(args):
                 if "CI" not in os.environ and not (sys.stdin.isatty() and sys.stdout.isatty()):
                     raise NotApproved("uf init --defaults runs only in CI or at a terminal.\n\nNext\n"
                                       "Run uf init --propose and approve the proposal in chat.")
+                if "CI" not in os.environ:
+                    _review_models(project, args.runtime)
                 _defaults(project)
             else:
-                apply_proposal(project)
+                apply_proposal(project, runtime=args.runtime)
         except (NotApproved, OSError, ValueError) as exc:
             print(f"uf: {exc}", file=sys.stderr)
             return 1

@@ -1,6 +1,8 @@
 # Facts verified by bench/live.py on 2026-12-31 (prototype E8) and 2027-01-01 (E7-04, 21 scenarios), GigaCode 26.11.141.
 # Bundle facts: lib/cli.js of 26.11.141, checked 2027-01-01; the GitVerse docs have no hooks page.
 id = "gigacode"
+models = "unverified"  # No subagent model IDs have been confirmed in a live session.
+agent_model = "unverified"  # A live check of per-subagent model selection is pending.
 tested = ">=26.11.141,<26.12"
 config_dir = "~/.gigacode"
 config_env = "GIGACODE_HOME"

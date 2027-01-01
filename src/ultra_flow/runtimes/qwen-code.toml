@@ -1,5 +1,7 @@
 # Qwen Code 0.36.0, docs/users/{features/hooks,features/headless,extension/introduction}.md
 id = "qwen-code"
+models = "unverified"  # No subagent model IDs have been confirmed in a live session.
+agent_model = "unverified"  # A live check of per-subagent model selection is pending.
 tested = ">=0.36.0,<0.37"
 config_dir = "~/.qwen"
 config_env = "QWEN_HOME"

@@ -21,42 +21,45 @@ def status(tmp):
 
 
 @pytest.fixture
-def two(tmp):
-    (tmp / "proj/.ultra_flow/config.toml").write_text('[review]\nmodels = ["opus", "gpt"]\n')
+def two(tmp, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp / "home"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp / "home/.config"))
+    subprocess.run(["uf", "-C", str(tmp / "proj"), "config", "set", "review.models", '["opus", "sonnet"]',
+                    "--runtime", "claude-code"], check=True)
     return tmp
 
 
 def test_pass_needs_every_configured_model(two):
     assert record(two, "opus", "PASS").returncode == 0
     assert status(two)["verdict"] == "pending"
-    record(two, "gpt", "PASS")
+    record(two, "sonnet", "PASS")
     s = status(two)
-    assert s["verdict"] == "PASS" and s["cycle"] == 1 and [m["model"] for m in s["models"]] == ["opus", "gpt"]
+    assert s["verdict"] == "PASS" and s["cycle"] == 1 and [m["model"] for m in s["models"]] == ["opus", "sonnet"]
     text = (two / f"proj/.ultra_flow/changes/{NAME}/review.md").read_text()
     assert "## opus (cycle 1)" in text and "Verdict: PASS" in text and "Plan hash: " in text
 
 
 def test_one_fail_of_two_fails(two):
     record(two, "opus", "PASS")
-    record(two, "gpt", "FAIL", "1. The plan skips the migration.")
+    record(two, "sonnet", "FAIL", "1. The plan skips the migration.")
     assert status(two)["verdict"] == "FAIL"
     assert "1. The plan skips the migration." in (two / f"proj/.ultra_flow/changes/{NAME}/review.md").read_text()
 
 
 def test_editing_the_plan_makes_the_review_stale(two):
     record(two, "opus", "PASS")
-    record(two, "gpt", "PASS")
+    record(two, "sonnet", "PASS")
     contract = two / f"proj/.ultra_flow/changes/{NAME}/contract.json"
     contract.write_text(contract.read_text().replace('"XS"', '"S"'))
     assert status(two)["verdict"] == "stale"
 
 
 def test_a_third_cycle_is_refused(two):
-    assert record(two, "gpt", "FAIL").returncode == 0
-    assert record(two, "gpt", "FAIL").returncode == 0  # the revision cycle
+    assert record(two, "sonnet", "FAIL").returncode == 0
+    assert record(two, "sonnet", "FAIL").returncode == 0  # the revision cycle
     s = status(two)
     assert s["cycle"] == 2 and s["verdict"] == "unresolved"
-    r = record(two, "gpt", "PASS")
+    r = record(two, "sonnet", "PASS")
     assert r.returncode == 1 and "unresolved" in r.stderr and "to the human" in r.stderr
 
 
