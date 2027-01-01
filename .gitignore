@@ -125,6 +125,8 @@ apps/task-manager/data/__pycache__/
 # Local benchmark output
 /bench/results/*
 !/bench/results/reports/
+# Release-gating suite results (bench/release-suites.toml) are committed
+!/bench/results/coexist.json
 
 # MkDocs build output
 /site/

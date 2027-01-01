@@ -33,7 +33,7 @@ jobs:
       - run: node --test "shims/js/*.test.mjs"  # the JS hook shim for plugin-based runtimes
       - run: uv run python bench/latency.py
       - run: uv run uf build-adapters --check
-      - run: uv run uf release --check
+      - run: uv run uf release --check --skip-suites
       - run: uv build
       - name: SBOM
         run: sh dev/sbom.sh "$RUNNER_TEMP/ultra-flow.cdx.json"

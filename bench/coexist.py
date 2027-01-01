@@ -214,12 +214,15 @@ def main() -> int:
         results.setdefault(c, {})[s] = v
     out = ROOT / "bench/results"
     out.mkdir(exist_ok=True)
-    report = {"date": date.today().isoformat(), "uf_version": version, "runtime": "claude-code",
+    failures = [f"{c}/{s}: {v}" for (c, s), v in zip(pairs, verdicts, strict=True) if v not in ("pass", "n/a")]
+    # uf --version prints "uf X.Y.Z"; the release gate compares the bare version
+    report = {"suite": "coexist", "uf_version": version.split()[-1] if version else "", "date": date.today().isoformat(),
+              "pass": not failures, "failures": failures, "runtime": "claude-code",
               "frameworks": {n: VERSIONS[n]["version"] for n in VERSIONS}, "results": results}
     (out / "coexist.json").write_text(json.dumps(report, indent=1) + "\n")
     if SIZES:
         (out / f"coexist-{report['date']}.json").write_text(json.dumps({"date": report["date"], "session_start": SIZES}, indent=1) + "\n")
-    return 0 if all(v in ("pass", "n/a") for v in verdicts) else 1
+    return 0 if not failures else 1
 
 
 if __name__ == "__main__":

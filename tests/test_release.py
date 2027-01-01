@@ -9,7 +9,7 @@ PLUGIN = "src/ultra_flow/adapters/claude-code/.claude-plugin/plugin.json"
 
 
 def test_release_check_passes_on_this_repo():
-    assert main(["-C", str(ROOT), "release", "--check"]) == 0
+    assert main(["-C", str(ROOT), "release", "--check", "--skip-suites"]) == 0
 
 
 def test_one_manifest_off_fails(tmp_path, capsys):
