@@ -155,7 +155,7 @@ def detect(root: Path, descriptors: dict[str, dict]) -> list[dict]:
         version = _version(root, rule.get("version_from")) or next((plugins[h] for h in hits if plugins[h]), None)
         inside = None if version is None else health.in_range(version, d["version_range"])
         out.append({"id": fid, "name": d["name"], "version": version, "range": d["version_range"], "in_range": inside,
-                    "collisions": d.get("name_collisions", [])})
+                    "collisions": d.get("name_collisions", []), "guards": d.get("git_guards", [])})
     return out
 
 
@@ -191,6 +191,8 @@ def rows(root: Path) -> list[dict]:
     for f in found:
         status = "warn" if f["in_range"] is False else "ok"
         out.append({"id": f"coexist:{f['id']}", "status": status, "detail": f"{line(f)}; mode {mode(found)}", "fix": ""})
+        if f["guards"]:  # GSD guards its agent-* and worktree-agent-* branches; uf builders stay off them
+            out.append({"id": f"coexist:{f['id']}:guards", "status": "ok", "detail": f"{f['id']} guards {', '.join(f['guards'])}", "fix": ""})
     collisions = sorted({n for f in found for n in f["collisions"]})
     if collisions:
         out.append({"id": "name-collisions", "status": "warn", "detail": ", ".join(collisions),
