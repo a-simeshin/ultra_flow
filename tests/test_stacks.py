@@ -139,3 +139,90 @@ check.fast = ["make", "check"]
     assert json.loads(capsys.readouterr().out) == {
         "path": "custom", "stacks": ["unknown"], "commands": {"check": {"fast": ["make", "check"]}},
     }
+
+
+@pytest.fixture
+def local_stack(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    directory = tmp_path / ".ultra_flow"
+    directory.mkdir()
+    assert main(["new", "stack", "--project", "custom"]) == 0
+    capsys.readouterr()
+    return directory / "stacks/custom"
+
+
+def test_scaffold_stack(local_stack):
+    assert stacks.check(local_stack) == []
+    assert (local_stack / "knowledge").is_dir()
+    for kind in ("failing", "passing"):
+        assert any((local_stack / "fixtures" / kind).iterdir())
+    (local_stack / "stack.toml").write_text("# edited")
+    assert main(["new", "stack", "--project", "custom"]) == 1
+    assert (local_stack / "stack.toml").read_text() == "# edited"
+
+
+def doctor_stack(capsys):
+    main(["doctor", "--json"])
+    return next(row for row in json.loads(capsys.readouterr().out)["checks"] if row["id"] == "stack:custom")
+
+
+def test_doctor_gates_block_on_both_fixtures(local_stack, capsys):
+    from ultra_flow import config
+
+    directory = local_stack.parents[1]
+    assert main(["config", "set", "stacks.custom.mode", "block"]) == 0
+    capsys.readouterr()
+
+    def mode():
+        return config.load(directory)["stacks.custom.mode"][0]
+
+    assert mode() == "warn"
+    assert doctor_stack(capsys)["status"] == "ok"
+    assert mode() == "block"
+    (local_stack / "fixtures/passing/check.py").write_text("raise SystemExit(3)")
+    assert mode() == "warn"
+    row = doctor_stack(capsys)
+    assert row["status"] == "fail" and "passing test: expected pass, got exit 3" in row["detail"]
+    assert mode() == "warn"
+    (local_stack / "stack.toml").write_text('[commands]\ncheck.fast = "python -c pass"')
+    row = doctor_stack(capsys)
+    assert row["status"] == "fail" and "failing check.fast: expected fail" in row["detail"]
+
+
+def test_project_inherits_pack_commands(local_stack, tmp_path, capsys):
+    base = tmp_path / "base"
+    base.mkdir()
+    (base / "pack.toml").write_text('name = "uf-base"\nversion = "1"\nkind = "language"')
+    (base / "stack.toml").write_text('[detect]\nmarkers = ["custom.file"]\n[commands]\ntest = "false"\nlint = ["python", "check.py"]')
+    assert main(["pack", "add", str(base)]) == 0
+    (local_stack / "stack.toml").write_text('extends = "uf-base"\n[commands]\ntest = "python check.py"')
+    (tmp_path / "custom.file").touch()
+    assert main(["stack", "for", "src/example"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["stacks"] == ["uf-base", "custom"]
+    assert result["commands"] == {"test": "python check.py", "lint": ["python", "check.py"]}
+    assert doctor_stack(capsys)["status"] == "ok"
+
+    out = tmp_path / "export"
+    assert main(["pack", "export", "custom", str(out)]) == 0
+    local_stack.rename(tmp_path / "original")
+    assert main(["pack", "add", str(out)]) == 0
+    assert main(["stack", "for", "src/example"]) == 0
+    assert json.loads(capsys.readouterr().out) == result
+
+
+@pytest.mark.parametrize("base", ["", "uf-java"])
+def test_export_golden(local_stack, tmp_path, base):
+    out = tmp_path / "export"
+    if base:
+        (local_stack / "stack.toml").write_bytes(b'extends = "uf-java"\r\n# keep this comment\r\n')
+    (local_stack / "knowledge/example").write_bytes(b"\x00\xff\r\n")
+    assert main(["pack", "export", "custom", str(out)]) == 0
+    kind = 'kind = "framework"\nbase = "uf-java"\n' if base else 'kind = "language"\n'
+    expected = {p.relative_to(local_stack): p.read_bytes() for p in local_stack.rglob("*") if p.is_file()}
+    expected[Path("pack.toml")] = ('name = "custom"\nversion = "0.1.0"\n' + kind).encode()
+    assert {p.relative_to(out): p.read_bytes() for p in out.rglob("*") if p.is_file()} == expected
+    assert stacks.check(out) == []
+    assert main(["pack", "export", "custom", str(out)]) == 1
+    assert main(["pack", "export", "custom", str(local_stack / "nested")]) == 1

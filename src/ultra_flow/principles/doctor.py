@@ -267,6 +267,9 @@ def readiness(root: Path, as_json: bool, verify: bool = False) -> int:
         if is_v1_installed(project):
             rows.append({"id": "v1", "status": "fail", "detail": t(V1_MESSAGE), "fix": ""})
         weakened = config.weakened(project.state, config.load(project.state), t)
+        from ultra_flow.stacks.local import doctor_rows
+
+        rows += doctor_rows(project)
         rows += principle_rows(project, t)
         from ultra_flow.principles import enforcement
 

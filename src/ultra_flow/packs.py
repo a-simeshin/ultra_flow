@@ -162,6 +162,9 @@ def install(source: str) -> Pack:
 def add(p: argparse.ArgumentParser) -> None:
     sub = p.add_subparsers(dest="action", required=True)
     sub.add_parser("add").add_argument("source")
+    export = sub.add_parser("export", help="copy a project stack into a new pack directory")
+    export.add_argument("name")
+    export.add_argument("out", type=Path)
     sub.add_parser("list")
     sub.add_parser("remove").add_argument("name")
 
@@ -172,6 +175,11 @@ def run(args: argparse.Namespace) -> int:
         print("uf: no .ultra_flow project found", file=sys.stderr)
         return 1
     try:
+        if args.action == "export":
+            from ultra_flow.stacks.local import export
+
+            export(p.state, args.name, args.out)
+            return 0
         if args.action == "list":
             for pack in installed(p.state).values():
                 print(f"{pack.name}\t{pack.version}\t{pack.source}\t{pack.sha256}")
