@@ -3,7 +3,7 @@ type: Reference
 title: "pytest Configuration"
 topic: python-testing-config
 version: 1
-tags: [python, testing, config]
+tags: [python, python312, testing, config]
 ---
 # Part 2: pytest Configuration
 

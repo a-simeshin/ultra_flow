@@ -17,5 +17,6 @@ type: Dictionary
 - logging: Application logging
 - mocking: Test doubles and mocking frameworks
 - python: Python
+- python312: Python 3.12 and later
 - testing: Test design and implementation
 - typing: Static types and type checking

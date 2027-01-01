@@ -22,6 +22,7 @@ type: Dictionary
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
 - python: Python
+- python312: Python 3.12 and later
 - react: React
 - testing: Test design and implementation
 - typing: Static types and type checking

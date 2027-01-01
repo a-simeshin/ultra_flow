@@ -1,3 +1,5 @@
 name = "uf-python"
 version = "0.1.0"
 kind = "language"
+requires_uf = ">=0.1,<0.2"
+profiles = ["software", "data", "analytics"]

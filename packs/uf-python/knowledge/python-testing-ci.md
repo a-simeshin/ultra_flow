@@ -3,7 +3,7 @@ type: Reference
 title: "CI & Quality Gates"
 topic: python-testing-ci
 version: 1
-tags: [python, testing, ci]
+tags: [python, python312, testing, ci]
 ---
 # Part 11: CI & Quality Gates
 
