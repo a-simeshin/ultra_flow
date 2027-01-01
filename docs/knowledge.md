@@ -23,3 +23,34 @@ to accept unknown fields.
 In `tests/fixtures/okf/`, `valid.md` exercises the legacy timestamp fallback.
 `invalid.md` omits `type`, violating the non-empty type requirement (§4.1,
 §11 item 2).
+
+## Reindexing an OKF base
+
+Run `python plugins/okf-wiki/tools/okf_reindex.py BASE --no-push` to rebuild
+category indexes and check the base locally. To omit `BASE`, set the top-level
+`okf_path` string in the Ultra Flow user config (`~/.config/ultra_flow/config.toml`
+by default on Unix).
+
+Keep the dictionary in `tags.md` at the base root. Use canonical tags on pages.
+The optional `aliases` mapping names synonyms that validation rejects.
+
+```markdown
+---
+type: Dictionary
+aliases:
+  tests: testing
+---
+# Tags
+
+- testing: Test strategy and techniques
+- python: Python language and tooling
+```
+
+The script reads inline and block tag lists. Each category directory owns a
+generated `index.md`. Entries use the page title, first level-one heading or
+filename, in that order, and include the page type. Local inline Markdown
+links become relative to their page. A leading slash refers to the base root.
+
+Without `--no-push`, a clean validation in a Git base with a remote publishes
+Markdown changes to `origin` (or the first available remote). A failed push
+exits with code 2. Run the same command again to retry the push.

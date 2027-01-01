@@ -10,10 +10,11 @@ TRI = {True, False, "unverified"}
 SPEC = re.compile(r"^\s*(==|!=|<=|>=|<|>|~=)\s*[0-9][0-9A-Za-z.*+-]*\s*$")
 SCHEMA: dict[str, type | tuple[type, ...]] = {
     "id": str, "tested": str, "config_dir": str, "config_env": str, "local_dir": str, "command_style": str,
-    "hooks": list, "dialect": str, "hook_form": str, "tool_map": dict, "path_keys": list,
+    "namespace": str, "hooks": list, "dialect": str, "hook_form": str, "tool_map": dict, "path_keys": list,
     "hook_timeout_seconds": int, "version_command": list, "on_failure": str, "usage": str, "hooks_in_sandbox": (bool, str), "wait_defaults": dict,
 }
 CHOICES = {
+    "namespace": {"plugin", "flat"},
     "command_style": {"/x", "$x", "/skill:x", "unverified"},
     "hook_form": {"exec", "shell"},
     "usage": {"transcript", "headless-json", "otel", "gateway", "none", "unverified"},
