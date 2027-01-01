@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ultra_flow import formatting, journal, project, state
+from ultra_flow import formatting, journal, project, readiness, state
 from ultra_flow.contract import model
 from ultra_flow.gates import a4, b1, b3, b5, b8, size, t13
 
@@ -52,6 +52,8 @@ def report(p: project.Project, change: str, task: str | None = None) -> tuple[st
         plan_class, _ = size.classify(p.root, planned)
         diff_class, why = size.classify(p.root, sorted(set(planned) | set(files)))
         lines = [f"uf scope {change}{' task ' + task if task else ''}: changed {', '.join(files)}"]
+        if contract.get("kind") == "readiness":
+            lines.append(readiness.WEAKENED)
         if outside:
             lines.append(f"outside Files: {', '.join(outside)}")
         if untouched:

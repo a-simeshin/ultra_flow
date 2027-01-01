@@ -82,6 +82,30 @@ def branch(project, t):
 CHECKS = {"A1": commands, "A3": tooling, "A4": branch}
 
 
+def principle_rows(project, t) -> list[dict]:
+    """One row per selected principle that has a readiness check."""
+    rows = []
+    selected = selection.read(project.state).get("principles", {})
+    for principle in PRINCIPLES:
+        pid = principle.id
+        if pid not in CHECKS:
+            continue
+        if not isinstance(selected, dict) or not isinstance(selected.get(pid, {}), dict):
+            raise config.ConfigError(t("Expected a principles table for {id}").format(id=pid))
+        entry = selected.get(pid, {})
+        mode = entry.get("mode", principle.default_mode)
+        if not isinstance(mode, str) or mode not in selection.MODES or not isinstance(entry.get("enabled", True), bool):
+            raise config.ConfigError(t("Invalid mode or enabled flag for {id}").format(id=pid))
+        if not entry.get("enabled", True) or mode == "off":
+            status, detail, fix = "skip", t("disabled"), ""
+        else:
+            status, detail, fix = CHECKS[pid](project, t)
+            if status == "fail" and mode == "warn":
+                status = "warn"
+        rows.append({"id": pid, "status": status, "detail": detail, "fix": fix})
+    return rows
+
+
 def readiness(root: Path, as_json: bool) -> int:
     project = find(root) or Project(root.resolve(), root.resolve() / STATE)
     rows = []
@@ -94,24 +118,7 @@ def readiness(root: Path, as_json: bool) -> int:
         if is_v1_installed(project):
             rows.append({"id": "v1", "status": "fail", "detail": t(V1_MESSAGE), "fix": ""})
         weakened = config.weakened(project.state, config.load(project.state), t)
-        selected = selection.read(project.state).get("principles", {})
-        for principle in PRINCIPLES:
-            pid = principle.id
-            if pid not in CHECKS:
-                continue
-            if not isinstance(selected, dict) or not isinstance(selected.get(pid, {}), dict):
-                raise config.ConfigError(t("Expected a principles table for {id}").format(id=pid))
-            entry = selected.get(pid, {})
-            mode = entry.get("mode", principle.default_mode)
-            if not isinstance(mode, str) or mode not in selection.MODES or not isinstance(entry.get("enabled", True), bool):
-                raise config.ConfigError(t("Invalid mode or enabled flag for {id}").format(id=pid))
-            if not entry.get("enabled", True) or mode == "off":
-                status, detail, fix = "skip", t("disabled"), ""
-            else:
-                status, detail, fix = CHECKS[pid](project, t)
-                if status == "fail" and mode == "warn":
-                    status = "warn"
-            rows.append({"id": pid, "status": status, "detail": detail, "fix": fix})
+        rows += principle_rows(project, t)
         from ultra_flow.principles import enforcement
 
         rows.append(enforcement.check(project.root, t))

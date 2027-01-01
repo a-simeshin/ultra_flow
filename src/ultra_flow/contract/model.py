@@ -25,6 +25,13 @@ def validate(c: dict) -> list[str]:
     need("plan_hash", (str, type(None)))
     need("base_sha", (str, type(None)))
     need("issue", (str, type(None)))
+    if c.get("kind", "change") not in ("change", "readiness"):
+        problems.append(f"kind: {c.get('kind')!r} not in ['change', 'readiness']")
+    fixes = c.get("fixes", [])
+    if not isinstance(fixes, list) or not all(isinstance(x, str) and x.startswith("A") for x in fixes):
+        problems.append("fixes: expected a list of Level A principle ids")
+    elif c.get("kind") == "readiness" and not fixes:
+        problems.append("fixes: a readiness change names the Level A principles it fixes")
     if need("scenarios", list):
         for i, s in enumerate(c["scenarios"]):
             for key in ("name", "source"):
