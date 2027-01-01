@@ -1,0 +1,6 @@
+extends: existence
+message: "Do not use the em dash; use a colon, commas, parentheses or a new sentence."
+level: error
+nonword: true
+tokens:
+  - '\x{2014}'

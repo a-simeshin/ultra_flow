@@ -125,3 +125,6 @@ apps/task-manager/data/__pycache__/
 # Local benchmark output
 /bench/results/*
 !/bench/results/reports/
+
+# MkDocs build output
+/site/
