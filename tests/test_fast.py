@@ -11,7 +11,8 @@ from ultra_flow.hooks import fast, runner
 
 DIR = Path(__file__).parent / "dialects"
 EVENTS = sorted(DIR.glob("*/*-PreToolUse-*.json"))
-EVENTS = [p for p in EVENTS if not p.name.endswith(".expected.json")]
+# ExitPlanMode adds context, not a decision: the fast path hands it to the runner (tests/test_plan_mode.py).
+EVENTS = [p for p in EVENTS if not p.name.endswith(".expected.json") and "ExitPlanMode" not in p.name]
 CONTRACT = "proj/.ultra_flow/changes/demo-k3f9/contract.json"
 
 

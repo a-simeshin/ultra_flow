@@ -28,6 +28,9 @@ def decide(runtime: str, name: str, stdin: str):
     if not isinstance(payload, dict) or any(not isinstance(payload.get(k), t) for k, t in dialect.REQUIRED.get(name, {}).items()):
         return SLOW  # the runner names the format change and fails closed
     event = dialect.parse(name, payload)
+    project_.mcp_write(event)
+    if event.tool == "plan_exit":
+        return SLOW  # context, not a decision: the runner owns it
     if event.tool not in WRITES:
         session.count(event)
         return None  # reads, shell and the rest are not gated here: exit before resolving any project

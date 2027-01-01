@@ -26,7 +26,7 @@ import json, sys
 from pathlib import Path
 name = sys.argv[1]
 paths = sys.argv[2:] if name in ("format", "fast") else json.load(sys.stdin)["paths"]
-with Path(".ultra_flow/calls").open("a") as log:
+with Path(".ultra_flow/runs/calls").open("a") as log:
     print(name, *paths, file=log)
 print(json.dumps({"verdict": "fail" if Path(".ultra_flow/fail-" + name).exists() else "pass", "reason": name + " diagnostic"}))
 """)
@@ -67,7 +67,7 @@ def finish(root, result="pass"):
 def test_task_runs_only_owning_stack(root):
     result = finish(root)
     assert result.returncode == 0, result.stderr
-    assert (root / ".ultra_flow/calls").read_text().splitlines() == ["fast", "ruff a.py", "ty a.py"]
+    assert (root / ".ultra_flow/runs/calls").read_text().splitlines() == ["fast", "ruff a.py", "ty a.py"]
     entry = journal.read(root / ".ultra_flow", CHANGE)[-1]
     checks = junit.parse_json(json.dumps(entry["check.fast"]))
     assert checks.executed == 3 and checks.failed == 0
@@ -80,14 +80,14 @@ def test_blocking_failure_collects_remaining_results(root):
     assert result.returncode == 1 and "ruff diagnostic" in result.stderr
     entry = journal.read(root / ".ultra_flow", CHANGE)[-1]
     assert entry["result"] == "fail" and entry["check.fast"]["failed"] == 1
-    assert (root / ".ultra_flow/calls").read_text().splitlines() == ["fast", "ruff a.py b.py", "ty a.py b.py"]
+    assert (root / ".ultra_flow/runs/calls").read_text().splitlines() == ["fast", "ruff a.py b.py", "ty a.py b.py"]
 
 
 @pytest.mark.parametrize(("runtime", "tool"), [("claude-code", "Edit"), ("gigacode", "write_file")])
 def test_edit_formats_only_the_target(root, runtime, tool):
     (root / "b.py").touch()
     run(runtime, "PostToolUse", {"tool_name": tool, "cwd": str(root), "tool_input": {"file_path": "a.py"}})
-    assert (root / ".ultra_flow/calls").read_text().splitlines() == ["format a.py"]
+    assert (root / ".ultra_flow/runs/calls").read_text().splitlines() == ["format a.py"]
 
 
 def test_pack_commands_stay_off_and_failed_task_still_runs_validators(root):
@@ -97,7 +97,7 @@ def test_pack_commands_stay_off_and_failed_task_still_runs_validators(root):
     run("claude-code", "PostToolUse", {"tool_name": "Write", "cwd": str(root), "tool_input": {"file_path": "web/app.ts"}})
     result = finish(root, "fail")
     assert result.returncode == 0, result.stderr
-    assert (root / ".ultra_flow/calls").read_text().splitlines() == ["eslint web/app.ts"]
+    assert (root / ".ultra_flow/runs/calls").read_text().splitlines() == ["eslint web/app.ts"]
     assert journal.read(root / ".ultra_flow", CHANGE)[-1]["result"] == "fail"
 
 
@@ -107,7 +107,7 @@ def test_warn_and_off_modes(root):
     (root / ".ultra_flow/fail-ruff").touch()
     result = finish(root)
     assert result.returncode == 0, result.stderr
-    assert (root / ".ultra_flow/calls").read_text().splitlines() == ["fast", "ruff a.py"]
+    assert (root / ".ultra_flow/runs/calls").read_text().splitlines() == ["fast", "ruff a.py"]
     assert "ruff diagnostic" in modules.report_path(root / ".ultra_flow", CHANGE).read_text()
 
 
@@ -116,4 +116,4 @@ def test_failed_project_check_does_not_skip_validators(root):
         f.write('[[paths]]\nglob = "**/*.py"\ncheck.fast = ["python", "-c", "raise SystemExit(7)"]\n')
     result = finish(root)
     assert result.returncode == 1 and "exit 7" in result.stderr
-    assert (root / ".ultra_flow/calls").read_text().splitlines() == ["fast", "ruff a.py", "ty a.py"]
+    assert (root / ".ultra_flow/runs/calls").read_text().splitlines() == ["fast", "ruff a.py", "ty a.py"]

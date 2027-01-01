@@ -6,7 +6,6 @@ from dataclasses import replace
 from ultra_flow import config, formatting, junit, modules
 from ultra_flow.gates.scope import changed
 from ultra_flow.modules import protocol
-from ultra_flow.principles.doctor import TIMEOUT
 from ultra_flow.project import Project
 from ultra_flow.run import run_project_command
 from ultra_flow.stacks.detect import catalog_for, native_commands, resolve
@@ -35,7 +34,7 @@ def check_fast(p: Project, change: str, contract: dict, task: dict) -> tuple[jun
 
     tests, failures = [], []
     for key, cmd in commands.items():
-        result = run_project_command(p, f"check.fast-{key}", cmd, TIMEOUT)
+        result = run_project_command(p, f"check.fast-{key}", cmd)
         if result.exit_code:
             failures.append(f"check.fast {key} failed (exit {result.exit_code}, log {result.log_path})")
         tests.append(junit.Test(f"check.fast::{key}", key, "check.fast", None, result.duration,

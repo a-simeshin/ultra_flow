@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -70,8 +71,27 @@ def find(start: Path, *, shared: bool = False) -> Project | None:
     return None
 
 
+def mcp_write(event: Event) -> None:
+    """A tool that a coexistence descriptor (shipped or the project's) declares in write_mcp_tools becomes a write."""
+    name = event.raw.get("tool_name")
+    if event.kind != "pre_tool" or event.tool is not None or not isinstance(name, str):
+        return
+    project = find(Path(event.cwd))
+    # ponytail: every descriptor counts, detected or not: a tool of an absent framework is never called anyway
+    for d in (Path(__file__).parent / "coexist", *([project.state / "coexist"] if project else [])):
+        for f in sorted(d.glob("*.toml")):
+            try:
+                tools = tomllib.loads(f.read_text(encoding="utf-8")).get("write_mcp_tools", [])
+            except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+                continue
+            for t in tools if isinstance(tools, list) else []:
+                if isinstance(t, dict) and t.get("name") == name and isinstance(t.get("path_key"), str):
+                    event.tool, event.path_key = "write", t["path_key"]
+                    return
+
+
 def target(event: Event) -> Path | None:
-    for key in runtimes.load(event.runtime)["path_keys"]:
+    for key in [event.path_key] * bool(event.path_key) + runtimes.load(event.runtime)["path_keys"]:
         if event.input.get(key):
             p = Path(event.input[key])
             return p if p.is_absolute() else Path(event.cwd) / p
