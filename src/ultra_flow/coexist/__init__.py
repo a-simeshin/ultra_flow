@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import tomllib
+from fnmatch import fnmatchcase
 from importlib.resources import files
 from pathlib import Path
 
@@ -69,6 +70,8 @@ def check(data: dict) -> list[str]:
         problems.append("version_range: expected a PEP 440 specifier such as >=1.0,<2")
     problems += [f"lifecycle[{i}].applies_to: only uf_changes" for i, r in enumerate(data.get("lifecycle", []))
                  if r.get("applies_to", "uf_changes") != "uf_changes"]
+    problems += [f"bookkeeping_paths: {g} is a product or uf path, never foreign bookkeeping"
+                 for g in data.get("bookkeeping_paths", []) if _reserved(g.lstrip("!"))]
     source = data["detect"].get("version_from")
     if source is not None:
         if ("command" in source) == ("file" in source) or ("file" in source) != ("regex" in source):
@@ -150,13 +153,93 @@ def detect(root: Path, descriptors: dict[str, dict]) -> list[dict]:
     for fid, d in sorted(descriptors.items()):
         rule = d["detect"]
         hits = [p for p in rule.get("plugin_ids", []) if p in plugins]
-        present = hits or any((root / x).is_dir() for x in rule.get("dirs", [])) or any((root / x).is_file() for x in rule.get("files", []))
-        if not present:
+        if not (hits or _on_disk(root, rule)):
             continue
         version = _version(root, rule.get("version_from")) or next((plugins[h] for h in hits if plugins[h]), None)
         inside = None if version is None else health.in_range(version, d["version_range"])
         out.append({"id": fid, "name": d["name"], "version": version, "range": d["version_range"], "in_range": inside,
                     "collisions": d.get("name_collisions", [])})
+    return out
+
+
+def _on_disk(root: Path, rule: dict) -> bool:
+    return any((root / x).is_dir() for x in rule.get("dirs", [])) or any((root / x).is_file() for x in rule.get("files", []))
+
+
+def present(root: Path) -> list[dict]:
+    """Detected descriptors by presence only (directories, files, plugin ids): no version command on the hook path."""
+    descriptors, _ = load(root)
+    plugins = _plugins()
+    return [d for _, d in sorted(descriptors.items())
+            if any(p in plugins for p in d["detect"].get("plugin_ids", [])) or _on_disk(root, d["detect"])]
+
+
+def _reserved(path: str) -> bool:
+    return path.rsplit("/", 1)[-1] == ".gitignore" or path.startswith(".ultra_flow/")
+
+
+def _matches(path: str, globs: list[str]) -> bool:
+    """gitignore-style: the last matching glob wins, and a leading ! takes the path back out."""
+    hit = False
+    for g in globs:
+        if fnmatchcase(path, g.lstrip("!")):
+            hit = not g.startswith("!")
+    return hit and not _reserved(path)
+
+
+def _show(root: Path, rev: str | None, path: str) -> str:
+    if rev is None:
+        try:
+            return (root / path).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return ""
+    r = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=root, capture_output=True, text=True, check=False)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def _strip(text: str, blocks: list[dict]) -> str:
+    for b in blocks:
+        start = text.find(b["begin"])
+        if start >= 0:
+            end = text.find(b["end"], start + len(b["begin"]))
+            text = text[:start] + (text[end:] if end >= 0 else "")
+    return text
+
+
+def exempt(root: Path, path: str) -> bool:
+    """A write the pre-approval gate allows: the path is declared bookkeeping of a detected framework."""
+    return _matches(path, [g for d in present(root) for g in d.get("bookkeeping_paths", [])])
+
+
+def foreign(root: Path, paths: list[str], base: str | None = None, head: str | None = None) -> list[str]:
+    """Changed paths that are foreign bookkeeping: a declared glob, or a marker-block file changed only inside its blocks."""
+    found = present(root)
+    if not found:
+        return []
+    globs = [g for d in found for g in d.get("bookkeeping_paths", [])]
+    blocks = [b for d in found for b in d.get("marker_block", [])]
+    out = []
+    for path in paths:
+        mine = [b for b in blocks if b["file"] == path]
+        if _matches(path, globs) or mine and _strip(_show(root, base or "HEAD", path), mine) == _strip(_show(root, head, path), mine):
+            out.append(path)
+    return out
+
+
+def overlaps(root: Path) -> list[str]:
+    """Descriptor globs that match a product file: a path in the Files of an open change."""
+    from ultra_flow import journal, state
+    from ultra_flow.contract import model
+
+    found = present(root)
+    out = []
+    for change in journal.open_changes(root / ".ultra_flow"):
+        try:
+            planned = model.files(state.read_json(root / ".ultra_flow" / "changes" / change / "contract.json"))
+        except (OSError, ValueError, KeyError):
+            continue
+        out += [f"{d['id']}: bookkeeping_paths match {f}, a file of change {change}"
+                for d in found for f in planned if _matches(f, d.get("bookkeeping_paths", []))]
     return out
 
 
@@ -189,7 +272,9 @@ def rows(root: Path) -> list[dict]:
 
 def add(p: argparse.ArgumentParser) -> None:
     sub = p.add_subparsers(dest="action", required=True)
-    sub.add_parser("validate", help="validate descriptors (default: shipped and project)").add_argument("path", nargs="*")
+    v = sub.add_parser("validate", help="validate descriptors (default: shipped and project)")
+    v.add_argument("path", nargs="*")
+    v.add_argument("--project", dest="against_project", action="store_true", help="also report bookkeeping globs that match product files")
     sub.add_parser("detect", help="print detected frameworks, versions and the project mode").add_argument("--json", action="store_true")
 
 
@@ -197,6 +282,8 @@ def run(args: argparse.Namespace) -> int:
     root = Path(args.project)
     if args.action == "validate":
         found, problems = validate([Path(x) for x in args.path]) if args.path else load(root)
+        if args.against_project:
+            problems += overlaps(root)
         print("\n".join(f"uf: {p}" for p in problems) if problems else f"{len(found)} descriptors: ok")
         return int(bool(problems))
     descriptors, problems = load(root)

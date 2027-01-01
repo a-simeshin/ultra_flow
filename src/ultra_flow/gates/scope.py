@@ -42,7 +42,11 @@ def report(p: project.Project, change: str, task: str | None = None) -> tuple[st
     planned = model.files(contract)
     mine = model.files({"tasks": [t for t in tasks if task is None or t["id"] == task]})
     formatted, message, ok = formatting.format_changed(p, change)
+    from ultra_flow import coexist
+
     files = changed(p, change)
+    foreign = coexist.foreign(p.root, files)
+    files = [f for f in files if f not in foreign]
     if not files:
         signals = ["the builder produced nothing"]
         lines = [f"uf scope {change}: the working tree has no changes outside the change folder: the builder produced nothing."]
@@ -52,6 +56,8 @@ def report(p: project.Project, change: str, task: str | None = None) -> tuple[st
         plan_class, _ = size.classify(p.root, planned)
         diff_class, why = size.classify(p.root, sorted(set(planned) | set(files)))
         lines = [f"uf scope {change}{' task ' + task if task else ''}: changed {', '.join(files)}"]
+        if foreign:
+            lines.append(f"foreign bookkeeping: {', '.join(foreign)}")
         if contract.get("kind") == "readiness":
             lines.append(readiness.WEAKENED)
         if outside:
