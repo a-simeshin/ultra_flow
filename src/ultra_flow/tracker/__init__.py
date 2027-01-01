@@ -21,8 +21,10 @@ class GitHub:
             raise ValueError("cannot determine GitHub repository from origin")
         self.repo = repo if url.hostname == "github.com" else f"{url.hostname}/{repo}"
 
-    def _issue(self, *args: str) -> str:
-        result = forge._run(["gh", "issue", *args, "--repo", self.repo], self.project)
+    def _issue(self, *args: str, body: str | None = None) -> str:
+        # A body goes through stdin: a .cmd shim on Windows cuts an argument at its first newline.
+        extra = [] if body is None else ["--body-file", "-"]
+        result = forge._run(["gh", "issue", *args, *extra, "--repo", self.repo], self.project, body)
         if result.returncode:
             raise ValueError(result.stderr.strip() or f"gh issue {args[0]} exited {result.returncode}")
         return result.stdout.strip()
@@ -34,18 +36,18 @@ class GitHub:
         return data
 
     def create(self, title, body):
-        return self._issue("create", "--title", title, "--body", body)
+        return self._issue("create", "--title", title, body=body)
 
     def link_blocking(self, a, b):
         # gh 2.86 has no issue dependency command or edit flag.
         body = self.read(b)["body"]
         line = f"Blocked by #{a}"
         if line not in body.splitlines():
-            return self._issue("edit", str(b), "--body", body + ("\n\n" if body else "") + line)
+            return self._issue("edit", str(b), body=body + ("\n\n" if body else "") + line)
         return ""
 
     def comment(self, issue, text):
-        return self._issue("comment", str(issue), "--body", text)
+        return self._issue("comment", str(issue), body=text)
 
     def set_status(self, issue, status):
         labels = json.loads(self._issue("view", str(issue), "--json", "labels"))["labels"]

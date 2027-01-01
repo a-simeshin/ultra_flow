@@ -20,8 +20,11 @@ def proj(tmp, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp / "xdg"))
     fake_tool(tmp / "bin/gh", """
 import json
+args = sys.argv[1:]
+if "--body-file" in args:  # record the body read from stdin in place of "-"
+    args[args.index("--body-file") + 1] = sys.stdin.buffer.read().decode("utf-8")
 with open("calls", "a", encoding="utf-8") as log:
-    print(json.dumps(sys.argv[1:]), file=log)
+    print(json.dumps(args), file=log)
 if os.getenv("GH_FAIL"):
     print("access denied", file=sys.stderr)
     sys.exit(1)
@@ -47,8 +50,8 @@ def test_issue_operations(proj):
     tracker.close(proj, 17)
     assert calls(proj) == [
         VIEW,
-        ["issue", "create", "--title", "Fix bug", "--body", "The plan", *REPO],
-        ["issue", "comment", "17", "--body", "Ready for review", *REPO],
+        ["issue", "create", "--title", "Fix bug", "--body-file", "The plan", *REPO],
+        ["issue", "comment", "17", "--body-file", "Ready for review", *REPO],
         ["issue", "close", "17", *REPO],
     ]
 
@@ -58,7 +61,7 @@ def test_blocking_preserves_body_and_skips_duplicate(proj, monkeypatch):
     body = "Plan\n\nBlocked by #9"
     monkeypatch.setenv("GH_VIEW", json.dumps({"body": body, "comments": []}))
     tracker.link_blocking(proj, 9, 17)
-    assert calls(proj) == [VIEW, ["issue", "edit", "17", "--body", body, *REPO], VIEW]
+    assert calls(proj) == [VIEW, ["issue", "edit", "17", "--body-file", body, *REPO], VIEW]
 
 
 def test_status_replaces_only_status_labels(proj, monkeypatch):

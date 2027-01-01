@@ -28,9 +28,10 @@ def _git(project: Project, *args: str) -> str:
     return r.stdout.strip()
 
 
-def _run(argv: list[str], project: Project) -> subprocess.CompletedProcess:
+def _run(argv: list[str], project: Project, stdin: str | None = None) -> subprocess.CompletedProcess:
     argv = [shutil.which(argv[0]) or argv[0], *argv[1:]]  # finds gh.cmd-style shims on Windows too
-    return subprocess.run(argv, cwd=project.root, capture_output=True, text=True, check=False, timeout=60)
+    return subprocess.run(argv, cwd=project.root, input=stdin, capture_output=True, text=True, encoding="utf-8",
+                          check=False, timeout=60)
 
 
 def kind(project: Project) -> str:
