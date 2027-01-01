@@ -1,0 +1,44 @@
+# Kanban facts verified on macOS, 2027-01-01, Hermes Agent v1.0.6+235.g9cbc59e, in a throwaway HERMES_HOME
+# (docs/spikes/e11-hermes-kanban.md). Keys the spike did not check are "unverified"; keys whose schema has no
+# "unverified" value carry a placeholder marked as such.
+id = "hermes"
+tested = ">=1.0.6,<1.1"
+config_dir = "~/.hermes"
+config_env = "HERMES_HOME"  # kanban.db is created under it
+local_dir = "unverified"
+namespace = "flat"  # unverified placeholder
+command_style = "unverified"
+hooks = []  # unverified
+dialect = "unverified"
+version_command = ["hermes", "--version"]
+hook_form = "shell"  # unverified placeholder
+path_keys = []  # unverified
+hook_timeout_seconds = 10  # unverified placeholder
+on_failure = "unverified"
+usage = "unverified"
+hooks_in_sandbox = "unverified"
+
+[tool_map]
+
+[wait_defaults]
+# unverified
+
+[kanban]
+# CLI: hermes kanban <command>; board is SQLite at $HERMES_HOME/kanban.db.
+create = ["hermes", "kanban", "create", "<title>", "--assignee", "<profile>", "--parent", "<id>", "--json"]
+depend = ["hermes", "kanban", "link", "<parent>", "<child>"]
+claim = ["hermes", "kanban", "claim", "<id>"]
+request_review = ["hermes", "kanban", "request-review", "<id>", "--summary", "<text>"]
+approve = ["hermes", "kanban", "complete", "<id>", "--result", "<text>"]
+reject = ["hermes", "kanban", "reopen-review", "<id>"]
+block = ["hermes", "kanban", "block", "<id>", "<reason>", "--kind", "needs_input"]
+unblock = ["hermes", "kanban", "unblock", "<id>"]
+watch = ["hermes", "kanban", "watch", "--interval", "0.5"]
+replay = ["hermes", "kanban", "show", "<id>", "--json"]
+statuses = ["triage", "todo", "ready", "running", "review", "blocked", "done", "archived"]
+# Observed: created, dependency_wait, promoted, claimed, review_requested, review_reopened, blocked, unblocked,
+# commented, completed. From the docs (need a dispatcher and a worker): crashed, timed_out, gave_up, reclaimed,
+# spawn_failed, protocol_violation, stale.
+outcome_events = ["completed", "review_requested", "review_reopened", "blocked", "crashed", "timed_out", "gave_up",
+                  "protocol_violation", "spawn_failed", "reclaimed", "stale"]
+watch_replays_on_restart = false  # watch starts at the tail: replay missed events with show --json after a reconnect

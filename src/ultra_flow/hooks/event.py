@@ -31,7 +31,7 @@ class Verdict:
 
 
 def say(verdict: dict, agent: str) -> str:
-    """A blocking module verdict as the deny reason: subagents report to the orchestrator, the main agent gets `next`."""
+    """A blocking module verdict as the deny reason; a subagent gets no `next` command (dialects.output adds the report)."""
     if agent == "sub":
-        return f"{verdict['reason']}; stop and report this to the orchestrator"
+        return verdict["reason"]
     return f"{verdict['reason']}; {verdict['next']}" if verdict.get("next") else verdict["reason"]

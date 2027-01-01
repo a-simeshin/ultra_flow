@@ -109,6 +109,8 @@ def describe(project: Project, change: str | None = None, files: Iterable[str | 
         action = messages["grooming"].format(change=change)
     elif request.get("status") == "pending":
         heading += "\n" + summary(project.state)
+        for r in request.get("review_findings", []):  # an unresolved review goes to the human with the request
+            heading += f"\nUnresolved review findings from {r['model']} (cycle {r['cycle']}):\n{r['findings']}"
         key = "pending" if hook_health.get("phrase_approval", True) else "pending_command"
         action = messages[key].format(change=change, nonce=request["nonce"])
     elif last.get("event") == "verify":

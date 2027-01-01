@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ultra_flow import approval, auto, project, state
+from ultra_flow import approval, auto, project, readiness, state
 from ultra_flow.contract import cli as contract_cli
 from ultra_flow.contract import model, openspec
 from ultra_flow.gates import lint
@@ -36,6 +36,10 @@ def approve(args: argparse.Namespace) -> int:
         return 2
     s = p.state
     try:
+        change = args.request or args.record or args.auto
+        if refused := readiness.refusal(p, change):
+            print(f"uf: {change}: {refused}", file=sys.stderr)
+            return 1
         if args.request:
             plan = contract_cli.plan(p, args.request)
             if plan["source"] == "openspec" and (approval.read(s, args.request) or {}).get("status") == "stale":
