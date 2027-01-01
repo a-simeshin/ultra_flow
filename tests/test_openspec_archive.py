@@ -44,7 +44,13 @@ def uf(root, *args):
     return subprocess.run(["uf", "-C", str(root), *args], capture_output=True, text=True, check=False)
 
 
-@pytest.mark.skipif(shutil.which("openspec") is None, reason="openspec is not on PATH")
+def openspec_version() -> str:
+    binary = shutil.which("openspec")
+    return subprocess.run([binary, "--version"], check=False, capture_output=True, text=True).stdout.strip() if binary else ""
+
+
+# The spike records OpenSpec 2.5 behaviour; other versions (the GitVerse runner ships 1.12) take other init flags.
+@pytest.mark.skipif(not openspec_version().startswith("2.5."), reason="OpenSpec 2.5 is not on PATH")
 def test_spike_second_archive_keeps_the_first_changes_scenarios(tmp_path, monkeypatch):
     # OpenSpec 2.5.0: the second archive aborts ("Refresh the change spec") instead of overwriting the requirement.
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
