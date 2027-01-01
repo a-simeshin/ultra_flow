@@ -4,6 +4,7 @@ type: Dictionary
 # Knowledge tags
 
 - api: API design, implementation and contracts
+- bash5: Bash 5 and later
 - build: Build tools and dependency management
 - ci: Continuous integration
 - code: Coding conventions and language features
@@ -29,11 +30,13 @@ type: Dictionary
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
+- powershell7: PowerShell 7.5 and later
 - python: Python
 - python312: Python 3.12 and later
 - react: React
 - rust: Rust
 - rust185: Rust 1.85 and later
+- shell: Bash and PowerShell
 - testing: Test design and implementation
 - tokio: Tokio
 - tokio1: Tokio 1.x

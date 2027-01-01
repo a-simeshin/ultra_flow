@@ -1,0 +1,5 @@
+id = "shfmt"
+description = "Check changed shell scripts with shfmt"
+events = ["task_end"]
+scope = ["**/*.sh", "**/*.bash", "**/*.bats"]
+command = ["python", "{dir}/../validate.py", "shfmt", "-d", "--"]
