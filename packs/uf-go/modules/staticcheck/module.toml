@@ -1,0 +1,8 @@
+id = "staticcheck"
+description = "Analyze Go packages with Staticcheck"
+events = ["task_end"]
+scope = ["**/*.go", "**/go.mod", "**/go.sum"]
+command = ["python", "{dir}/../validate.py", "staticcheck", "./..."]
+
+[params]
+timeout = 120

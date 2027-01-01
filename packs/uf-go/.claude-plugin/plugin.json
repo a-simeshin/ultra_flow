@@ -1,0 +1,6 @@
+{
+  "name": "uf-go",
+  "description": "Go stack pack for Ultra Flow.",
+  "author": { "name": "a-simeshin" },
+  "version": "0.1.0"
+}
