@@ -72,6 +72,28 @@ def mark_stale(state_dir: Path, change: str, base: str, files: list[str]) -> Non
     journal.append(state_dir, change, "stale", base=base, files=files)
 
 
+SETUP = "setup.proposed.toml"
+SETUP_PENDING = "runs/setup-pending.json"
+
+
+def pending_request(digest: str) -> dict:
+    return {"schema_version": state.SCHEMA_VERSION, "status": "pending", "hash": digest,
+            "nonce": os.urandom(2).hex(), "requested_at": datetime.now(UTC).isoformat(timespec="seconds")}
+
+
+def approve_setup(directory: Path, nonce: str, message: str) -> str:
+    path = directory / SETUP_PENDING
+    request = state.read_json(path) if path.is_file() else {}
+    if request.get("status") != "pending" or request["nonce"] != nonce.lower():
+        return "uf: no matching pending setup proposal"
+    proposal = directory / SETUP
+    if not proposal.is_file() or state.content_hash([proposal]) != request["hash"]:
+        return "uf: setup proposal changed, run uf init --propose again"
+    request.update(status="approved", by="phrase", message=message, at=datetime.now(UTC).isoformat(timespec="seconds"))
+    state.write_json(path, request)
+    return "APPROVED setup: the human approved the proposed settings."
+
+
 def request(state_dir: Path, change: str) -> dict:
     contract = state.read_json(_change(state_dir, change) / "contract.json")
     problems = model.validate(contract)
@@ -79,9 +101,8 @@ def request(state_dir: Path, change: str) -> dict:
         raise state.StateError(f"{change}: contract is invalid: {'; '.join(problems)}")
     gate = _review_gate(state_dir, change, contract)
     h, cfg = approval_hash(state_dir, change)
-    data = {"schema_version": state.SCHEMA_VERSION, "status": "pending", "hash": h, "config_hash": cfg,
-            "principles_hash": _principles(state_dir), "review_hash": _review(state_dir, change), **gate,
-            "nonce": os.urandom(2).hex(), "requested_at": datetime.now(UTC).isoformat(timespec="seconds")}
+    data = {**pending_request(h), "config_hash": cfg, "principles_hash": _principles(state_dir),
+            "review_hash": _review(state_dir, change), **gate}
     state.write_json(_change(state_dir, change) / "approval.json", data)
     journal.append(state_dir, change, "approval_requested", hash=h)
     return data

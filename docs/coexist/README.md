@@ -51,6 +51,39 @@ uf coexist detect -C <project>  # detected frameworks, versions, range check and
 | `readiness[].id`, `.why`, `.command`, `.check` | strings, required | Readiness plan items: why, the command to run and the command that checks it. |
 | `readiness[].needs_admin` | boolean | The item needs an administrator. |
 
+## What uf never touches
+
+uf writes nothing into `CLAUDE.md` or `AGENTS.md`, never sets `statusLine` or `permissions.allow`, never installs git hooks
+or sets `core.hooksPath`, and never runs `reset --hard`, `checkout .`, `restore .`, `clean` or `branch -D`: rollback is a
+new commit or the removal of its own worktree. `tests/test_hands_off.py` keeps `src/` and `flow/` to this.
+
+When a detected framework lists a `git_guards` entry that blocks `push`, `uf done` does not expect the agent to push: it
+prints `Next: push <branch> yourself (<guard> blocks the agent), then I wait for CI` and waits. `[done] push = "human"`
+or `"agent"` in `.ultra_flow/config.toml` overrides the detection.
+
+### Optional pre-commit check
+
+uf installs no git hook. A team that wants commits on a change branch to match the approved change adds `uf check` to
+the hook manager it already uses. Change branches are named `uf/<change>/...`:
+
+```sh
+b=$(git rev-parse --abbrev-ref HEAD)
+case "$b" in uf/*/*) c=${b#uf/}; uf check "${c%%/*}" ;; esac
+```
+
+With [pre-commit](https://pre-commit.com), put it in a local hook:
+
+```yaml
+- repo: local
+  hooks:
+    - id: uf-check
+      name: uf check
+      entry: sh -c 'b=$(git rev-parse --abbrev-ref HEAD); case "$b" in uf/*/*) c=${b#uf/}; uf check "${c%%/*}" ;; esac'
+      language: system
+      pass_filenames: false
+      always_run: true
+```
+
 ## Example
 
 The example below is the test fixture `tests/fixtures/coexist/example/.ultra_flow/coexist/example.toml`.
