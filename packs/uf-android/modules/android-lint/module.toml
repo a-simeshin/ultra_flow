@@ -1,0 +1,8 @@
+id = "android-lint"
+description = "Run Android lint on the debug variant"
+events = ["task_end"]
+scope = ["**/*.kt", "**/*.kts", "**/*.xml"]
+command = ["python", "{dir}/../validate.py", "gradle", "lintDebug"]
+
+[params]
+timeout = 120

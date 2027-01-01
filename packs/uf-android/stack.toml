@@ -1,0 +1,22 @@
+versions = ">=9,<10"
+knowledge = "knowledge"
+validators = ["android-lint"]
+
+[detect]
+markers = ["AndroidManifest.xml", "proguard-rules.pro"]
+dependencies = ["com.android.application", "com.android.library"]
+
+[commands]
+lint = ["gradle", "lintDebug"]
+typecheck = ["gradle", "compileDebugKotlin"]
+test = ["gradle", "test"]
+junit = true
+
+[commands.check]
+fast = ["gradle", "testDebugUnitTest"]
+full = ["gradle", "test", "--rerun-tasks"]
+
+[tokens.sleep]
+rules = [
+    { id = "SystemClock.sleep", pattern = 'SystemClock.sleep(', in = "code" },
+]

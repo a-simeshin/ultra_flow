@@ -1,0 +1,8 @@
+id = "ktlint"
+description = "Lint Kotlin sources"
+events = ["task_end"]
+scope = ["**/*.kt", "**/*.kts"]
+command = ["python", "{dir}/../validate.py", "ktlint", "src/**/*.kt"]
+
+[params]
+timeout = 120

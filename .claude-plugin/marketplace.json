@@ -107,6 +107,21 @@
       "name": "uf-symfony",
       "source": "./packs/uf-symfony",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-kotlin",
+      "source": "./packs/uf-kotlin",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-android",
+      "source": "./packs/uf-android",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-ktor",
+      "source": "./packs/uf-ktor",
+      "version": "0.1.0"
     }
   ]
 }
