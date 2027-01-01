@@ -1,0 +1,8 @@
+id = "detekt"
+description = "Analyze Kotlin sources with detekt"
+events = ["task_end"]
+scope = ["**/*.kt", "**/*.kts"]
+command = ["python", "{dir}/../validate.py", "gradle", "detekt"]
+
+[params]
+timeout = 120
