@@ -26,7 +26,7 @@ DIRECTIVES = {"go": GO, "rust": re.compile(r"// SAFETY:"), "javascript": JS, "ty
 COMMENT_TYPES = {"comment", "line_comment", "block_comment"}
 
 
-def nodes(source, suffix, stop_at=COMMENT_TYPES, *, leaves=False):
+def parse(source, suffix):
     from tree_sitter import Language, Parser
 
     lang = LANGUAGES[suffix]
@@ -35,8 +35,11 @@ def nodes(source, suffix, stop_at=COMMENT_TYPES, *, leaves=False):
         capsule = grammar.language_tsx() if suffix == ".tsx" else grammar.language_typescript()
     else:
         capsule = grammar.language()
-    tree = Parser(Language(capsule)).parse(source)
-    stack = [tree.root_node]
+    return Parser(Language(capsule)).parse(source).root_node
+
+
+def nodes(source, suffix, stop_at=COMMENT_TYPES, *, leaves=False):
+    stack = [parse(source, suffix)]
     while stack:
         node = stack.pop()
         if node.type in stop_at or (leaves and not node.child_count):

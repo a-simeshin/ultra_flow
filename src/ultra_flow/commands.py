@@ -11,9 +11,11 @@ from ultra_flow import (
     __version__,
     approval_cli,
     config_cli,
+    context,
     doctor,
     done,
     failures,
+    formatting,
     lifecycle,
     locate,
     packs,
@@ -24,6 +26,7 @@ from ultra_flow import (
     runtimes,
     scaffold,
     slot_cli,
+    stacks,
     status_cli,
     update,
 )
@@ -64,12 +67,14 @@ def _hook(args: argparse.Namespace) -> int:
     return fast.main(args.runtime, args.event)
 
 
+COMMANDS["context"] = ("select OKF pages by task tags", context.add, context.run)
 COMMANDS["ci"] = ("print CI templates", _ci_args, _ci)
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
 COMMANDS["change"] = ("change helpers: uf change name <slug>", contract_cli.add_name, contract_cli.change_name)
 COMMANDS["contract"] = ("convert an OpenSpec change, show or check its contract", contract_cli.add_contract, contract_cli.contract)
 COMMANDS["lint"] = ("check changes before approval", lint.add, lint.run)
 COMMANDS["archive"] = ("archive one OpenSpec change and check its scenarios reached the live spec", lint.add_archive, lint.run_archive)
+COMMANDS["format"] = ("format changed files using project commands", formatting.add, formatting.run)
 COMMANDS["scope"] = ("check the working tree against a change after a builder returns", scope.add, scope.run)
 COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
 COMMANDS["bug"] = ("draft an issue for a uf internal error; uf sends nothing", failures.add_bug, failures.bug)
@@ -130,6 +135,7 @@ COMMANDS["profile"] = ("review or resume the setup interview", profile_cli.add, 
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)
+COMMANDS["stack"] = ("validate pack.toml and stack.toml, or print their reference", stacks.add, stacks.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 

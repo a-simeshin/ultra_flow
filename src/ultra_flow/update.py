@@ -15,8 +15,9 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from ultra_flow import __version__, config, journal, packs, project, state
+from ultra_flow.hooks import session as memory
 from ultra_flow.hooks.event import Event, Verdict
-from ultra_flow.update_sources import NUMBER, matches, offline, pypi, releases, stage, tags, validate, version
+from ultra_flow.update_sources import NUMBER, matches, offline, pypi, release_notes, releases, stage, tags, validate, version
 
 DAY = 86400
 ERRORS = (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError, zipfile.BadZipFile)
@@ -93,19 +94,28 @@ def install(wheel: Path) -> None:
     subprocess.run([*cmd, str(wheel)], check=True, stdout=sys.stderr)
 
 
-def busy(directory: Path) -> bool:
+def task_boundary(directory: Path) -> dict | None:
+    """An unfinished step suppresses reminders. A completed step starts a new opportunity."""
+    boundary = {}
     for path in (directory / "changes").glob("*/journal.jsonl"):
         running = set()
+        completed = 0
         for row in journal.read(directory, path.parent.name):
             if row["event"] == "task_start":
                 running.add(row.get("task"))
             elif row["event"] == "task_result":
                 running.discard(row.get("task"))
+                completed += 1
             elif row["event"] in ("done", "cancelled", "parked"):
                 running.clear()
         if running:
-            return True
-    return False
+            return None
+        boundary[path.parent.name] = completed
+    return boundary
+
+
+def busy(directory: Path) -> bool:
+    return task_boundary(directory) is None
 
 
 def pack_sources(pack: packs.Pack):
@@ -187,9 +197,23 @@ def refresh(directory: Path, cfg: dict, path: Path, data: dict) -> None:
     state.write_json(path, data)
     available = releases(cfg["update.source"])
     allowed = [v for v in available if matches(v, cfg["uf_version"])]
-    if not allowed:
+    latest = max(allowed, key=version, default=None)
+    if not automatic(cfg):
+        newest = max(available, key=version, default=None)
+        if newest and version(newest)[0] > version(__version__)[0] and (not latest or version(latest) <= version(__version__)):
+            latest = newest
+        notes = {}
+        for v in available:
+            if latest and version(__version__) < version(v) <= version(latest):
+                try:
+                    notes[v] = data.get("notes", {}).get(v) or release_notes(available[v], v)
+                except ERRORS:
+                    continue  # missing notes must not hide an available release
+        data["notes"] = notes
+    if not latest:
+        data.pop("latest", None)
+        state.write_json(path, data)
         return
-    latest = max(allowed, key=version)
     data["latest"] = latest
     state.write_json(path, data)
     if (not automatic(cfg) or now - data.get("downloaded", 0) < DAY or latest == data.get("skip")
@@ -215,7 +239,7 @@ def disabled() -> bool:
     return offline() or any(os.getenv(k) for k in ("CI", "CLAUDE_CODE_REMOTE", "CODESPACES", "REMOTE_CONTAINERS"))
 
 
-def check(start: Path, *, session=False, worker=False) -> Verdict | None:
+def check(start: Path, *, session=False, worker=False, event: Event | None = None) -> Verdict | None:
     if disabled():
         return None
     try:
@@ -227,12 +251,12 @@ def check(start: Path, *, session=False, worker=False) -> Verdict | None:
             return None
         path = cache_path(p.state)
         with lock(path):
-            return cached_check(p, cfg, path, session, worker)
+            return cached_check(p, cfg, path, session, worker, event)
     except ERRORS:
         return None  # a failed check must never interfere with a hook or command
 
 
-def cached_check(p: project.Project, cfg: dict, path: Path, session: bool, worker: bool) -> Verdict | None:
+def cached_check(p: project.Project, cfg: dict, path: Path, session: bool, worker: bool, event: Event | None) -> Verdict | None:
     data = read(path, cfg)
     now = time.time()
     if now < data.get("snooze_until", 0):
@@ -250,21 +274,39 @@ def cached_check(p: project.Project, cfg: dict, path: Path, session: bool, worke
         state.write_json(path, data)
         if wheel:
             wheel.unlink(missing_ok=True)
+        from ultra_flow import health
+
+        report = health.read(p.state)
+        report.setdefault("lines", []).append(summary)
+        state.write_json(state.runs_dir(p.state) / health.FILE, report)
         return Verdict("context", context=summary)
-    if now - data.get("time", 0) >= period(cfg.get("update.check_interval", "24h")):
+    if (not event or session) and now - data.get("time", 0) >= period(cfg.get("update.check_interval", "24h")):
         if worker:
             refresh(p.state, cfg, path, data)
         else:
             flags = {"creationflags": subprocess.DETACHED_PROCESS} if os.name == "nt" else {"start_new_session": True}
             subprocess.Popen([sys.executable, "-I", "-m", "ultra_flow.update", str(p.root)],
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
+    if event and not automatic(cfg) and (boundary := task_boundary(p.state)) is not None:
+        key = [str(p.root), boundary, data.get("snooze_until"), memory.mismatch(p.state, event.runtime).exists()]
+        if event.kind == "prompt" and event.session_id:
+            if memory.read(event.session_id).get("update_task") == key:
+                return None
+            memory.remember(event.session_id, update_task=key)
+        latest = data.get("latest")
+        if latest and latest != data.get("skip") and version(latest) > version(__version__) and (
+            matches(latest, cfg["uf_version"]) or version(latest)[0] > version(__version__)[0]
+        ):
+            from ultra_flow.update_prompt import prompt
+
+            return prompt(p, event, data, latest)
     return None
 
 
-def session_start(event: Event) -> Verdict | None:
-    if event.agent == "main" and event.source != "compact":
-        return check(Path(event.cwd), session=True)
-    return None
+def hook(event: Event) -> Verdict | None:
+    if event.agent == "sub" or event.source == "compact" or (event.kind == "prompt" and not (event.prompt or "").strip()):
+        return None
+    return check(Path(event.cwd), session=event.kind == "session_start", event=event)
 
 
 def add(p: argparse.ArgumentParser) -> None:
