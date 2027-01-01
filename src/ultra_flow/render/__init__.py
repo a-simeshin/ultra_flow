@@ -204,12 +204,12 @@ def gemini(runtime: dict, flow: dict) -> dict[str, str]:
     }
     # Only ordinary prompts can be represented by Gemini custom commands.
     for path, text in prompts(runtime, flow, "commands").items():
-        _, header, body = text.split("---", 2)
+        _, header, body = text.split("---", 2) if text.startswith("---") else ("", "", text)  # front matter is optional
         if "disable-model-invocation: true" in header:
             continue
-        description = next(line.removeprefix("description: ") for line in header.splitlines() if line.startswith("description: "))
+        description = next((line.removeprefix("description: ") for line in header.splitlines() if line.startswith("description: ")), None)
         command = layout["commands"].replace("*", Path(path).stem)
-        files[command] = f'description = {json.dumps(description)}\nprompt = {json.dumps(body.strip())}\n'
+        files[command] = (f"description = {json.dumps(description)}\n" if description else "") + f"prompt = {json.dumps(body.strip())}\n"
     return files
 
 
