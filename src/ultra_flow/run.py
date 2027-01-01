@@ -21,7 +21,7 @@ def run_project_command(project: Project, name: str, cmd: list[str] | str, timeo
     directory.mkdir(parents=True, exist_ok=True)
     name = re.sub(r"[^a-zA-Z0-9_.-]", "_", name)
     log = directory / f"{time.time_ns()}-{name}.log"
-    start = time.monotonic()
+    start = time.perf_counter()  # monotonic() ticks every ~15.6 ms on Windows 3.12, so a fast command took 0.0 s
     with log.open("wb") as stream:
         try:
             shell = isinstance(cmd, str)  # ponytail: a string is a shell line; a list runs without a shell
@@ -36,4 +36,4 @@ def run_project_command(project: Project, name: str, cmd: list[str] | str, timeo
         except (OSError, ValueError) as exc:
             stream.write(str(exc).encode("utf-8"))
             code = 127
-    return CommandResult(code, time.monotonic() - start, log)
+    return CommandResult(code, time.perf_counter() - start, log)

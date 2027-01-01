@@ -1,0 +1,4 @@
+extends = "uf-python"
+
+[commands]
+lint = 3

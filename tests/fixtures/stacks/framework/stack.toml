@@ -1,0 +1,5 @@
+[commands]
+test = "pytest -q -p django"
+
+[tokens.skip]
+rules = [{ id = "django-skip", pattern = "skipIfDBFeature", in = "code" }]
