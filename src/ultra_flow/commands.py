@@ -36,6 +36,7 @@ from ultra_flow import (
     sources,
     stacks,
     status_cli,
+    task_done,
     tracker,
     update,
 )
@@ -112,6 +113,8 @@ COMMANDS["size"] = ("classify a change from its planned files", size.add, size.r
 COMMANDS["bug"] = ("draft an issue for a uf internal error; uf sends nothing", failures.add_bug, failures.bug)
 COMMANDS["principles"] = ("list principles and their enforcement modes", principles_cli.add, principles_cli.run)
 COMMANDS["exec-tier"] = ("print the execution tier and parallel flag of an approved change on a runtime", exec_tier.add, exec_tier.run)
+COMMANDS["task-start"] = ("check that a task branch starts at its base before the builder writes", task_done.add_start, task_done.run_start)
+COMMANDS["task-done"] = ("check a task's artifact: base, commits, Files, clean tree, tests", task_done.add, task_done.run)
 COMMANDS["plan-exec"] = ("print the engine-neutral execution plan of an approved change", plan_exec.add, plan_exec.run)
 COMMANDS["release"] = ("check that every manifest carries the package version", release.add, release.run)
 COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)

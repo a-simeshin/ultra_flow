@@ -1,0 +1,19 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "uf task-done verdict",
+ "description": "Printed by `uf task-done <change> <task>` and kept in .ultra_flow/runs/<change>/<task>.json. The artifact is checked, never the builder's report.",
+ "type": "object",
+ "required": ["schema_version", "change", "task", "branch", "bases", "ok", "commits", "files", "checks", "problems"],
+ "properties": {
+  "schema_version": {"const": 1},
+  "change": {"type": "string"},
+  "task": {"type": "string"},
+  "branch": {"type": "string", "description": "uf/<change>/<task>"},
+  "bases": {"type": "array", "items": {"type": "string"}, "description": "the change branch uf/<change>/main and the branches of the task's Depends; each must be an ancestor of branch"},
+  "ok": {"type": "boolean"},
+  "commits": {"type": "array", "items": {"type": "string"}, "description": "commits of branch over its bases, oldest first; empty fails as no work committed"},
+  "files": {"type": "array", "items": {"type": "string"}, "description": "files changed by those commits; each must be in the task's Files or Tests"},
+  "checks": {"type": ["object", "null"], "description": "check.fast and task_end validators on the task checkout, in the common test result shape; null when an earlier problem stopped the run"},
+  "problems": {"type": "array", "items": {"type": "string"}}
+ }
+}
