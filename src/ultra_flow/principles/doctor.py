@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from ultra_flow import approval_cli, coexist, config, state
+from ultra_flow.doctor_platform import check_platform
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, V1_MESSAGE, Project, find, is_v1_installed
@@ -184,6 +185,8 @@ def readiness(root: Path, as_json: bool) -> int:
         rows += coexist.rows(project.root)
     except (OSError, ValueError) as exc:
         rows.append({"id": "config", "status": "fail", "detail": str(exc), "fix": t("Check configuration and rerun uf doctor")})
+    status, detail, fix = check_platform(project.root)
+    rows.append({"id": "platform", "status": status, "detail": detail, "fix": fix})
     if as_json:
         print(json.dumps({"weakened": weakened, "checks": rows}))
     else:
