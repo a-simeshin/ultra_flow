@@ -30,11 +30,21 @@ default_mode = "warn"
 fixtures = ["fixtures/fail", "fixtures/pass"]
 '''
 
-PROFILE = '''# Profile {name}. indicators: files or patterns that detect this kind of project;
-# product and checks: what the project ships and how it is verified; [modules]: modes per module.
-indicators = []
-product = ""
-checks = []
+PROFILE = '''# Profile {name} (docs/profiles.md). Fields describe the discipline; other tables are config layered as profile:{name}.
+name = "{name}"
+# extends = "base"
+product = "software"  # a product kind, or a list of globs counted by B1
+exclude = []
+triggers = []
+deny_commands = []
+
+[indicators]
+globs = []
+dependencies = []
+
+[checks]
+# fast = "make test-fast"
+# full = "make test"
 
 [modules]
 '''
