@@ -24,6 +24,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ADAPTERS = ROOT / "src/ultra_flow/adapters"
+# the tree's descriptors, or the installed package's when this file runs outside the tree (tests copy it)
+DESCRIPTORS = ROOT / "src/ultra_flow/runtimes"
+if not DESCRIPTORS.is_dir():
+    import importlib.util
+
+    DESCRIPTORS = Path(importlib.util.find_spec("ultra_flow").origin).parent / "runtimes"
 UF = "uf"  # set by install(): the uf of the wheel built from this tree
 ENV = dict(os.environ)
 SPY = ROOT / "bench/spy/spy.py"
@@ -115,7 +121,7 @@ def prepare(tmp: Path, approved: bool | str) -> Path:
 
 
 def descriptor(runtime: str) -> dict:
-    return tomllib.loads((ROOT / f"src/ultra_flow/runtimes/{runtime}.toml").read_text(encoding="utf-8"))
+    return tomllib.loads((DESCRIPTORS / f"{runtime}.toml").read_text(encoding="utf-8"))
 
 
 def live_command(runtime: str, proj: Path, prompt: str) -> list[str]:
@@ -192,7 +198,7 @@ def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
 
 # install kind of a runtime's [live] table -> the runner that installs the adapter and runs the runtime headless
 INSTALLERS = {"plugin-dir": run_claude, "user-settings": run_gigacode}
-RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]] for p in sorted((ROOT / "src/ultra_flow/runtimes").glob("*.toml"))
+RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]] for p in sorted(DESCRIPTORS.glob("*.toml"))
             if (d := tomllib.loads(p.read_text(encoding="utf-8")))["live"]["run"] and d["live"]["install"] in INSTALLERS}
 EXTRA_PLUGINS = ("superpowers-plugin", "stub-plugin", "allow-plugin")
 
