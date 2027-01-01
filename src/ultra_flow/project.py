@@ -49,7 +49,7 @@ def same_path(a: str, b: str) -> bool:
 
 
 def _main_checkout_state(worktree: Path) -> Path | None:
-    # only for a worktree without its own .ultra_flow/: keeps git off the common path
+    # only in a linked worktree: keeps git off the common path
     r = subprocess.run(["git", "-C", str(worktree), "rev-parse", "--path-format=absolute", "--git-common-dir"],
                        capture_output=True, text=True, check=False)
     if r.returncode != 0:
@@ -61,11 +61,13 @@ def _main_checkout_state(worktree: Path) -> Path | None:
 def find(start: Path, *, shared: bool = False) -> Project | None:
     start = start.resolve()
     for d in (start, *start.parents):
-        if (d / STATE).is_dir() and not (shared and (d / ".git").is_file()):
-            return Project(d, d / STATE)
-        if (d / ".git").is_file():  # a linked worktree: .git is a file pointing at the main repository
+        if (d / ".git").is_file():  # a linked worktree: the main checkout's state wins over a committed copy
             state = _main_checkout_state(d)
-            return Project(d, state) if state else None
+            if state:
+                return Project(d, state)
+            return Project(d, d / STATE) if (d / STATE).is_dir() and not shared else None
+        if (d / STATE).is_dir():
+            return Project(d, d / STATE)
         if (d / ".git").is_dir():  # a repository without uf: a uf project around it does not own it
             return None
     return None

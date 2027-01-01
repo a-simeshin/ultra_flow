@@ -33,16 +33,47 @@ def changed(p: project.Project, change: str | None, base: str | None = None) -> 
     return sorted(x for x in paths if not x.startswith((".ultra_flow/", plan)))
 
 
-def report(p: project.Project, change: str, task: str | None = None) -> tuple[str, bool]:
+def worktree(p: project.Project, branch: str) -> Path | None:
+    """The checkout of `branch` among the worktrees of the repository, if one has it."""
+    out = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=p.root, capture_output=True, text=True, check=True).stdout
+    for block in out.split("\n\n"):
+        lines = block.splitlines()
+        if f"branch refs/heads/{branch}" in lines:
+            return Path(lines[0].removeprefix("worktree "))
+    return None
+
+
+def branch_changed(p: project.Project, change: str, branch: str, base: str) -> tuple[project.Project | None, list[str]]:
+    """A parallel builder's work: its commits since `base` plus the uncommitted state of its own worktree."""
+    tree = worktree(p, branch)
+    if tree is None:  # no checkout: the commits are the whole artifact
+        from ultra_flow.scan.b1 import numstat
+
+        plan = f"openspec/changes/{change}/"
+        return None, sorted(n for _, n, _ in numstat(p.root, base, branch) if not n.startswith((".ultra_flow/", plan)))
+    builder = project.Project(tree, p.state)
+    return builder, changed(builder, change, base)
+
+
+def report(p: project.Project, change: str, task: str | None = None, branch: str | None = None,
+           base: str | None = None) -> tuple[str, bool]:
     """The report text and whether it is clean; the result is appended to the change journal."""
     contract = state.read_json(p.state / "changes" / change / "contract.json")
+    builder = p
+    if branch:
+        builder, files = branch_changed(p, change, branch, base or contract.get("base_sha") or "HEAD")
+        p = builder or p
     tasks = contract["tasks"]
     if task is not None and task not in {t["id"] for t in tasks}:
         raise state.StateError(f"{change} has no task {task!r}")
     planned = model.files(contract)
     mine = model.files({"tasks": [t for t in tasks if task is None or t["id"] == task]})
-    formatted, message, ok = formatting.format_changed(p, change)
-    files = changed(p, change)
+    if builder:
+        formatted, message, ok = formatting.format_changed(p, change)
+    else:
+        formatted, message, ok = [], "formatting: skipped, the branch has no worktree", True
+    if not branch:
+        files = changed(p, change)
     if not files:
         signals = ["the builder produced nothing"]
         lines = [f"uf scope {change}: the working tree has no changes outside the change folder: the builder produced nothing."]
@@ -95,6 +126,8 @@ def report(p: project.Project, change: str, task: str | None = None) -> tuple[st
 def add(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("change")
     parser.add_argument("task", nargs="?")
+    parser.add_argument("--branch", help="check a parallel builder's branch and its worktree instead of this working tree")
+    parser.add_argument("--base", help="the commit the builder branched from (default: the contract's base_sha)")
 
 
 def run(args: argparse.Namespace) -> int:
@@ -105,7 +138,9 @@ def run(args: argparse.Namespace) -> int:
         print(f"uf: no uf project at {args.project}", file=sys.stderr)
         return 2
     try:
-        text, ok = report(p, args.change, args.task)
+        if args.base and not args.branch:
+            raise ValueError("--base needs --branch")
+        text, ok = report(p, args.change, args.task, args.branch, args.base)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1

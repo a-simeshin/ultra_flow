@@ -34,14 +34,14 @@ def query(capsys, *args):
 
 
 def test_select_whole_pages(repo, capsys):
-    items = query(capsys, "--tags", "java,testing")
-    assert items == query(capsys, "--tags", "testing, java,java")
+    items = query(capsys, "--tags", "java,testing")["items"]
+    assert items == query(capsys, "--tags", "testing, java,java")["items"]
     assert [(i["source"], Path(i["path"]).name, i["version"]) for i in items] == [
-        ("project", "java.md", "2"), ("project", "unit.md", "2026-12-31")
+        ("project", "unit.md", "2026-12-31"), ("project", "java.md", "2")
     ]
-    assert items[0]["body"] == "Java basics.\n"
-    assert items[0]["topic"] == "java" and items[0]["enforce"] is False
-    assert items[1]["topic"] == "tests/unit" and items[1]["enforce"] is True
+    assert items[1]["body"] == "Java basics.\n"
+    assert items[1]["topic"] == "java" and items[1]["enforce"] is False
+    assert items[0]["topic"] == "tests/unit" and items[0]["enforce"] is True
     assert cli.main(["context", "--tags", "java"]) == 0
     output = capsys.readouterr().out
     assert "[project]" in output and "Java basics." in output and "(2)" in output
@@ -66,13 +66,13 @@ def test_file_layers_and_vocabulary(repo, tmp, capsys):
     user.mkdir()
     (user / "tags.md").write_text("---\ntype: Dictionary\n---\n# Tags\n- unused: A known tag\n## Aliases\n- tests: testing\n")
     write(user, "index.md", "tags: [index]")
-    write(user, "personal.md", "tags: [java]")
-    write(context.BUNDLE, "core.md", "tags: [java]")
+    write(user, "personal.md", "tags: [java]\ntopic: personal")
+    write(context.BUNDLE, "core.md", "tags: [java]\ntopic: shared")
     pack = tmp / "stack"
-    write(pack / "knowledge", "pack.md", "tags: [java]")
+    write(pack / "knowledge", "pack.md", "tags: [java]\ntopic: shared")
     assert cli.main(["pack", "add", str(pack)]) == 0
     capsys.readouterr()
-    items = query(capsys, "--tags", "java")
+    items = query(capsys, "--tags", "java")["items"]
     assert [(i["source"], Path(i["path"]).name) for i in items] == [
         ("project", "java.md"), ("user", "personal.md"), ("bundle", "core.md"), ("bundle", "pack.md")
     ]
@@ -87,7 +87,7 @@ def test_linked_worktree_uses_common_knowledge(repo, tmp, monkeypatch, capsys):
     write(main / ".ultra_flow/knowledge", "shared.md", "tags: [java]")
     write(wt / ".ultra_flow/knowledge", "local.md", "tags: [java]")
     monkeypatch.chdir(wt)
-    assert [Path(i["path"]).name for i in query(capsys, "--tags", "java")] == ["shared.md"]
+    assert [Path(i["path"]).name for i in query(capsys, "--tags", "java")["items"]] == ["shared.md"]
 
 
 def test_hook_does_not_import_context():
@@ -114,9 +114,11 @@ def echo(repo, tmp, monkeypatch):
 
 
 def test_custom_provider_items_carry_its_source_id_and_stale_flag(echo, capsys):
-    items = query(capsys, "--tags", "java")
-    assert [(i["source"], i["path"], i["stale"]) for i in items] == [
-        ("project", str(Path(".ultra_flow/knowledge/java.md").resolve()), False), ("provider-echo", "echo://java", True)]
+    write(context.BUNDLE, "echo.md", "tags: [echo]")
+    result = query(capsys, "--tags", "java,echo")
+    assert [(i["source"], i["path"], i["stale"]) for i in result["items"]] == [
+        ("project", str(Path(".ultra_flow/knowledge/java.md").resolve()), False), ("provider-echo", "echo://echo", True)]
+    assert result["overrides"] == ["project overrides provider-echo on java", "provider-echo overrides bundle on echo"]
     assert echo.read_text() == "search\n"
 
 
@@ -125,13 +127,13 @@ def test_slow_provider_fails_open(echo, monkeypatch, capsys):
     Path(".ultra_flow/config.toml").write_text("[modules.provider-echo.params]\ntimeout = 0.5\n")
     assert cli.main(["context", "--tags", "java", "--json"]) == 0
     out = capsys.readouterr()
-    assert [i["source"] for i in json.loads(out.out)] == ["project"]
+    assert [i["source"] for i in json.loads(out.out)["items"]] == ["project"]
     assert "uf: provider provider-echo unavailable: timed out after 0.5 s" in out.err
 
 
 def test_provider_off_is_not_run(echo, capsys):
     Path(".ultra_flow/config.toml").write_text('[modules.provider-echo]\nmode = "off"\n[modules.knowledge-project]\nmode = "off"\n')
-    assert query(capsys, "--tags", "java") == []
+    assert query(capsys, "--tags", "java")["items"] == []
     assert not echo.exists()
 
 
@@ -153,17 +155,89 @@ def test_builtin_provider_operations(repo):
     assert context.provide("project", {"operation": "version", "state": state_dir})["version"] != first
 
 
+def test_topic_overrides(repo, tmp, capsys, monkeypatch):
+    user = tmp / "wiki"
+    monkeypatch.setattr(config, "user_okf_path", lambda: user)
+    fields = "tags: [testing]\ntopic: testing/mocks"
+    write(repo, "project.md", fields)
+    write(user, "personal.md", fields)
+    write(context.BUNDLE, "default.md", fields)
+    write(user, "fallback.md", "tags: [testing, python]")
+    write(context.BUNDLE, "same.md", "tags: [python, testing]")
+    result = query(capsys, "--tags", "testing,python")
+    assert [i["topic"] for i in result["items"]] == ["testing/mocks", "python,testing"]
+    assert sorted(result["overrides"]) == [
+        "project overrides bundle on testing/mocks",
+        "project overrides user on testing/mocks",
+        "user overrides bundle on python,testing",
+    ]
+
+
+def test_context7_keeps_restrictions(repo, tmp, echo, capsys, monkeypatch):
+    user = tmp / "wiki"
+    monkeypatch.setattr(config, "user_okf_path", lambda: user)
+    fields = "tags: [lib]\ntopic: lib"
+    for root in (repo, user):
+        write(root, "pin.md", fields + "\nrestricts: lib")
+    write(context.BUNDLE, "old.md", fields)
+    provider = repo.parent / "modules/knowledge-context7"
+    provider.mkdir()
+    manifest = (provider.parent / "provider-echo/module.toml").read_text()
+    (provider / "module.toml").write_text(manifest.replace("provider-echo", provider.name))
+    api = {"kind": "api", "topic": "lib", "path": "lib/docs", "version": "2", "body": "Current API."}
+    (provider / "provider.py").write_text(f"print({json.dumps({'items': [api]})!r})")
+    result = query(capsys, "--tags", "lib")
+    assert [i["source"] for i in result["items"]] == ["project", "user", "knowledge-context7"]
+    assert result["overrides"] == ["knowledge-context7 overrides provider-echo on lib", "knowledge-context7 overrides bundle on lib"]
+
+
+def test_budget_counts_rendered_text_and_lists_overflow(repo, capsys):
+    write(context.BUNDLE, "specific.md", "tags: [java, spring, testing]")
+    tags = "java,spring,testing"
+    result = query(capsys, "--tags", tags)
+    assert [Path(i["path"]).name for i in result["items"]] == ["spring.md", "unit.md", "java.md", "specific.md"]
+    first = result["items"][0]
+    prompt = f"[project] {first['path']} ({first['version']})\n{first['body']}\n"
+    budget = str((len(prompt) + 3) // 4)
+    limited = query(capsys, "--tags", tags, "--budget", budget)
+    assert limited["items"] == result["items"][:1]
+    tiny = query(capsys, "--tags", tags, "--budget", "1")
+    assert tiny["items"] == []
+    assert [i["path"] for i in tiny["overflow"]] == [i["path"] for i in result["items"]]
+    assert cli.main(["context", "--tags", tags, "--budget", "1"]) == 0
+    output = capsys.readouterr()
+    assert not output.out and output.err.count("uf: overflow:") == 4
+
+
+def test_budget_does_not_restore_overridden_pages(repo, capsys):
+    write(repo, "big.md", "tags: [big]", "x" * 1000)
+    write(context.BUNDLE, "small.md", "tags: [big]")
+    result = query(capsys, "--tags", "big,java", "--budget", "100")
+    assert [i["topic"] for i in result["items"]] == ["java"]
+    assert [i["topic"] for i in result["overflow"]] == ["big"]
+    assert result["overrides"] == ["project overrides bundle on big"]
+    assert cli.main(["context", "--tags", "java", "--budget", "-1"]) == 2
+
+
+def test_invalid_provider_tags_fail_open(echo, capsys):
+    script = Path(".ultra_flow/modules/provider-echo/provider.py")
+    script.write_text("""print('{"items":[{"body":"rule","version":"1","path":"echo","tags":null}]}')""")
+    assert cli.main(["context", "--tags", "java", "--budget", "100"]) == 0
+    output = capsys.readouterr()
+    assert "Java basics." in output.out and "provider-echo unavailable" in output.err
+
+
 def test_registered_adr_only(repo, capsys):
     adr = Path("docs/adr/storage/001.md")
     adr.parent.mkdir(parents=True)
     adr.write_text("# Use SQLite\n")
     Path("GLOSSARY.md").write_text("Private terms")
-    assert query(capsys, "--tags", "adr,glossary") == []
+    assert query(capsys, "--tags", "adr,glossary")["items"] == []
     (repo.parent / "config.toml").write_text('knowledge.project_docs = ["docs/adr/**"]\n')
-    (item,) = query(capsys, "--tags", "adr")
+    (item,) = query(capsys, "--tags", "adr")["items"]
     assert item["source"] == "project" and item["body"] == "# Use SQLite\n"
     assert item["topic"] == adr.as_posix() and item["tags"] == ["adr"]
-    assert query(capsys, "--tags", "glossary") == []
+    assert query(capsys, "--tags", "glossary")["items"] == []
     assert "adr" in query(capsys, "--vocab")
     req = {"state": str(repo.parent.resolve()), "operation": "fetch", "path": item["path"]}
     assert context.provide("project", req)["item"]["topic"] == adr.as_posix()
@@ -174,8 +248,8 @@ def test_registered_doc_keeps_tags(repo, capsys, kind):
     name = f"{kind.upper()}.md"
     write(Path.cwd(), name, "tags: [extra]\ntopic: ignored")
     (repo.parent / "config.toml").write_text(f'[knowledge]\nproject_docs = ["{name}"]\n')
-    assert query(capsys, "--tags", kind) == []
-    (item,) = query(capsys, "--tags", f"{kind},extra")
+    assert query(capsys, "--tags", kind)["items"] == []
+    (item,) = query(capsys, "--tags", f"{kind},extra")["items"]
     assert item["tags"] == sorted([kind, "extra"]) and item["topic"] == name
 
 
@@ -188,4 +262,4 @@ def test_project_doc_patterns_overlap_and_stay_in_repo(repo, tmp, capsys):
     outside.write_text("Outside")
     (adr / "002.md").symlink_to(outside)
     (repo.parent / "config.toml").write_text('knowledge.project_docs = ["docs/adr/**", "docs/adr/*.md"]\n')
-    assert [i["body"] for i in query(capsys, "--tags", "adr")] == ["Decision"]
+    assert [i["body"] for i in query(capsys, "--tags", "adr")["items"]] == ["Decision"]
