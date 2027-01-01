@@ -1,6 +1,7 @@
 """Hook gates behind the canonical event: write modules, the session bootstrap, approval by phrase, the stop check."""
 
 import json
+import re
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
@@ -207,6 +208,10 @@ def approve_by_phrase(event: Event) -> Verdict | None:
     if project is None:
         return None
     from ultra_flow import config_set
+
+    match = re.fullmatch(r"approve setup ([0-9a-f]{4})[.!]?", (event.prompt or "").strip(), re.IGNORECASE)
+    if match and event.kind == "prompt" and event.agent != "sub":
+        return Verdict("context", context=approval.approve_setup(project.state, match[1], event.prompt.strip()))
 
     pending = [{"name": c, "nonce": a["nonce"]} for c in journal.open_changes(project.state)
                if (a := approval.read(project.state, c)) and a.get("status") == "pending"]
