@@ -3,7 +3,7 @@ type: Reference
 title: "Modern Java Features (17+)"
 topic: java-patterns-java17
 version: 1
-tags: [java, code]
+tags: [java, java17, java25, code]
 ---
 # Modern Java Features (17+)
 

@@ -3,7 +3,7 @@ type: Reference
 title: "Testing philosophy"
 topic: java-testing-philosophy
 version: 1
-tags: [java, testing]
+tags: [java, java17, java25, testing]
 ---
 ## Testing philosophy
 

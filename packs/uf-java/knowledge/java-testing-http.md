@@ -3,7 +3,7 @@ type: Reference
 title: "HTTP Integration Tests"
 topic: java-testing-http
 version: 1
-tags: [java, testing, http, api]
+tags: [java, java17, java25, testing, http, api]
 ---
 ## 8. HTTP Integration Tests
 

@@ -18,6 +18,9 @@ type: Dictionary
 - integration: Integration tests with real dependencies
 - io: File and resource management
 - java: Java
+- java17: Java 17 and later
+- java21: Java 21 and later
+- java25: Java 25
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks

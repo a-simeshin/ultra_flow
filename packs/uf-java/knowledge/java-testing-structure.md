@@ -3,7 +3,7 @@ type: Reference
 title: "Basic patterns"
 topic: java-testing-structure
 version: 1
-tags: [java, testing]
+tags: [java, java17, java25, testing]
 ---
 # Part 1: Basic patterns
 

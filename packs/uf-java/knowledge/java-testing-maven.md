@@ -3,7 +3,7 @@ type: Reference
 title: "Package Structure & Maven Configuration"
 topic: java-testing-maven
 version: 1
-tags: [java, testing, build, ci]
+tags: [java, java17, java25, testing, build, ci]
 ---
 # Part 6: Package Structure & Maven Configuration
 
@@ -33,8 +33,8 @@ src/
 ```
 
 **Naming conventions:**
-- `*Test.java`: Unit tests → **Surefire** (mvn test)
-- `*IT.java`: Integration tests → **Failsafe** (mvn verify)
+- `*Test.java`: Unit tests → **Surefire** (./mvnw test)
+- `*IT.java`: Integration tests → **Failsafe** (./mvnw verify)
 
 ## 21. Properties
 
@@ -215,16 +215,16 @@ src/
 
 ```bash
 # Unit tests only (fast, no Docker)
-mvn test
+./mvnw test
 
 # Integration tests (profile)
-mvn verify -Pintegration-tests
+./mvnw verify -Pintegration-tests
 
 # Coverage check (profile)
-mvn verify -Pcoverage
+./mvnw verify -Pcoverage
 
 # Allure report
-mvn allure:serve
+./mvnw allure:serve
 ```
 
 ## 27. Test Dependencies (pom.xml)
@@ -309,8 +309,8 @@ mvn allure:serve
 - [ ] Separate packages for `unit/` and `integration/`
 
 **Naming conventions:**
-- [ ] `*Test.java`: Unit tests (Surefire, mvn test)
-- [ ] `*IT.java`: Integration tests (Failsafe, mvn verify)
+- [ ] `*Test.java`: Unit tests (Surefire, ./mvnw test)
+- [ ] `*IT.java`: Integration tests (Failsafe, ./mvnw verify)
 
 **Integration tests (primary suite):**
 - [ ] For unusual code, check Context7 for real uses of the API

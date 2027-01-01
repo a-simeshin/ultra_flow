@@ -3,7 +3,7 @@ type: Reference
 title: "JDBC Integration Tests"
 topic: java-testing-jdbc
 version: 1
-tags: [java, testing, db]
+tags: [java, java17, java25, testing, db]
 ---
 ## 10. JDBC Integration Tests
 
