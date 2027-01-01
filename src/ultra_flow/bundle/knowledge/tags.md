@@ -4,6 +4,8 @@ type: Dictionary
 # Knowledge tags
 
 - api: API design, implementation and contracts
+- aspnetcore10: ASP.NET Core 10 and later
+- aspnetcore: ASP.NET Core
 - bash5: Bash 5 and later
 - build: Build tools and dependency management
 - c: C
@@ -12,8 +14,10 @@ type: Dictionary
 - code: Coding conventions and language features
 - concurrency: Concurrent and asynchronous execution
 - config: Project and tool configuration
-- cpp: C++
 - cpp20: C++20 and later
+- cpp: C++
+- csharp14: C# 14 and later
+- csharp: C#
 - data: Data models and test data
 - db: Databases and persistence
 - django: Django
