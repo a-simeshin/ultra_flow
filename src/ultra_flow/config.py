@@ -57,6 +57,11 @@ def _flatten(data: dict, path: Path, known: dict[str, modules.Manifest]) -> dict
                     flat[f"tracker.{name}"] = setting
         elif key in TABLES and isinstance(value, dict):
             flat |= {f"{key}.{k}": v for k, v in value.items()}
+        elif key == "stacks" and isinstance(value, dict):
+            for name, table in value.items():
+                if not isinstance(table, dict) or set(table) != {"mode"} or table["mode"] not in ("off", "warn", "block"):
+                    raise ConfigError(f"{path}: stacks.{name}: expected mode off, warn or block")
+                flat[f"stacks.{name}.mode"] = table["mode"]
         elif key == "modules" and isinstance(value, dict):
             for mid, table in value.items():
                 if mid not in known:
@@ -90,6 +95,9 @@ def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[obje
     for m in known.values():
         merged[f"modules.{m.id}.mode"] = (m.default_mode, "default")
         merged |= {f"modules.{m.id}.params.{k}": (v, "default") for k, v in m.params.items()}
+    if state and (state / "stacks").is_dir():
+        for path in (state / "stacks").glob("*/stack.toml"):
+            merged[f"stacks.{path.parent.name}.mode"] = ("warn", "default")
     project_file = state / "config.toml" if state else None
     user = {} if project_only else _flatten(_read(user_file()), user_file(), known)
     project = _flatten(_read(project_file), project_file, known) if project_file else {}
@@ -111,6 +119,13 @@ def load(state: Path | None, project_only: bool = False) -> dict[str, tuple[obje
         if m.pack:
             label = "third-party pack" if m.pack.third_party else "pack"
             merged[f"modules.{m.id}.mode"] = ("off", f"{label}:{m.pack.name}")
+    if state:
+        for key, (value, source) in merged.items():
+            if key.startswith("stacks.") and value == "block":
+                from ultra_flow.stacks.local import passed
+
+                if not passed(state, key.removeprefix("stacks.").removesuffix(".mode")):
+                    merged[key] = ("warn", f"{source}; block refused until uf doctor passes the stack fixtures")
     return merged
 
 

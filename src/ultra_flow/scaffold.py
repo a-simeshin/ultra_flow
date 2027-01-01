@@ -1,4 +1,4 @@
-"""uf new module|profile <name>: a scaffold with a failing and a passing example."""
+"""uf new module|profile|stack <name>: a scaffold with a failing and a passing example."""
 
 import argparse
 import json
@@ -49,8 +49,10 @@ def _fixtures(root: Path) -> None:
 
 
 def add(p: argparse.ArgumentParser) -> None:
-    p.add_argument("kind", choices=["module", "profile"])
-    p.add_argument("name")
+    sub = p.add_subparsers(dest="kind", required=True)
+    for kind in ("module", "profile"):
+        sub.add_parser(kind).add_argument("name")
+    sub.add_parser("stack").add_argument("--project", dest="name", required=True, metavar="NAME")
 
 
 def run(args: argparse.Namespace) -> int:
@@ -66,6 +68,18 @@ def run(args: argparse.Namespace) -> int:
         print(f"uf: {root} already exists", file=sys.stderr)
         return 1
     root.mkdir(parents=True)
+    if args.kind == "stack":
+        (root / "knowledge").mkdir()
+        (root / "knowledge/.gitkeep").touch()
+        (root / "stack.toml").write_text(
+            'knowledge = "knowledge"\n\n[commands]\n# Replace this example with your stack check.\n'
+            'test = ["python", "check.py"]\n', encoding="utf-8", newline="\n")
+        for kind, code in (("failing", 1), ("passing", 0)):
+            fixture = root / "fixtures" / kind
+            fixture.mkdir(parents=True)
+            (fixture / "check.py").write_text(f"raise SystemExit({code})\n", encoding="utf-8", newline="\n")
+        print(f"created {p.rel(root)}; customize the fixtures and run uf doctor")
+        return 0
     if args.kind == "module":
         (root / "module.toml").write_text(MODULE.format(id=args.name), encoding="utf-8", newline="\n")
         (root / "check.py").write_text(CHECK.format(id=args.name), encoding="utf-8", newline="\n")

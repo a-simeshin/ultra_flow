@@ -107,7 +107,7 @@ COMMANDS["revert"] = ("revert a merged change on a new branch", revert.add, reve
 COMMANDS["park"] = ("park a change: keep its branches, free its clean worktrees", lifecycle.add, lifecycle.run_park)
 COMMANDS["resume"] = ("resume a parked change", lifecycle.add, lifecycle.run_resume)
 COMMANDS["cancel"] = ("cancel a change and archive it; uf never discards unmerged work", lifecycle.add_cancel, lifecycle.run_cancel)
-COMMANDS["pack"] = ("add, list or remove installed packs", packs.add, packs.run)
+COMMANDS["pack"] = ("add, list, remove or export packs", packs.add, packs.run)
 COMMANDS["lock"] = ("pin uf and its dependencies by wheel sha256 in uf.lock", lock.add, lock.run)
 COMMANDS["modules"] = ("list modules with mode, events and source", modules_cli.add, modules_cli.run)
 def _module_args(p: argparse.ArgumentParser) -> None:
@@ -143,7 +143,7 @@ def _module(args: argparse.Namespace) -> int:
 
 
 COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures", _module_args, _module)
-COMMANDS["new"] = ("scaffold a module or profile with a failing and a passing example", scaffold.add, scaffold.run)
+COMMANDS["new"] = ("scaffold a module, profile or stack with a failing and a passing example", scaffold.add, scaffold.run)
 COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
 COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch is green", done.add, done.run)
 COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
