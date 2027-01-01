@@ -26,6 +26,7 @@ from ultra_flow import (
     runtimes,
     scaffold,
     slot_cli,
+    stacks,
     status_cli,
     update,
 )
@@ -134,6 +135,7 @@ COMMANDS["update"] = ("update uf within the team version range", update.add, upd
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)
 COMMANDS["coexist"] = ("validate coexistence descriptors or detect other frameworks", coexist.add, coexist.run)
+COMMANDS["stack"] = ("validate pack.toml and stack.toml, or print their reference", stacks.add, stacks.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
 
@@ -147,6 +149,16 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
+def _recover_b3(root: Path) -> None:
+    from ultra_flow import project
+    from ultra_flow.gates import b3
+
+    p = project.find(root)
+    if p is not None and (p.state / b3.RUNS).is_dir():
+        for line in b3.recover(p):
+            print(line, file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     if not os.path.isdir(args.project):
@@ -155,6 +167,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.command:
         parser().print_help()
         return 0
+    if args.command != "hook":
+        _recover_b3(Path(args.project))
     if args.command not in ("update", "hook") and sys.stdin.isatty() and sys.stdout.isatty():
         update.check(Path(args.project))
     return COMMANDS[args.command][2](args)

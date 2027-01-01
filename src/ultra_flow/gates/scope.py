@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ultra_flow import formatting, journal, project, state
 from ultra_flow.contract import model
-from ultra_flow.gates import a4, b1, b5, size
+from ultra_flow.gates import a4, b1, b3, b5, b8, size
 
 ORDER = ["Research", "XS", "S", "M", "L"]
 OUTSIDE_LIMIT = 2
@@ -74,6 +74,13 @@ def report(p: project.Project, change: str, task: str | None = None) -> tuple[st
         signals.append(result["reason"])
     if result := a4.evaluate(p, change, contract):
         signals.append(result["reason"])
+    if task is not None and (result := b3.evaluate(p, change, contract, task, files)):
+        signals.append(result["reason"])
+    if result := b8.evaluate(p, change, contract):
+        if result["verdict"] == "fail":
+            signals.append(result["reason"])
+        else:
+            lines.append(result["reason"])
     lines.append(f"ESCALATE: {'; '.join(signals)}" if signals else "escalate: no")
     journal.append(p.state, change, "scope", task=task, ok=not signals, signals=signals, formatted=formatted)
     return "\n".join(lines), not signals
