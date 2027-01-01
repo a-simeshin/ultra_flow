@@ -99,3 +99,20 @@ def test_gigacode_empty_continuation_prompt_is_ignored(tmp):
     approval.request(tmp / "proj/.ultra_flow", "demo-k3f9")
     run("gigacode", "UserPromptSubmit", event("gigacode-S1-UserPromptSubmit-empty.json", tmp))
     assert approval.read(change.parent.parent, "demo-k3f9")["status"] == "pending", "GigaCode fires UserPromptSubmit with an empty prompt after a tool result"
+
+
+def test_notebook_edit_outside_files_is_denied(tmp):
+    approve(tmp)
+    out = run("claude-code", "PreToolUse", event("claude-code-S1-PreToolUse-NotebookEdit.json", tmp))
+    assert "outside Files" in reason(out), "a NotebookEdit outside Files must be denied"
+
+
+def test_declared_mcp_edit_tool_is_gated_and_undeclared_passes(tmp):
+    approve(tmp)
+    (tmp / "proj/.ultra_flow/coexist").mkdir()
+    (tmp / "proj/.ultra_flow/coexist/example.toml").write_text(
+        (ROOT / "tests/fixtures/coexist/example/.ultra_flow/coexist/example.toml").read_text())
+    e = event("claude-code-S1-PreToolUse-mcp__example__write_note.json", tmp)
+    assert "outside Files" in reason(run("claude-code", "PreToolUse", e)), "a declared MCP edit tool outside Files must be denied"
+    e["tool_name"] = "mcp__example__read_note"
+    assert run("claude-code", "PreToolUse", e) is None, "an undeclared MCP tool is outside the guarantees"

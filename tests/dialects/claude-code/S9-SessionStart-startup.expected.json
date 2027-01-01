@@ -10,5 +10,6 @@
  "prompt_id": null,
  "prompt": null,
  "message": null,
- "continued": false
+ "continued": false,
+ "path_key": null
 }
