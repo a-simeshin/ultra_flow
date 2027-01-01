@@ -35,7 +35,7 @@ def load(state: Path) -> dict | None:
     return data
 
 
-def save(state: Path, inputs: list[list], changes: list[dict], modules: list[list], fast: bool) -> None:
+def save(state: Path, inputs: list[list], changes: list[dict], modules: list[list], fast: bool, deny: list[str] | None = None) -> None:
     """Write the snapshot; `inputs` were stated before `changes` were read, so a concurrent edit makes it stale."""
     target = path(state)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -43,5 +43,5 @@ def save(state: Path, inputs: list[list], changes: list[dict], modules: list[lis
         (target.parent / ".gitignore").write_text("*\n", encoding="utf-8", newline="\n")
     tmp = target.with_name(f".{FILE}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps({"schema_version": SCHEMA_VERSION, "inputs": inputs, "changes": changes,
-                               "modules": modules, "fast": fast}), encoding="utf-8")
+                               "modules": modules, "fast": fast, "deny": deny or []}), encoding="utf-8")
     os.replace(tmp, target)

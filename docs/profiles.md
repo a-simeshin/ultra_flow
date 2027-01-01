@@ -15,7 +15,7 @@ wins.
 | `exclude` | list of globs | Files B1 never counts. |
 | `checks` | table of `fast`, `full` | Default commands, a string or an argv list. |
 | `triggers` | list of strings | Signals that make a change class L. |
-| `deny_commands` | list of strings | Commands the agent must not run. |
+| `deny_commands` | list of strings | Shell commands that change a real environment (`terraform apply`, `kubectl delete`, `dbt * --target prod`): the agent prepares them and the human runs them. See below. |
 | `scope` | principle id to globs | Where a principle applies. |
 
 Every other table is configuration, for example `[modules.<id>] mode = "warn"`.
@@ -34,3 +34,15 @@ uf profile for web/src/a.ts   # profiles that apply to a file
 ```
 
 `uf profile show` without a name prints the setup interview answers instead.
+
+## Commands the human runs
+
+`deny_commands` of every enabled profile (`profile` and the `[[paths]]` entries) apply to the runtime's shell tool
+(`Bash` on Claude Code, `run_shell_command` on GigaCode). A pattern is tokenised like a shell line: the first token is the
+program (any directory), the other tokens must follow in order with anything between them, `*` matches one token and
+`--key=value` counts as `--key value`. A compound command is checked per part (`&&`, `||`, `;`, `|`). A match is denied
+with the command shown and "Prepare the command; the human runs it." The decision comes from the hook-state snapshot.
+
+This is best effort: a script, an alias or `sh -c "..."` runs past it, and writes through the shell stay outside the
+guarantees. The shell hook is part of every installed adapter (a plugin matcher cannot depend on the project) and does
+not fail closed; in a project without `deny_commands` it exits on the snapshot.

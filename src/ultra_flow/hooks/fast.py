@@ -8,6 +8,7 @@ the input is malformed, or the event is not PreToolUse.
 import json
 import os
 import sys
+from pathlib import Path
 
 from ultra_flow import project as project_
 from ultra_flow.hooks import dialects, session, snapshot
@@ -31,6 +32,8 @@ def decide(runtime: str, name: str, stdin: str):
     project_.mcp_write(event)
     if event.tool in ("plan_exit", "skill"):
         return SLOW  # plan context and skill routing: the runner owns them
+    if event.tool == "shell":
+        return _shell(runtime, name, dialect, event)
     if event.tool not in WRITES:
         session.count(event)
         return None  # reads, shell and the rest are not gated here: exit before resolving any project
@@ -57,6 +60,25 @@ def decide(runtime: str, name: str, stdin: str):
             state.record_catch(project.state, module_id, "denied_writes")
             return dialects.output(dialect, name, [Verdict("deny", say(verdict, event.agent))], event.agent)
     return None
+
+
+def _shell(runtime: str, name: str, dialect, event):
+    """Profile deny_commands from the snapshot; no project or no patterns is silence."""
+    command = event.input.get("command")
+    project = project_.find(Path(event.cwd)) if isinstance(command, str) else None
+    if project is None:
+        session.count(event)
+        return None
+    snap = snapshot.load(project.state)
+    if snap is None or "deny" not in snap:
+        return SLOW
+    session.count(event)
+    if not snap["deny"]:
+        return None
+    from ultra_flow import deny
+
+    reason = deny.match(command, snap["deny"])
+    return dialects.output(dialect, name, [Verdict("deny", reason)], event.agent) if reason else None
 
 
 def main(runtime: str, name: str) -> int:

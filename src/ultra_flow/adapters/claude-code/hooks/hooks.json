@@ -50,6 +50,21 @@
      }
     ],
     "matcher": "Write|Edit|MultiEdit|NotebookEdit|Skill|ExitPlanMode"
+   },
+   {
+    "hooks": [
+     {
+      "args": [
+       "hook",
+       "claude-code",
+       "PreToolUse"
+      ],
+      "command": "uf",
+      "timeout": 10,
+      "type": "command"
+     }
+    ],
+    "matcher": "Bash"
    }
   ],
   "SessionStart": [

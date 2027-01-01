@@ -32,6 +32,15 @@ def main() -> int:
                 print(f"{runtime}: over budget, measuring again", flush=True)
                 over = doctor.measure(runtime, write, read, root / "cache", fixture=True) > doctor.BUDGET_MS
             failed |= over
+        # profile deny_commands: a shell command is decided from the snapshot too
+        (state / "profiles/infra").mkdir(parents=True)
+        (state / "profiles/infra/profile.toml").write_text('name = "infra"\ndeny_commands = ["terraform apply"]\n')
+        config = state / "config.toml"
+        config.write_text('profile = "infra"\n' + (config.read_text() if config.exists() else ""))
+        for runtime, tool in (("claude-code", "Bash"), ("gigacode", "run_shell_command")):
+            shell = event(f"{runtime}/P1-PreToolUse-{tool}.json")
+            plan = dict(shell, tool_input={"command": "terraform plan"})
+            failed |= doctor.measure(runtime, shell, plan, root / "cache") > doctor.BUDGET_MS
         return int(failed)
 
 

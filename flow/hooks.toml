@@ -9,6 +9,12 @@ timeout = 10
 fail_closed = true
 
 [[hook]]
+kind = "pre_tool"  # best effort: profile deny_commands (commands that change a real environment)
+tools = ["shell"]
+timeout = 10
+fail_closed = false
+
+[[hook]]
 kind = "session_start"
 timeout = 10
 fail_closed = false
