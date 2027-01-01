@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from ultra_flow import config, forge, journal, project, state, wait
+from ultra_flow import config, forge, journal, project, readiness, state, wait
 from ultra_flow.next import render
 from ultra_flow.principles import config as principles
 from ultra_flow.principles.registry import PRINCIPLES
@@ -39,6 +39,9 @@ def run(args: argparse.Namespace) -> int:
     contract = p.state / "changes" / args.change / "contract.json"
     if not contract.is_file():
         print(f"uf: no change {args.change}", file=sys.stderr)
+        return 1
+    if state.read_json(contract).get("kind") == "readiness" and (bad := readiness.failing(p, fresh=True)):
+        print(f"uf: {args.change} stays open: Level A still fails: {', '.join(bad)}; fix it and run uf done again", file=sys.stderr)
         return 1
     if b9_mode(p.state) == "off":
         journal.append(p.state, args.change, "done", ci="not required")
