@@ -117,3 +117,60 @@ def test_failed_project_check_does_not_skip_validators(root):
     result = finish(root)
     assert result.returncode == 1 and "exit 7" in result.stderr
     assert (root / ".ultra_flow/runs/calls").read_text().splitlines() == ["fast", "ruff a.py", "ty a.py"]
+
+
+JUNIT = """
+import sys
+from pathlib import Path
+cases = "".join(f'<testcase classname="t" name="{n}"><failure/></testcase>' for n in sys.argv[1:])
+Path("junit.xml").write_text(f'<testsuite><testcase classname="t" name="ok"/>{cases}</testsuite>')
+raise SystemExit(1 if sys.argv[1:] else 0)
+"""
+
+
+@pytest.fixture
+def per_test(root, tmp_path):
+    """A glob check.fast that writes junit.xml with the failing tests given, and a cached baseline knowing t::old."""
+    sha = subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
+    contract = root / ".ultra_flow/changes" / CHANGE / "contract.json"
+    contract.write_text(json.dumps(json.loads(contract.read_text()) | {"base_sha": sha}))
+    (root / ".ultra_flow/junit_fixture.py").write_text(JUNIT)
+    subprocess.run([sys.executable, root / ".ultra_flow/junit_fixture.py", "old"], cwd=tmp_path, check=False)
+    known = [t.id for t in junit.parse(tmp_path / "junit.xml").tests if t.outcome == "failed"]
+    baseline = root / ".ultra_flow/runs/baseline" / f"{sha}.json"
+    baseline.parent.mkdir(parents=True, exist_ok=True)
+    baseline.write_text(json.dumps({"schema_version": 1, "sha": sha, "known": known, "flaky": []}))
+
+    def configure(*failing):
+        with (root / ".ultra_flow/config.toml").open("a") as f:
+            f.write(f'[[paths]]\nglob = "**/*.py"\ncheck.junit = "junit.xml"\n'
+                    f'check.fast = {json.dumps([sys.executable, ".ultra_flow/junit_fixture.py", *failing])}\n')
+    return configure
+
+
+def test_task_answers_only_for_new_failing_tests(root, per_test):
+    per_test("old")
+    result = finish(root)
+    assert result.returncode == 0, result.stderr
+    assert journal.read(root / ".ultra_flow", CHANGE)[-1]["check.fast"]["failed"] == 1  # still recorded
+
+
+def test_new_failing_test_fails_the_task(root, per_test):
+    per_test("old", "new")
+    result = finish(root)
+    failing = result.stderr.split("new failures ", 1)[1].split(" (log")[0]
+    assert result.returncode == 1 and failing == "t::new"
+
+
+def test_quarantined_test_does_not_fail_the_task(root, per_test):
+    per_test("old", "new")
+    (root / ".ultra_flow/quarantine.toml").write_text(
+        'schema_version = 1\n[[test]]\nid = "t::new"\nreason = "flaky"\nadded_by = "me"\nadded_at = "2027-01-01"\n')
+    result = finish(root)
+    assert result.returncode == 0, result.stderr
+
+
+def test_without_per_test_results_the_task_answers_for_the_command(root):
+    with (root / ".ultra_flow/config.toml").open("a") as f:
+        f.write('[[paths]]\nglob = "**/*.py"\ncheck.fast = ["python", "-c", "raise SystemExit(7)"]\n')
+    assert "no per-test results" in finish(root).stderr
