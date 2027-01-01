@@ -1,0 +1,6 @@
+id = "b3"
+description = "Prove each task's check fails without its product changes"
+events = ["change_end"]
+command = ["uf", "module", "run", "b3"]
+default_mode = "block"
+fixtures = ["fixtures/fail", "fixtures/pass"]

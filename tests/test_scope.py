@@ -38,6 +38,14 @@ def test_three_files_outside_files_escalate(repo):
 
 
 def test_clean_task(repo):
+    # B3 (core, block) needs a check that fails without the task's product file.
+    with (repo / STATE / "config.toml").open("a") as f:
+        f.write("""
+[[paths]]
+glob = "src/*"
+profile = "software"
+check.fast = ["python", "-c", "import os, sys; sys.exit(not os.path.exists('src/allowed.txt'))"]
+""")
     (repo / "proj/src/allowed.txt").write_text("hello\n")
     r = scope(repo, "1")
     assert r.returncode == 0 and "escalate: no" in r.stdout and r.stdout.rstrip().splitlines()[-2].startswith("working in")
