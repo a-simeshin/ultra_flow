@@ -105,7 +105,10 @@ def gigacode(runtime: dict, flow: dict) -> dict[str, str]:
                 cmd["onFailure"] = "block"
             hooks.setdefault(event, []).append({"matcher": f"^({names})$" if names else "", "hooks": [cmd]})
             continue
-        cmd = {"type": "command", "command": f"uf hook {runtime['id']} {event}", "timeout": h["timeout"] * 1000}
+        command = f"uf hook {runtime['id']} {event}"
+        if h["fail_closed"]:
+            command += " || exit 2"  # no onFailure here: a uf that cannot run exits non-zero, and only exit 2 blocks
+        cmd = {"type": "command", "command": command, "timeout": h["timeout"] * 1000}
         hooks.setdefault(event, []).append({"matcher": matcher(runtime, h.get("tools", [])), "hooks": [cmd]})
     files = {"settings.json": dump({"hooks": hooks})}
     if runtime["id"] == "qwen-code":
