@@ -1,0 +1,84 @@
+{
+ "schema_version": 1,
+ "change": "demo",
+ "class": "M",
+ "base_branch": "uf/demo",
+ "tasks": [
+  {
+   "id": "1",
+   "files": [
+    "core.py"
+   ],
+   "tests": [
+    "test 1"
+   ],
+   "depends": [],
+   "branch": "uf/demo/1",
+   "check": "uf task-done demo 1"
+  },
+  {
+   "id": "2",
+   "files": [
+    "left.py"
+   ],
+   "tests": [
+    "test 2"
+   ],
+   "depends": [
+    "1"
+   ],
+   "branch": "uf/demo/2",
+   "check": "uf task-done demo 2"
+  },
+  {
+   "id": "3",
+   "files": [
+    "right.py"
+   ],
+   "tests": [
+    "test 3"
+   ],
+   "depends": [
+    "1"
+   ],
+   "branch": "uf/demo/3",
+   "check": "uf task-done demo 3"
+  },
+  {
+   "id": "4",
+   "files": [
+    "join.py"
+   ],
+   "tests": [
+    "test 4"
+   ],
+   "depends": [
+    "2",
+    "3"
+   ],
+   "branch": "uf/demo/4",
+   "check": "uf task-done demo 4"
+  }
+ ],
+ "waves": [
+  {
+   "tasks": [
+    "1"
+   ],
+   "isolation": "none"
+  },
+  {
+   "tasks": [
+    "2",
+    "3"
+   ],
+   "isolation": "worktree"
+  },
+  {
+   "tasks": [
+    "4"
+   ],
+   "isolation": "none"
+  }
+ ]
+}

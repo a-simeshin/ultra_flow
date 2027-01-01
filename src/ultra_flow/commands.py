@@ -23,6 +23,7 @@ from ultra_flow import (
     locate,
     lock,
     packs,
+    plan_exec,
     profile_cli,
     release,
     render,
@@ -107,6 +108,7 @@ COMMANDS["scope"] = ("check the working tree against a change after a builder re
 COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
 COMMANDS["bug"] = ("draft an issue for a uf internal error; uf sends nothing", failures.add_bug, failures.bug)
 COMMANDS["principles"] = ("list principles and their enforcement modes", principles_cli.add, principles_cli.run)
+COMMANDS["plan-exec"] = ("print the engine-neutral execution plan of an approved change", plan_exec.add, plan_exec.run)
 COMMANDS["release"] = ("check that every manifest carries the package version", release.add, release.run)
 COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)
 COMMANDS["slot"] = ("show or list prompt slots", slot_cli.add, slot_cli.run)
