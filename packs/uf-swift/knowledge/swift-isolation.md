@@ -2,28 +2,26 @@
 type: Reference
 title: "Choosing isolation for a Swift feature"
 topic: swift-isolation
-version: 1
+version: 3
 tags: [swift, swift62, code, testing]
 ---
 # Choosing isolation for a Swift feature
 
-Keep presentation state and its mutations on the main actor. In a UI target
-with Swift 6.2, prefer main actor isolation by default. Check each target's
-language mode and isolation settings before moving code between an app and
-a shared package. A library that serves concurrent clients has different
-defaults to choose from. Use Context7 for APIs at the resolved versions.
+**Defaults differ by target.** New Xcode 26 app projects isolate code to
+the main actor by default and enable Approachable Concurrency. A SwiftPM
+target stays `nonisolated` unless its `swiftSettings` set
+`.defaultIsolation(MainActor.self)`. Code moved from the app into a
+package therefore changes isolation and can gain or lose diagnostics;
+check both targets' settings before moving it. Some senior Swift
+developers still prefer a nonisolated default for libraries.
 
-Start with a single task that awaits I/O. Making a decoder asynchronous
-alone can still leave its CPU work on the caller's actor. If a device trace
-shows decoding stalls frames, move that computation across an explicit
-concurrency boundary. Pass an immutable snapshot in and return a value.
-This costs scheduling and sometimes copying, so keep small transforms local.
+**Async is not off the actor.** Under Approachable Concurrency a
+nonisolated async function runs on the caller's actor (Context7: swift
+6.2 concurrent); add `@concurrent` only when a trace shows it stalls frames.
 
-Before shipping, exercise two overlapping refreshes in Swift Testing.
-Control completion order through the loader, finish the newer request
-first and assert that the older result cannot replace it. A race-free build
-cannot prove this property because the actor can run other work at an await.
-Repeat the device trace with the same payload to check the frame budget.
-
-Checked 2027-01-01 against [Embracing Swift concurrency (WWDC25)](https://developer.apple.com/videos/play/wwdc2025/268/)
-and [Swift 6.2 Released (2025)](https://www.swift.org/blog/swift-6.2-released/).
+**JUnit gate.** `swift test --xunit-output junit.xml` writes Swift Testing
+results to a sibling `junit-swift-testing.xml`; `junit.xml` holds only
+XCTest, and only with `--parallel`. A package with only `@Test` cases
+never creates `junit.xml`. Point uf's `check.junit` at `junit*.xml`, and
+pass the path as a separate argument: the `--xunit-output=<path>` form lets
+Swift Testing overwrite the XCTest report.

@@ -2,33 +2,20 @@
 type: Reference
 title: "Android testing practices"
 topic: android-testing
-version: 2
+version: 4
 tags: [kotlin, android, agp9, testing]
 ---
 # Android testing practices
 
-Run Compose behaviour tests on the JVM with Robolectric by default and keep
-the emulator for what needs a real device: system UI such as edge-to-edge or
-picture-in-picture, `WebView`, and pixel-exact screenshots. Robolectric tests
-start in seconds and do not flake on device state; the trade-off is lower
-rendering fidelity. ViewModels and repositories need neither: test them as
-plain JVM code with fakes.
+Which UI tests run on Robolectric and which on a device: Context7 Android
+Robolectric strategies.
 
-Check state restoration with `StateRestorationTester` instead of rotating a
-device or recreating the activity. It saves and restores the composable's
-state in one step, so a `rememberSaveable` bug shows up without a slow and
-flaky configuration change. Check large fonts, dark theme and narrow widths
-with `DeviceConfigurationOverride` around the content under test.
+uf's lint command runs `lintDebug`. It does not see code or resources that
+exist only in the release variant, so add `lintRelease` when the project has
+`src/release/`, release-only manifests or resources. Do not replace
+`lintDebug` with it: that drops `src/debug/` and the test source sets. Commit
+the lint baseline (Context7: Android lint baseline) and regenerate it only on
+purpose, never inside a failing CI job.
 
-Synchronise on the right clock. Compose tests advance a virtual clock and wait
-for idle by themselves. For Compose state, use
-`mainClock.advanceTimeUntil`; for work outside Compose (data loading,
-measure and draw of Views), use `waitUntil` or its node-count helpers. A
-`CountDownLatch` or `Thread.sleep` does not advance the test clock and
-produces hangs or flaky passes.
-
-Lint checks only the default variant. In a project with flavours, run lint for
-the variant that ships, in CI, because lint is not part of the build. A
-baseline exists so that only new issues fail the build: fix a new finding or
-suppress it at the call site with a reason, and regenerate the baseline only
-to drop issues that were fixed.
+State restoration, configuration overrides and the test clock: Context7
+Compose testing.

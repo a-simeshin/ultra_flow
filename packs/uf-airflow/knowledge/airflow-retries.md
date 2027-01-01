@@ -2,27 +2,22 @@
 type: Reference
 title: "Shipping a DAG that survives retries"
 topic: airflow-retries
-version: 1
+version: 3
 tags: [airflow, python, data, testing]
 ---
 # Shipping a DAG that survives retries
 
-Keep DAG construction cheap and deterministic. Build the graph from local
-configuration and defer network reads to tasks. A scheduler parses files
-repeatedly, so a slow catalog call at module scope can delay unrelated DAGs.
-If a catalog defines the graph, ship a versioned snapshot with the DAG and
-accept that topology changes need a new deployment.
+Run the DagBag test (Context7: airflow best practices, testing a Dag) in the
+scheduler image with its real providers, separate from task runs, so a
+broken provider shows up without warehouse access.
 
-Parse the DAG folder in the scheduler image with its actual providers.
-Check the expected DAG IDs and upstream edges as well as import errors.
-A clean import can still register zero DAGs. Keep these checks separate from
-a task run so a broken provider can be diagnosed without warehouse access.
+A retry repeats the whole task, including a write that already published.
+Drill it: make the task fail just after publishing a staged partition, let it
+retry, then compare keys and counts and check that the next interval is
+untouched. Staging and atomic replace cost extra storage but keep readers
+from seeing half a backfill.
 
-For a daily load, bind input and output to the same data interval. Stage
-the result and replace that partition atomically where the sink supports it.
-Retry after a simulated failure just after publication, then compare keys
-and counts and confirm that the next interval stayed untouched. Staging
-costs extra storage but prevents readers seeing half a backfill. Pass the
-published location between tasks because retries can land on another worker.
-
-Checked 2027-01-01 against [Airflow 3.1 best practices for DAG loading, testing and retries](https://airflow.apache.org/docs/apache-airflow/3.1.0/best-practices.html).
+If an external catalog defines the graph, ship a snapshot of it in a
+versioned Dag bundle (for example `GitDagBundle`) instead of reading it at
+parse time, so a rerun uses the topology it ran with; the cost is a
+deployment for every topology change.

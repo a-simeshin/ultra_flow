@@ -2,28 +2,20 @@
 type: Reference
 title: "Kotlin project conventions"
 topic: kotlin-kit
-version: 2
+version: 4
 tags: [kotlin, kotlin2, code]
 ---
 # Kotlin project conventions
 
-Give every coroutine an owner. Launch work in a scope that belongs to a
-component with a lifecycle (a ViewModel, a request, an application-level
-scope injected into the class) and never in `GlobalScope`. An injected scope
-lets the caller cancel the work and lets a test substitute a `TestScope`;
-`GlobalScope` does neither and leaks work past its owner. The trade-off is one
-more constructor parameter for classes that must outlive their caller.
+`runCatching` around suspending calls swallows cancellation, and the
+standard library still has no cancellation-aware variant (requested since
+2020), so keep suspend calls outside the block or use a small project helper
+that rethrows `CancellationException`.
 
-Inject dispatchers instead of naming `Dispatchers.IO` or `Dispatchers.Default`
-inside the class. A class that does blocking work moves itself off the caller's
-thread with `withContext(injectedDispatcher)`, so every suspend function is
-safe to call from any thread. Tests then pass a test dispatcher and skip real
-delays.
+uf runs detekt as the Kotlin validator, and its
+`SuspendFunSwallowedCancellation` rule catches this, but it is inactive in
+detekt's default config (1.23 and the 2.0 alphas). Enable it in the project's
+`detekt.yml`; the cost is a finding on every legitimate wrapper, which then
+needs a suppression with a reason.
 
-Never swallow `CancellationException`. Catch the specific exceptions you
-expect (`IOException`, a domain error) rather than `Exception` or `Throwable`.
-When a catch-all is unavoidable, rethrow cancellation first. `runCatching`
-catches every `Throwable`, including cancellation, so inside a coroutine it
-keeps a cancelled job running; do not wrap suspending calls in it unless you
-rethrow `CancellationException` from the failure branch. Loops over blocking
-work call `ensureActive()` so cancellation can take effect between items.
+Scopes, dispatchers and cancellation basics: Context7 kotlinx.coroutines.

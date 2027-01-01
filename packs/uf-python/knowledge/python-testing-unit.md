@@ -1,193 +1,36 @@
 ---
 type: Reference
-title: "Unit Tests with Mocks"
+title: "Unit Tests, Test Data and Assertions"
 topic: python-testing-unit
-version: 2
-tags: [python, python312, testing, mocking]
+version: 4
+tags: [python, python312, testing, mocking, data]
 ---
-# Part 6: Unit Tests with Mocks
+# Unit Tests, Test Data and Assertions
 
-## 23. pytest-mock: mocker fixture
+## Fakes for what you own, mocks for interactions
 
-`pytest-mock` provides the `mocker` fixture with automatic cleanup. Prefer it to direct `unittest.mock` use.
+Give an owned dependency (repository, clock, sender) a small in-memory fake
+typed against a `Protocol`, and assert on end state. Mocks couple the test
+to call details and break on behaviour-preserving refactors; keep them for
+checking exactly how a call was made and for injecting failures, and
+autospec them (Context7: unittest.mock autospec).
 
-```python
-# BAD: unittest.mock with manual management
-from unittest.mock import patch
+For time, prefer an injected clock; otherwise time-machine over freezegun
+(Context7: time-machine comparison).
 
-def test_send_notification():
-    with patch("myservice.services.email.send") as mock_send:
-        notification_service.notify_user(user)
-        mock_send.assert_called_once()
+## Deterministic test data
 
+Build models with polyfactory and override only the field the test is
+about; for HTTP bodies use keyword-only builder functions with fixed valid
+defaults. Defaults never call `uuid4()`, `datetime.now()` or `random`
+directly. Use Faker's own `faker` fixture, which pytest-randomly reseeds per
+test, not a session-wide `Faker` whose values depend on test order. Assert
+on what the code did with generated input, not on the generated literal.
 
-# GOOD: pytest-mock: auto-cleanup, cleaner
-def test_send_notification(mocker: MockerFixture) -> None:
-    mock_send = mocker.patch("myservice.services.email.send")
+## Cases and snapshots
 
-    notification_service.notify_user(user)
-
-    mock_send.assert_called_once()
-```
-
-## 24. autospec: required
-
-`Mock(spec=Class)` or `mocker.create_autospec(Class)` to catch signature changes.
-
-```python
-# BAD: plain Mock keeps the test "green"
-def test_create_order():
-    repo = Mock()
-    repo.save_order_lol_typo.return_value = order  # ❌ Mock accepts any name!
-    service = OrderService(repo)
-    service.create(request)
-    repo.save_order_lol_typo.assert_called()  # ❌ passes but fails in production
-
-
-# GOOD: autospec: Mock checks that the method exists
-def test_create_order(mocker: MockerFixture) -> None:
-    repo = mocker.create_autospec(OrderRepository, spec_set=True)
-    repo.save.return_value = order
-
-    service = OrderService(repo)
-    service.create(request)
-
-    repo.save.assert_called_once()
-    repo.save_order_lol_typo  # ❌ AttributeError: method does not exist
-```
-
-## 25. Protocol-based fakes: over mocks
-
-A small Protocol fake can be simpler than configuring Mock.
-
-```python
-# Protocol defines the contract
-class OrderRepository(Protocol):
-    async def save(self, order: Order) -> Order: ...
-    async def find_by_id(self, order_id: int) -> Order | None: ...
-    async def find_by_status(self, status: OrderStatus) -> list[Order]: ...
-
-
-# Simple in-memory fake
-class FakeOrderRepository:
-    """In-memory fake for tests is clearer than mocks."""
-
-    def __init__(self) -> None:
-        self._storage: dict[int, Order] = {}
-        self._next_id = 1
-
-    async def save(self, order: Order) -> Order:
-        if order.id == 0:
-            order = replace(order, id=self._next_id)
-            self._next_id += 1
-        self._storage[order.id] = order
-        return order
-
-    async def find_by_id(self, order_id: int) -> Order | None:
-        return self._storage.get(order_id)
-
-    async def find_by_status(self, status: OrderStatus) -> list[Order]:
-        return [o for o in self._storage.values() if o.status == status]
-
-
-# A test with a fake reads like ordinary code
-async def test_create_order_persists_with_pending_status() -> None:
-    repo = FakeOrderRepository()
-    service = OrderService(repo=repo)
-
-    result = await service.create(build_request())
-
-    assert result.id > 0
-    assert result.status == OrderStatus.PENDING
-    assert (await repo.find_by_id(result.id)) == result
-```
-
-**Choosing between a fake and mock:**
-- **Fake**: for simple dependencies with 2-5 methods (CRUD).
-- **Mock**: when you must verify *exactly how* a call was made to (assert_called_with).
-
-## 26. Edge Cases: a use case for mock
-
-```python
-class TestEdgeCases:
-    """Edge cases to reach target coverage."""
-
-    async def test_cancel_when_concurrent_update_retries_and_succeeds(
-        self, mocker: MockerFixture
-    ) -> None:
-        """Concurrent update: retry, then succeed on the second attempt."""
-        repo = mocker.create_autospec(OrderRepository, spec_set=True)
-        order = build_order(status=OrderStatus.PENDING)
-        repo.find_by_id.return_value = order
-        repo.save.side_effect = [
-            OptimisticLockError("Concurrent update"),
-            replace(order, status=OrderStatus.CANCELLED),
-        ]
-
-        service = OrderService(repo=repo)
-        result = await service.cancel(order.id)
-
-        assert result.status == OrderStatus.CANCELLED
-        assert repo.save.call_count == 2
-
-    async def test_create_order_when_notification_fails_still_saves_order(
-        self, mocker: MockerFixture
-    ) -> None:
-        """Notification failure leaves order creation intact."""
-        repo = FakeOrderRepository()
-        notifier = mocker.create_autospec(NotificationService, spec_set=True)
-        notifier.send_order_created.side_effect = NotifierError("email service down")
-
-        service = OrderService(repo=repo, notifier=notifier)
-        result = await service.create(build_request())
-
-        assert result is not None  # order saved despite failure notifier
-        assert (await repo.find_by_id(result.id)) is not None
-
-    async def test_partial_payment_updates_remaining_amount(
-        self, mocker: MockerFixture
-    ) -> None:
-        """Partial payment updates remaining_amount."""
-        repo = FakeOrderRepository()
-        order = await repo.save(build_order(total=Decimal("1000")))
-        gateway = mocker.create_autospec(PaymentGateway, spec_set=True)
-        gateway.charge.return_value = PaymentResult(
-            charged=Decimal("500"),
-            status=PaymentStatus.PARTIAL,
-        )
-
-        service = OrderService(repo=repo, gateway=gateway)
-        await service.process_payment(order.id)
-
-        updated = await repo.find_by_id(order.id)
-        assert updated.remaining_amount == Decimal("500")
-```
-
-## 27. time-machine: freeze time
-
-```python
-import datetime as dt
-
-import time_machine
-
-NOW = dt.datetime(2026, 1, 15, 10, tzinfo=dt.UTC)
-
-
-@time_machine.travel(NOW, tick=False)
-def test_create_order_sets_created_at_to_now():
-    """created_at = current time."""
-    order = order_service.create(request)
-    assert order.created_at == NOW
-
-
-def test_token_expires_after_one_hour():
-    """JWT token expires in one hour."""
-    with time_machine.travel(NOW, tick=False) as traveller:
-        token = auth_service.create_token(user_id=1)
-        traveller.shift(dt.timedelta(hours=1, seconds=1))
-        with pytest.raises(TokenExpiredError):
-            auth_service.verify(token)
-```
-
-Prefer time-machine over freezegun for new code (see the config page); an
-injected clock is simpler still when the code under test accepts one.
+Check large outputs (serializers, rendered responses) as snapshots:
+inline-snapshot for small values, syrupy for large ones, with timestamps and
+generated ids excluded. Trade-off: an update command makes any output pass,
+so commit snapshot changes with the code and review them like code.
+Hypothesis properties add to example tests, they do not replace them.

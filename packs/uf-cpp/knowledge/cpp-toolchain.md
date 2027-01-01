@@ -1,28 +1,23 @@
 ---
 type: Reference
-title: C++ toolchain and CI
+title: C++ toolchain, tests and CI
 topic: cpp-toolchain
-version: 2
-tags: [cpp, cpp20, build, ci]
+version: 4
+tags: [cpp, cpp20, build, ci, testing]
 ---
-# C++ toolchain and CI
+# C++ toolchain, tests and CI
 
-Commit a `CMakePresets.json` and make CI call presets by name instead of
-spelling out configure flags. Developers and CI then build the same
-configuration. Keep personal overrides in the uncommitted
-`CMakeUserPresets.json`. A useful default set is a base preset that exports
-the compilation database, a `ci` preset, an `asan-ubsan` preset and a
-separate `tsan` preset, since ThreadSanitizer cannot share a build with
-AddressSanitizer. Workflow presets need CMake 3.25.
+Use the same preset layout as C: base, `ci`, `asan-ubsan` and a separate
+`tsan` preset, since `-fsanitize=thread` cannot be combined with
+`-fsanitize=address`. Skip clang-tidy in the sanitizer presets. Pin
+dependencies through a vcpkg `builtin-baseline` or a Conan lockfile
+(Context7: vcpkg versioning, Conan lockfiles).
 
-Pin third-party dependencies through a lockable manager: a vcpkg manifest
-with a `builtin-baseline`, or a Conan lockfile. Without a pinned baseline
-two machines resolve different versions and a green CI run proves nothing
-about the next one. Look up dependency APIs in Context7 at the pinned
-versions.
+In cross-compile, DLL or sanitizer presets use `DISCOVERY_MODE PRE_TEST`
+so a discovery failure shows up in CTest, not the build (Context7: cmake
+GoogleTest).
 
-Keep sanitizer builds in their own binary directory. Run clang-tidy against
-the exported compilation database so it sees the real flags, and skip it in
-sanitizer presets to keep them fast. C and C++ share the `CMakeLists.txt`
+B11 has no comment directives for C++: `#pragma` and `#include` are
+preprocessor lines, not comments. C and C++ share the `CMakeLists.txt`
 marker; when both packs are installed, map single-language paths to the
 intended pack.

@@ -1,17 +1,20 @@
 ---
 type: Reference
-title: "Laravel feature tests and analysis"
+title: "Laravel tests, queues and analysis"
 topic: laravel-testing
-version: 1
-tags: [laravel, laravel13, php, testing, integration]
+version: 3
+tags: [laravel, laravel13, php, testing, integration, messaging]
 ---
-# Laravel feature tests and analysis
+# Laravel tests, queues and analysis
 
-Exercise routes through middleware with a test database and factories.
-Cover guest, forbidden and authorized requests. An actingAs test assumes
-authentication succeeded, so keep a separate sign-in test.
+The Laravel skeleton ships every queue connection with
+`'after_commit' => false`; turn it on (Context7: laravel queues, jobs and
+database transactions) and keep a test that a rolled-back transaction
+leaves no job.
 
-Use Pint in test mode for CI. Install Larastan as a development dependency
-and include vendor/larastan/larastan/extension.neon in phpstan.neon. The PHP
-pack's PHPStan validator then uses the Laravel extension. Keep application
-boot independent of production credentials during analysis.
+`actingAs` skips authentication, so keep one test that signs in through
+the real guard.
+
+The pack lints with `pint --test`. The PHP pack's PHPStan validator needs
+Larastan to understand Laravel (Context7: larastan); keep application boot
+free of production credentials during analysis.

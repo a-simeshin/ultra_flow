@@ -1,84 +1,31 @@
 ---
 type: Reference
-title: "Type System"
+title: "Types and Data Models"
 topic: python-patterns-typing
-version: 2
-tags: [python, python312, code, typing]
+version: 4
+tags: [python, python312, code, typing, data]
 ---
-# Type System
+# Types and Data Models
 
-## One checker, strict, in CI
+## One checker, gating CI, with a baseline
 
-Run exactly one type checker and make it gate CI: the pack runs ty (stable
-since 1.0, December 2026); keep mypy or Pyright instead when the team already
-owns that setup. Two checkers disagree on edge cases and the team ends up
-silencing both. Annotate every public function, including `-> None`. On an
-existing codebase, start from a diagnostic baseline so CI fails only on new
-errors, rather than turning strictness off.
+The pack runs ty; keep mypy or Pyright when the team already owns that
+setup, but run exactly one: two checkers disagree on edge cases and the team
+ends up silencing both. On an existing codebase, commit a diagnostic
+baseline so CI fails only on new errors instead of lowering strictness
+(Context7: ty baseline).
 
-## No `Any` at the edges
+## Annotations read at runtime
 
-`Any` switches checking off for everything it touches. Type untrusted input
-(JSON, queue messages) as `object` or a `TypedDict`, then validate it into a
-real type at the boundary (Pydantic, or an explicit check). A suppression
-comment names the rule it silences and why, in the checker's own syntax.
+Pydantic, FastAPI and dataclasses evaluate annotations at runtime. A type
+imported only under `if TYPE_CHECKING:` passes the checker and fails at
+import or request time in these libraries. The 3.14 annotation changes are
+in Python's "What's new in 3.14".
 
-## Protocol for injected dependencies, ABC for shared code
+## Dataclass inside, Pydantic at the boundary
 
-Type a dependency a service receives (repository, clock, sender) as a
-`Protocol`: any implementation, including a test fake, fits without
-inheriting from it. Use an ABC only when subclasses share real code (a
-template method). The trade-off: a Protocol is not checked at runtime unless
-marked `@runtime_checkable`, and then only for attribute names, not
-signatures.
-
-## Closed unions with exhaustive `match`
-
-Model a closed set of outcomes as a union of frozen dataclasses and end the
-`match` with `assert_never`: adding a variant then fails type checking at
-every `match` that forgot it, instead of falling through at runtime. Make
-the dataclasses `kw_only` so a defaulted tag field may precede required ones.
-
-```python
-from dataclasses import dataclass
-from typing import Literal, assert_never
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Success:
-    kind: Literal["success"] = "success"
-    value: int
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Failure:
-    kind: Literal["failure"] = "failure"
-    error: str
-
-
-type Result = Success | Failure
-
-
-def describe(result: Result) -> str:
-    match result:
-        case Success(value=v):
-            return f"got {v}"
-        case Failure(error=e):
-            return f"error: {e}"
-        case _:
-            assert_never(result)
-
-
-assert describe(Success(value=1)) == "got 1"
-assert describe(Failure(error="boom")) == "error: boom"
-```
-
-## Annotations that are read at runtime
-
-Pydantic, FastAPI and dataclasses read annotations at runtime. Never import a
-type they need only under `if TYPE_CHECKING:`; that block is for types the
-checker alone uses, such as breaking an import cycle. Do not add
-`from __future__ import annotations` to new code: Python 3.14 evaluates
-annotations lazily without it, and the import is deprecated. Keep it only in
-modules that must support 3.13 or older and do not feed runtime-annotation
-libraries.
+Default internal value objects to `@dataclass(frozen=True, slots=True,
+kw_only=True)` (the opposite of the dataclass defaults): no silent mutation,
+no positional mix-ups. `slots` breaks `functools.cached_property`. Use
+Pydantic models only where data crosses a trust boundary (HTTP, queues,
+settings), where validation pays for its cost.

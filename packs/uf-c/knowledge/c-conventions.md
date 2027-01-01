@@ -2,27 +2,22 @@
 type: Reference
 title: C ownership and headers
 topic: c-conventions
-version: 2
+version: 3
 tags: [c, c17, code]
 ---
 # C ownership and headers
 
-Check every size computation that feeds an allocation for overflow, because
-a wrapped `count * size` allocates a short buffer and the later writes
-corrupt the heap. On C23 use `ckd_mul` and `ckd_add` from `stdckdint.h`; on
-C17 use the GCC and Clang `__builtin_mul_overflow` family behind a small
-helper. The cost is one branch per allocation, which is cheap next to the
-bug it prevents.
+Check every `count * size` that feeds an allocation for overflow. On C23
+compilers (GCC 14 and later ship `stdckdint.h`) use `ckd_mul` and
+`ckd_add`; on C17 wrap `__builtin_mul_overflow` in one helper so the switch
+later is a one-line change.
 
-Release resources through one cleanup block per function, reached by `goto`
-labels in reverse order of acquisition. The Linux kernel style uses it
-because every error path then runs the same release code, and a later edit
-cannot forget one exit. Nested `if` ladders are acceptable for two
-resources; past that they hide leaks. Run the failure paths under
-AddressSanitizer, since a partial initialization leak rarely shows up in a
-passing test without it.
+For cleanup, choose between `goto` labels in reverse acquisition order and
+the GCC and Clang `cleanup` attribute, which the Linux kernel adopted in
+2023 (`cleanup.h`). The attribute removes the labels but is not portable to
+MSVC and hides the release point from a reader; keep `goto` when the code
+must build with MSVC.
 
-Make each header self-contained and include it first in its own `.c` file,
-so a missing include breaks the build of that file and not of a distant
-caller. State in the prototype comment whether a function borrows or takes
-ownership of a pointer, and pass the length with every buffer.
+With B11 on, a prototype comment cannot carry ownership. State it in the
+function name or the parameter type (a `const` pointer borrows), and pass
+the length with every buffer.

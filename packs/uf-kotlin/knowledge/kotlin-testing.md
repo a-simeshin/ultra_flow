@@ -2,34 +2,23 @@
 type: Reference
 title: "Kotlin testing practices"
 topic: kotlin-testing
-version: 2
+version: 4
 tags: [kotlin, kotlin2, testing]
 ---
 # Kotlin testing practices
 
-Wrap every coroutine test in `runTest` and use exactly one
-`TestCoroutineScheduler` per test. Pass `StandardTestDispatcher(testScheduler)`
-(or `UnconfinedTestDispatcher(testScheduler)`) into every class that takes a
-dispatcher. A dispatcher created without that argument gets its own scheduler:
-its delays are not skipped by `advanceUntilIdle`, and the test hangs or passes
-by timing luck. When `Dispatchers.setMain` is used (a JUnit rule for
-ViewModel code), create all other test dispatchers after it, because test
-dispatchers built as class properties run before the rule and get a separate
-scheduler.
+Test both sides of a deadline. Advance virtual time to just before it and
+assert nothing happened, then reach it and call `runCurrent()` before
+asserting: a task due exactly at the deadline is still queued after
+`advanceTimeBy`, so the "after" assertion can pass for the wrong reason.
+Keep this manual control to boundary tests: the coroutines maintainers are
+discussing replacing `runCurrent` and `advanceUntilIdle`, and most tests only
+need `runTest` to idle by itself.
 
-Prefer `StandardTestDispatcher` when the test is about ordering or
-concurrency, since it queues coroutines like production code does. Use
-`UnconfinedTestDispatcher` for simple state tests where eager execution keeps
-the test short.
+Inject the clock (`kotlin.time.Clock`, or `testScheduler.timeSource` in the
+test) so the code's notion of now follows virtual time.
 
-Test both sides of a deadline with virtual time. `advanceTimeBy(n)` runs tasks
-scheduled strictly before `now + n`; a task due exactly at the deadline runs
-only after `runCurrent()`. Without that call a boundary test passes for the
-wrong reason. Inject the clock too: read time from `testScheduler.timeSource`
-or an injected `Clock`, so virtual time and the code's notion of now agree.
+Prefer fakes and state assertions over MockK call counts (Context7: Android
+test doubles).
 
-Give never-ending collectors (a flow observed for the whole test) the test's
-`backgroundScope`, which is cancelled when the test ends; launched in the test
-scope they keep `runTest` waiting. Assert on observable results such as
-`StateFlow.value` and fake repositories rather than MockK call counts, which
-break on refactors that keep behaviour intact.
+Dispatcher and scheduler mechanics: Context7 kotlinx-coroutines-test.

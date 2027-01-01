@@ -1,24 +1,22 @@
 ---
 type: Reference
-title: "Deterministic Tokio tests"
+title: "Tokio tests and async traps"
 topic: tokio-testing
-version: 2
+version: 3
 tags: [rust, tokio, tokio1, testing, concurrency]
 ---
-# Deterministic Tokio tests
+# Tokio tests and async traps
 
-Test time-dependent code with `#[tokio::test(start_paused = true)]` and the
-`test-util` feature in dev-dependencies. With the clock paused, the runtime
-jumps to the next timer whenever it has nothing else to do, so a 30 second
-timeout test finishes instantly and never flakes. Measure with
-`tokio::time::Instant`, not `std::time::Instant`, which keeps real time.
-Paused time needs the current-thread runtime, and a running
-`spawn_blocking` task stops the auto-advance, so a test mixing real I/O
-and timers may hang instead of failing; wrap its waits in
-`tokio::time::timeout`.
+Use `start_paused = true` only for tests without real I/O. While a real
+socket or file read is pending the runtime is idle, the paused clock jumps
+to the next timer, and a `timeout` around real I/O fires early (tokio issue
+8232, still reported on 1.50 and later). Tests with real sockets run on the
+real clock.
 
-Never call `std::thread::sleep` in async code: it blocks the runtime thread
-and the task under test cannot progress. Drop a `std::sync` lock guard
-before the next `.await`; Clippy's `await_holding_lock` catches the
-violation, so keep it enabled in CI. Wait for a readiness signal before
-sending requests, and check that spawned tasks finish before the test ends.
+Clippy's `await_holding_lock` is only a warning (suspicious group); deny it
+in CI so a `std::sync` guard held across `.await` fails the build.
+
+Do not hold a sqlx transaction open across a reqwest call. The transaction
+pins a pool connection for the whole HTTP wait, and a burst the size of the
+pool exhausts it with `PoolTimedOut` in unrelated handlers. Commit, call,
+then open a new transaction.

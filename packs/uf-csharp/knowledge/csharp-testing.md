@@ -2,32 +2,32 @@
 type: Reference
 title: "C# tests and JUnit reports"
 topic: csharp-testing
-version: 2
+version: 4
 tags: [csharp, csharp14, testing]
 ---
 # C# tests and JUnit reports
 
-Find out which test platform the repository runs before writing a test
-command. With the .NET 10 SDK, `dotnet test` runs either in VSTest mode (the
-default) or in Microsoft.Testing.Platform (MTP) mode, selected by the `test`
-runner entry in `global.json`. The options differ between the modes, and
-VSTest options are silently ignored by MTP projects, so a command copied from
-the other mode can pass without producing the report. Keep a solution on one
-platform; mixing them is unsupported.
+uf's test and check commands pass
+`--logger junit;LogFilePath=TestResults/{assembly}-{framework}.xml`, which
+needs the JunitXml.TestLogger package in every test project and works only
+when `dotnet test` runs in VSTest mode. Check the `test.runner` entry in
+`global.json` before trusting the report:
 
-For JUnit XML in VSTest mode, use the JunitXml.TestLogger package. In MTP mode
-there are two extensions: Microsoft's JUnit report extension, which is still
-experimental (pin its version before gating CI on its output), and the same
-JunitXml.TestLogger package with its MTP switch. An option only exists when
-the test project references the extension, so add the package to each test
-project, not only to the command line.
+- In Microsoft.Testing.Platform (MTP) mode the command fails with exit code
+  5; in VSTest mode, arguments meant for MTP are dropped silently (Context7:
+  dotnet test with MTP).
+- The runner can differ between machines: `global.json` is found by
+  searching up from the working directory, its keys are case sensitive,
+  SDKs before 10 ignore it, and from .NET 11 `DOTNET_TEST_RUNNER` overrides
+  it. A CI job can fall back to VSTest while a laptop runs MTP, pass, and
+  publish no report.
 
-Name report files per assembly and target framework (the `{asm}` and `{tfm}`
-placeholders in MTP, the `{assembly}` and `{framework}` tokens in the logger).
-Multi-project and multi-target runs otherwise write the same file name and
-the last one overwrites the others.
+Either keep the solution in VSTest mode with the logger package, or switch it
+to MTP and override the check commands with the JUnit report extension
+(`--report-junit`, still experimental: pin its version). In MTP, add
+`--minimum-expected-tests` so a silent fallback fails. Keep `{assembly}` and
+`{framework}` in the file name; otherwise multi-project and multi-target runs
+overwrite one report.
 
-Inject `TimeProvider` instead of reading `DateTime.UtcNow`, and drive time in
-tests with `FakeTimeProvider`. Timers, `Task.Delay` and cancellation
-timeouts that take a `TimeProvider` then advance with the fake clock, so a
-timeout test runs in milliseconds and gives the same result every run.
+Vulnerabilities go through uf's separate audit command, so keep NuGet audit
+warnings out of `TreatWarningsAsErrors` (Context7: NuGet auditing packages).

@@ -2,25 +2,23 @@
 type: Reference
 title: Shell toolchain and CI
 topic: shell-toolchain
-version: 2
-tags: [shell, bash5, powershell7, build, ci]
+version: 4
+tags: [shell, bash5, powershell7, build, ci, code]
 ---
 # Shell toolchain and CI
 
-Gate every Bash change on ShellCheck. It catches the defects shell code
-actually ships with (unquoted expansions, word splitting, ignored exit
-codes), and the Google shell style guide requires it for scripts of any
-size. Check formatting with shfmt in diff mode using the project's indent
-settings, and test with Bats. A script that grows past about a hundred
-lines or complex control flow is better rewritten in a structured language
-than tested harder.
+Gate Bash on ShellCheck, check formatting with shfmt in diff mode using the
+project's settings, and test with Bats. Past about a hundred lines, rewrite the
+script in a structured language rather than test it harder (Context7:
+google shell style guide).
 
-On Windows, CI must install Pester 5 explicitly: Windows ships Pester 3.4,
-which cannot be updated in place and does not understand Pester 5 test
-syntax. Pin
-Pester and PSScriptAnalyzer versions, keep analyzer settings in a committed
-file, and configure Pester's JUnit output through its configuration object.
-Fail the build on analyzer errors and report warnings.
+On Windows CI, Pester 5 installs beside the built-in 3.4 (Context7: pester
+installation). Pin Pester and PSScriptAnalyzer, commit the analyzer
+settings file, and fail on analyzer errors.
 
-In a mixed project run both suites and keep both reports. Before trusting
-a report, prove that a failing fixture produces a failed test.
+In a mixed project run both suites and keep both JUnit reports. Before
+trusting a report, prove that a failing fixture produces a failed test.
+
+B11 comment cleanup keeps shebangs, ShellCheck directives and `#Requires`.
+PowerShell shares the `#` line comment and also has `<# ... #>` blocks; use
+the Bash grammar only for Bash.
