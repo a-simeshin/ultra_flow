@@ -1,4 +1,5 @@
 import json
+import os
 import shlex
 import shutil
 import subprocess
@@ -24,16 +25,18 @@ def invoke(bench, config, script, *args):
     fake.write_text(script)
     command = [sys.executable, str(bench / "run.py"), "--runtime", "claude-code", "--config", config,
                "--command", shlex.join([sys.executable, str(fake)]), *args]
-    return subprocess.run(command, cwd=bench, text=True, capture_output=True, check=True).stdout
+    return subprocess.run(command, cwd=bench, text=True, capture_output=True, check=True,
+                          env={**os.environ, "HOME": str(bench)}).stdout
 
 
 def test_repeats(bench):
     spec = tomllib.loads((bench / "tasks/demo/task.toml").read_text())
     output = invoke(bench, "bare", """
-import subprocess, sys
+import os, subprocess, sys
 from pathlib import Path
 
-home = Path.home()
+home = Path(os.environ['XDG_CACHE_HOME'])
+home.mkdir(exist_ok=True)
 assert not (home / 'marker').exists()
 (home / 'marker').touch()
 assert not Path('hidden').exists()
@@ -59,10 +62,10 @@ Path('calculator.py').write_text('def add(a, b): return a + b')
 
 def test_auto_and_failed_runtime(bench):
     output = invoke(bench, "uf", """
-import sys
+import os, sys
 from pathlib import Path
 
-marker = Path.home() / 'auto'
+marker = Path(os.environ['XDG_CACHE_HOME'] + '-auto')
 if sys.argv[1] == '/ultra_flow:auto':
     marker.touch()
 else:
