@@ -11,7 +11,6 @@ from pathlib import Path
 from ultra_flow import approval, coexist, config, config_set, state
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.b11 import published_library_warning
-from ultra_flow.principles.doctor import TIMEOUT
 from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, Project
 from ultra_flow.run import run_project_command
@@ -214,7 +213,7 @@ def _inspect(project):
                 continue
             cmd = candidates[kind]
             if cmd not in results:
-                result = run_project_command(project, kind, cmd, TIMEOUT)
+                result = run_project_command(project, kind, cmd)
                 results[cmd] = {"exit_code": result.exit_code, "duration": result.duration}
             target, runs = entry, entry["results"]
             label = kind
