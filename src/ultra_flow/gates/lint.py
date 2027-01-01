@@ -62,6 +62,12 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
             problems.append(f"{result['action']}: {result['reason']}")
         else:
             print(f"{name}: {result['reason']}", file=sys.stderr)
+    # ponytail: an OpenSpec change without a Class line keeps the legacy XS default and is not floor-checked
+    proposal = change / "proposal.md"
+    declared = contract["source"] != "openspec" or proposal.is_file() and any(
+        line.strip().startswith("Class:") for line in proposal.read_text(encoding="utf-8").splitlines())
+    if declared and (problem := size.below_floor(p.root, contract)):
+        problems.append(problem)
     cls, _ = size.classify(p.root, model.files(contract))
     if cls in ("M", "L") and not (change / "delta.html").is_file():
         problems.append(f"class {cls}: delta.html is missing")

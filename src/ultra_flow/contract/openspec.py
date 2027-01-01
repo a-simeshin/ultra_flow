@@ -82,7 +82,7 @@ def convert(p: project.Project, name: str) -> None:
         "name": name,
         "source": "openspec",
         "mode": "owner",
-        "class": "XS",
+        "class": "XS",  # the proposal's Class line overrides it below
         "limits": {},
         "issue": None,
         "base_sha": head.stdout.strip(),
@@ -91,6 +91,9 @@ def convert(p: project.Project, name: str) -> None:
         "scenarios": scenarios(change),
     }
     proposal = change / "proposal.md"
+    declared = re.search(r"^\s*Class:\s*(XS|S|M|L)\b", proposal.read_text(encoding="utf-8"), re.MULTILINE) if proposal.is_file() else None
+    if declared:
+        contract["class"] = declared[1]
     waived = EXCEPTIONS.search(proposal.read_text(encoding="utf-8")) if proposal.is_file() else None
     if waived:  # a project page may override an enforced corporate page on these topics
         contract["knowledge_exceptions"] = sorted({t.strip().strip("`") for t in waived[1].split(",") if t.strip()})

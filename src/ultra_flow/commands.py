@@ -108,6 +108,7 @@ COMMANDS["archive"] = ("archive one OpenSpec change and check its scenarios reac
 COMMANDS["format"] = ("format changed files using project commands", formatting.add, formatting.run)
 COMMANDS["scope"] = ("check the working tree against a change after a builder returns", scope.add, scope.run)
 COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
+COMMANDS["class"] = ("the class floor of a change and its signals", size.add, size.run)
 COMMANDS["bug"] = ("draft an issue for a uf internal error; uf sends nothing", failures.add_bug, failures.bug)
 COMMANDS["principles"] = ("list principles and their enforcement modes", principles_cli.add, principles_cli.run)
 COMMANDS["plan-exec"] = ("print the engine-neutral execution plan of an approved change", plan_exec.add, plan_exec.run)
