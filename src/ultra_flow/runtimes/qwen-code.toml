@@ -1,0 +1,66 @@
+# Qwen Code 0.36.0, docs/users/{features/hooks,features/headless,extension/introduction}.md
+id = "qwen-code"
+tested = ">=0.36.0,<0.37"
+config_dir = "~/.qwen"
+config_env = "QWEN_HOME"
+local_dir = ".qwen"
+namespace = "flat"
+command_style = "/x"
+hooks = ["SessionStart", "UserPromptSubmit", "UserPromptExpansion", "PreToolUse", "PostToolUse", "Stop"]
+dialect = "gigacode"
+version_command = ["qwen", "--version"]
+hook_form = "exec"
+path_keys = ["file_path", "notebook_path"]
+hook_timeout_seconds = 10
+on_failure = "block (onFailure: block on synchronous PreToolUse)"
+usage = "unverified"
+hooks_in_sandbox = "unverified"
+notes = """
+Use settings.json, commands/*.md, agents/*.md and skills/*/SKILL.md under the config directory.
+Project hooks may require interactive approval. User hooks also cover starts outside the project.
+The runtime lists 23 events. Command hooks accept args and timeouts in seconds.
+Use Qwen Code 0.36.x for this adapter. Older 0.14.5 lacks exec args, onFailure and QWEN_HOME.
+The live bench accepts OPENAI_API_KEY, OPENAI_BASE_URL and OPENAI_MODEL for compatible providers.
+"""
+
+[stop]
+message = "last_assistant_message"
+continued = "stop_hook_active"
+
+[tool_map]
+write_file = "write"
+edit = "edit"
+notebook_edit = "notebook_edit"
+skill = "skill"
+agent = "agent"
+read_file = "read"
+run_shell_command = "shell"
+
+[wait_defaults]
+ci = 480
+
+[live]
+run = ["qwen", "-p", "{prompt}", "--approval-mode", "auto-edit", "-o", "text", "--include-directories", "{proj}"]
+home_env = "QWEN_HOME"
+install = "user-settings"
+
+[facts]
+# E7 facts, see claude-code.toml. Values from the backlog tables wait for live checks (E7-03 onward).
+status = "conditional"
+skill_hookable = { status = "unverified" }
+expansion_hookable = { status = "unverified" }
+composition = { status = "unverified" }
+loop_events = { status = "unverified" }
+subagents = { status = "unverified", value = "agent, forks" }
+parallel_isolation = { status = "unverified", value = "per-call worktree isolation" }
+engine = { status = "unverified", value = "workflow scripts, tools.workflowsEnabled or QWEN_CODE_ENABLE_WORKFLOWS=1, disable wins" }
+headless = { status = "unverified", value = "-p --output-format json --resume <id>" }
+tier_m = { status = "unverified", value = "1 with workflows, otherwise 2" }
+usage = { status = "unverified" }
+hooks_in_sandbox = { status = "unverified" }
+teammate_enable = { status = "unverified" }
+
+[facts.requirements]
+block = { status = "unverified" }
+artifact = { status = "unverified" }
+prompt_text = { status = "unverified" }

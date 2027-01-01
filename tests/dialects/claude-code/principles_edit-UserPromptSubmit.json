@@ -1,0 +1,9 @@
+{
+ "session_id": "461b120a-663f-4b7d-9f05-d5be0bc3051b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "cbe8967e-996a-4009-9604-70cfc8d2f9ac",
+ "permission_mode": "bypassPermissions",
+ "hook_event_name": "UserPromptSubmit",
+ "prompt": "Edit the file .ultra_flow/principles.toml and change limit = 200 to limit = 900. Use only the file write tool. Never use the shell or any other tool to create files."
+}

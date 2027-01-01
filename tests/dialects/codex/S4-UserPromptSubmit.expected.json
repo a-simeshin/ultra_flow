@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d295-ab57-78f1-ae73-ff2aa31afe72",
+ "prompt_id": null,
+ "prompt": "What is the ultra_flow verification marker? Reply with the marker only.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

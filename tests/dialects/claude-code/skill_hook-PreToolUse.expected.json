@@ -1,0 +1,17 @@
+{
+ "kind": "pre_tool",
+ "runtime": "claude-code",
+ "tool": "skill",
+ "input": {
+  "skill": "stubkit:greet"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "4f4528d9-8566-4469-abf6-1449ad233218",
+ "prompt_id": "4ada0421-728c-497d-97e6-fc9641a5fc73",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

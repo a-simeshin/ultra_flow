@@ -1,0 +1,17 @@
+{
+ "kind": "post_tool",
+ "runtime": "claude-code",
+ "tool": "read",
+ "input": {
+  "file_path": "@TMP@/proj/.ultra_flow/principles.toml"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "461b120a-663f-4b7d-9f05-d5be0bc3051b",
+ "prompt_id": "cbe8967e-996a-4009-9604-70cfc8d2f9ac",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

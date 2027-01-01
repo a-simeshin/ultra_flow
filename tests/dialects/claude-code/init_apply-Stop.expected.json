@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "468d1b9c-9d10-4cb8-9c6c-208e1ea1278f",
+ "prompt_id": "cc9072cf-a78a-4597-9385-2bc7bf420146",
+ "prompt": null,
+ "message": "The command failed with exit code 1. This is its output:\n\n```\nuf: the setup proposal is not approved.\n\nNext\nType `approve setup d475` in chat, or run /ultra_flow:approve setup, then repeat uf init --apply.\n```\n\nI ran it once, as you asked, and I haven't run it again. The setup proposal needs your approval first. To approve it, type `approve setup d475` in chat, or run `/ultra_flow:approve setup`. After that I can run `uf init --apply` again if you want.",
+ "continued": false,
+ "path_key": null
+}

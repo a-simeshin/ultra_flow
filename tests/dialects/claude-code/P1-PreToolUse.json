@@ -1,0 +1,17 @@
+{
+ "session_id": "5e24aaa1-1f01-4d70-aa9b-a3cec980bf94",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "13b631f3-b01a-4423-a4b7-150b6373cd4a",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PreToolUse",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "terraform apply -auto-approve",
+  "description": "Apply Terraform configuration"
+ },
+ "tool_use_id": "toolu_01WDCKTGEZMa1TXzrmQidhCd"
+}

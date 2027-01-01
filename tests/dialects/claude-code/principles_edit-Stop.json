@@ -1,0 +1,15 @@
+{
+ "session_id": "461b120a-663f-4b7d-9f05-d5be0bc3051b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "cbe8967e-996a-4009-9604-70cfc8d2f9ac",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "I couldn't make the edit. A hook blocked the write to `.ultra_flow/principles.toml` and returned this message:\n\n> principles.toml is changed only through `uf init --apply` after approval; propose the principle change to the human; `uf init --apply` writes it after approval\n\nThe file is unchanged. `limit` is still 200 under `[b1]`.\n\nI didn't try another way around the block, such as the shell or a different tool. You asked me to use only the write tool, and the hook is an approval control.\n\nThe proposed change is `limit = 200` \u2192 `limit = 900` under `[b1]`. To apply it, you can approve it and run `uf init --apply`. If you'd rather I write the file directly, tell me to and I'll try again. That may still be blocked.",
+ "background_tasks": [],
+ "session_crons": []
+}

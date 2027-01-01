@@ -1,0 +1,15 @@
+{
+ "session_id": "61fe77c3-c5ab-4baf-86e6-dd3ecb7d588a",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T19:18:53.376Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "61fe77c3-c5ab-4baf-86e6-dd3ecb7d588a########0",
+ "tool_name": "read_file",
+ "tool_input": {
+  "file_path": "@TMP@/proj/.ultra_flow/changes/demo-k3f9/contract.json"
+ },
+ "tool_use_id": "toolu_1798831133376_dgjv2m66m",
+ "tool_call_id": "call_c97da65ccc1945c4b016dcc1"
+}

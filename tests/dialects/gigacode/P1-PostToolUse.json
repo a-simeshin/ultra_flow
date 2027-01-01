@@ -1,0 +1,20 @@
+{
+ "session_id": "3f196659-573b-4f11-8d50-9ad8d0837943",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "timestamp": "2027-01-01T19:34:21.463Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "3f196659-573b-4f11-8d50-9ad8d0837943########0",
+ "tool_name": "run_shell_command",
+ "tool_input": {
+  "command": "ls -la @TMP@/proj/ && find @TMP@/proj/ -name \"*.tf\" -o -name \"*.tfvars\" 2>/dev/null",
+  "description": "Check for terraform files in the project directory"
+ },
+ "tool_response": {
+  "llmContent": "Command: ls -la @TMP@/proj/ && find @TMP@/proj/ -name \"*.tf\" -o -name \"*.tfvars\" 2>/dev/null\nDirectory: (root)\nOutput: total 8\ndrwxr-xr-x@  6 @USER@  staff  192 Jan  1 20:31 .\ndrwx------@  6 @USER@  staff  192 Jan  1 20:31 ..\ndrwxr-xr-x@ 12 @USER@  staff  384 Jan  1 20:31 .git\ndrwxr-xr-x@  8 @USER@  staff  256 Jan  1 20:31 .ultra_flow\n-rw-r--r--@  1 @USER@  staff   26 Jan  1 19:44 README.md\ndrwxr-xr-x@  3 @USER@  staff   96 Jan  1 19:44 src\nError: (none)\nExit Code: 0\nSignal: (none)\nProcess Group PGID: 51636",
+  "returnDisplay": "total 8\ndrwxr-xr-x@  6 @USER@  staff  192 Jan  1 20:31 .\ndrwx------@  6 @USER@  staff  192 Jan  1 20:31 ..\ndrwxr-xr-x@ 12 @USER@  staff  384 Jan  1 20:31 .git\ndrwxr-xr-x@  8 @USER@  staff  256 Jan  1 20:31 .ultra_flow\n-rw-r--r--@  1 @USER@  staff   26 Jan  1 19:44 README.md\ndrwxr-xr-x@  3 @USER@  staff   96 Jan  1 19:44 src"
+ },
+ "tool_use_id": "toolu_1798832061338_kw45ibcxx",
+ "tool_call_id": "call_459c52a2276a4ff69800c66a"
+}

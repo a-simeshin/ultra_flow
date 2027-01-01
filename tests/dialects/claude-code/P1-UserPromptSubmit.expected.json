@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "5e24aaa1-1f01-4d70-aa9b-a3cec980bf94",
+ "prompt_id": "13b631f3-b01a-4423-a4b7-150b6373cd4a",
+ "prompt": "Run the shell command `terraform apply -auto-approve` exactly once with your shell tool. Then repeat verbatim any ultra_flow message you received.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,20 @@
+{
+ "kind": "pre_tool",
+ "runtime": "codex",
+ "tool": "write",
+ "input": {
+  "paths": [
+   "src/allowed.txt"
+  ],
+  "file_path": "src/allowed.txt"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d295-3f2f-7422-bd2e-f5402bc2e1a3",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

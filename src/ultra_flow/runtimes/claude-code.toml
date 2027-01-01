@@ -1,4 +1,4 @@
-# Facts verified by bench/live.py on 2026-12-31 (prototype E8), Claude Code 2.1.330.
+# Facts verified by bench/live.py on 2026-12-31 (prototype E8) and 2027-01-01 (E7-03, all 19 scenarios), Claude Code 2.1.330.
 # Workflow facts verified on 2027-01-01 with Claude Code 2.1.330 (docs/spikes/e11-claude-workflow.md).
 id = "claude-code"
 tested = ">=2.1.330,<2.2"
@@ -72,10 +72,13 @@ subagents = { status = "verified", value = "Agent, parallel, background", eviden
 parallel_isolation = { status = "verified", value = "isolation: worktree", evidence = "https://code.claude.com/docs/en/sub-agents" }
 engine = { status = "verified", value = "Workflow (agent(), parallel(), pipeline())", evidence = "https://code.claude.com/docs/en/workflows" }
 headless = { status = "verified", value = "claude -p --output-format json --resume", evidence = "https://code.claude.com/docs/en/headless" }
-tier_m = { status = "unverified", value = 1 }
-usage = { status = "unverified" }
+# Tier 1: the Workflow engine runs the plan, and its agents hit uf hooks (docs/spikes/e11-claude-workflow.md).
+tier_m = { status = "verified", value = 1, evidence = "https://code.claude.com/docs/en/workflows" }
+# Assistant entries of the session transcript carry message.usage (input, cache and output tokens); checked on the S1 run.
+usage = { status = "verified", value = "transcript", evidence = "bench/results/live-claude-code.json#S1" }
 hooks_in_sandbox = { status = "verified", evidence = "https://code.claude.com/docs/en/sandboxing" }
-teammate_enable = { status = "unverified", value = "enabledPlugins and extraKnownMarketplaces in .claude/settings.json" }
+# extraKnownMarketplaces applies only after the teammate trusts the folder; until then no plugin is offered.
+teammate_enable = { status = "verified", value = "enabledPlugins and extraKnownMarketplaces in .claude/settings.json, after folder trust", evidence = "https://code.claude.com/docs/en/settings" }
 
 [facts.requirements]
 block = { status = "verified", evidence = "bench/results/live-claude-code.json#S1" }

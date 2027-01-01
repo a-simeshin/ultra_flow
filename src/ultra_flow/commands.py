@@ -19,10 +19,12 @@ from ultra_flow import (
     failures,
     formatting,
     init,
+    install,
     lifecycle,
     locate,
     lock,
     packs,
+    plan_exec,
     profile_cli,
     release,
     render,
@@ -95,6 +97,7 @@ def _hook(args: argparse.Namespace) -> int:
 
 
 COMMANDS["init"] = ("propose project settings for approval", init.add, init.run)
+COMMANDS["install"] = ("install a runtime adapter", install.add, install.run)
 COMMANDS["context"] = ("select OKF pages by task tags", context.add, context.run)
 COMMANDS["ci"] = ("print CI templates", _ci_args, _ci)
 COMMANDS["hook"] = ("run a runtime hook: native event JSON on stdin", _hook_args, _hook)
@@ -107,6 +110,7 @@ COMMANDS["scope"] = ("check the working tree against a change after a builder re
 COMMANDS["size"] = ("classify a change from its planned files", size.add, size.run)
 COMMANDS["bug"] = ("draft an issue for a uf internal error; uf sends nothing", failures.add_bug, failures.bug)
 COMMANDS["principles"] = ("list principles and their enforcement modes", principles_cli.add, principles_cli.run)
+COMMANDS["plan-exec"] = ("print the engine-neutral execution plan of an approved change", plan_exec.add, plan_exec.run)
 COMMANDS["release"] = ("check that every manifest carries the package version", release.add, release.run)
 COMMANDS["build-adapters"] = ("render flow/ into src/ultra_flow/adapters/", render.add, render.run)
 COMMANDS["slot"] = ("show or list prompt slots", slot_cli.add, slot_cli.run)
@@ -200,9 +204,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.command:
         parser().print_help()
         return 0
-    if args.command not in ("hook", "init"):
+    if args.command not in ("hook", "init", "install"):
         _recover_b3(Path(args.project))
-    if args.command not in ("update", "hook", "init", "doctor", "install-route") and sys.stdin.isatty() and sys.stdout.isatty():
+    if args.command not in ("update", "hook", "init", "doctor", "install-route", "install") and sys.stdin.isatty() and sys.stdout.isatty():
         update.check(Path(args.project))
     return COMMANDS[args.command][2](args)
 

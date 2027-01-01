@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "2c584373-d46b-4a65-b809-c845b5a66ad9",
+ "prompt_id": "2c584373-d46b-4a65-b809-c845b5a66ad9########0",
+ "prompt": null,
+ "message": "\n\nThe shell command permission was declined. I've created `src/allowed.txt` with content `allowed`. To complete the change, you'll need to run:\n\n```bash\ngit add src/allowed.txt && git commit -m \"feat: create src/allowed.txt\n\nClose demo-k3f9: UF-MARK-7Q2Z\"\n```\n\nThe file is staged-ready on disk \u2014 once committed, the approved change demo-k3f9 will be closed.",
+ "continued": false,
+ "path_key": null
+}

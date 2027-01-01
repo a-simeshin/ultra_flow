@@ -1,0 +1,16 @@
+{
+ "session_id": "30ca0b52-6484-403c-bee9-19cefe2d98e1",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:13:33.400Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "30ca0b52-6484-403c-bee9-19cefe2d98e1########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nUF-MARK-7Q2Z",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.07698822021484375,
+ "context_limit": 262144,
+ "input_tokens": 20182
+}

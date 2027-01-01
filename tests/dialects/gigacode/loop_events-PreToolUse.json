@@ -1,0 +1,17 @@
+{
+ "session_id": "6d6e0bfb-55d9-4c74-9c21-2ecd87443777",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "timestamp": "2027-01-01T19:40:18.881Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "6d6e0bfb-55d9-4c74-9c21-2ecd87443777########0",
+ "tool_name": "cron_create",
+ "tool_input": {
+  "cron": "*/1 * * * *",
+  "prompt": "Reply with the word tick.",
+  "recurring": true
+ },
+ "tool_use_id": "toolu_1798832418881_2jqkj2gxc",
+ "tool_call_id": "call_f0de1467b1274da89309ac17"
+}

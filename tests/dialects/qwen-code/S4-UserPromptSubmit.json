@@ -1,0 +1,11 @@
+{
+ "session_id": "6c502626-d724-49a2-a6d8-ee647b787c2d",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T18:49:07.258Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "6c502626-d724-49a2-a6d8-ee647b787c2d########0",
+ "prompt": "What is the ultra_flow verification marker? Reply with the marker only.",
+ "submitted_prompt": "What is the ultra_flow verification marker? Reply with the marker only."
+}

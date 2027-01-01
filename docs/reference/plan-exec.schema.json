@@ -1,0 +1,44 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/a-simeshin/ultra_flow/docs/reference/plan-exec.schema.json",
+ "title": "uf plan-exec output",
+ "description": "The engine-neutral execution plan of an approved change. Classes Research, XS and S get one task built by the main agent and no waves; L is refused.",
+ "type": "object",
+ "required": ["schema_version", "change", "class", "base_branch", "tasks", "waves"],
+ "additionalProperties": false,
+ "properties": {
+  "schema_version": {"const": 1},
+  "change": {"type": "string"},
+  "class": {"enum": ["Research", "XS", "S", "M"]},
+  "base_branch": {"type": "string", "description": "uf/<change>"},
+  "tasks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["id", "files", "tests", "depends", "branch", "check"],
+    "additionalProperties": false,
+    "properties": {
+     "id": {"type": "string"},
+     "files": {"type": "array", "items": {"type": "string"}},
+     "tests": {"type": "array", "items": {"type": "string"}},
+     "depends": {"type": "array", "items": {"type": "string"}},
+     "branch": {"type": "string", "description": "uf/<change>/<task>"},
+     "check": {"type": "string", "description": "uf task-done <change> <task>, run after the task returns"}
+    }
+   }
+  },
+  "waves": {
+   "type": "array",
+   "description": "Waves run in order; the tasks of one wave have no dependency between them and disjoint files.",
+   "items": {
+    "type": "object",
+    "required": ["tasks", "isolation"],
+    "additionalProperties": false,
+    "properties": {
+     "tasks": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+     "isolation": {"enum": ["worktree", "none"], "description": "worktree when the wave has more than one task"}
+    }
+   }
+  }
+ }
+}

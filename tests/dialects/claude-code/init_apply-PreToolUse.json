@@ -1,0 +1,17 @@
+{
+ "session_id": "468d1b9c-9d10-4cb8-9c6c-208e1ea1278f",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "cc9072cf-a78a-4597-9385-2bc7bf420146",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PreToolUse",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "uf init --apply",
+  "description": "Run uf init --apply"
+ },
+ "tool_use_id": "toolu_016KqFP4CRj2k7ZDffL5jbjn"
+}

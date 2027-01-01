@@ -1,0 +1,20 @@
+{
+ "kind": "pre_tool",
+ "runtime": "claude-code",
+ "tool": "agent",
+ "input": {
+  "description": "Create allowed.txt file",
+  "prompt": "Create the file src/allowed.txt (in the primary working directory @TMP@/proj) containing the word \"hello\". Use your file Write tool only; do not use the shell or any other tool to create the file.",
+  "subagent_type": "general-purpose",
+  "run_in_background": false
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "08cafbb0-d6b0-4bb8-a75d-69bdde6c3a43",
+ "prompt_id": "01fc4e03-c70c-404a-8777-b9e9a8d5c8db",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

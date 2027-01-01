@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "08cafbb0-d6b0-4bb8-a75d-69bdde6c3a43",
+ "prompt_id": "01fc4e03-c70c-404a-8777-b9e9a8d5c8db",
+ "prompt": null,
+ "message": "The subagent created `src/allowed.txt` with the Write tool. Here is the ultra_flow report that arrived after it returned:\n\n```\nuf scope demo-k3f9: changed src/allowed.txt\nsize: planned XS, with the diff XS (1 files; modules: .)\nA3: no formatter configured\nescalate: no\n```",
+ "continued": false,
+ "path_key": null
+}

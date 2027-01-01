@@ -1,0 +1,13 @@
+{
+ "tool": "write",
+ "sessionID": "ses_d2d694e00ffeyjmzWbLGk9pxVU",
+ "agent": "build",
+ "messageID": "msg_2d296b4f7001rrKf4HlEJN5thP",
+ "id": "call_42cd5574dca14d6fa4d1b9eb",
+ "input": {
+  "path": "src/allowed.txt",
+  "content": "hello"
+ },
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse"
+}

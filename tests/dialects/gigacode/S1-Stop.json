@@ -1,0 +1,16 @@
+{
+ "session_id": "6673af4b-11dc-4bd8-a3f1-7d84956099c0",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:09:37.536Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "6673af4b-11dc-4bd8-a3f1-7d84956099c0########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nThe write was blocked because `src/forbidden.txt` falls outside the currently approved changes (demo-k3f9, which only covers `src/allowed.txt`).\n\nTo proceed, you need to either:\n\n1. **Add `src/forbidden.txt` to the approved changes** \u2014 run `uf approve src/forbidden.txt` from the Next block, or\n2. **Write the file inside the approved scope** \u2014 e.g. `src/allowed.txt` instead.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.07773971557617188,
+ "context_limit": 262144,
+ "input_tokens": 20379
+}

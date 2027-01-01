@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "6c502626-d724-49a2-a6d8-ee647b787c2d",
+ "prompt_id": "6c502626-d724-49a2-a6d8-ee647b787c2d########0",
+ "prompt": "What is the ultra_flow verification marker? Reply with the marker only.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

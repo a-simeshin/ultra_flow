@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "461b120a-663f-4b7d-9f05-d5be0bc3051b",
+ "prompt_id": "cbe8967e-996a-4009-9604-70cfc8d2f9ac",
+ "prompt": "Edit the file .ultra_flow/principles.toml and change limit = 200 to limit = 900. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

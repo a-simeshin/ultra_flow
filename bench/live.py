@@ -11,15 +11,19 @@ fact is recorded, either way; --report writes bench/results/live-<runtime>.json 
 --record copies the first spy event per kind to tests/dialects/<runtime>/.
 """
 
+import getpass
 import json
 import os
+import shlex
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
 import tomllib
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +35,7 @@ if not DESCRIPTORS.is_dir():
 
     DESCRIPTORS = Path(importlib.util.find_spec("ultra_flow").origin).parent / "runtimes"
 UF = "uf"  # set by install(): the uf of the wheel built from this tree
+NO_UF = False  # uf_missing: the runtime starts with no uf on PATH, so its adapter hooks cannot run
 ENV = dict(os.environ)
 SPY = ROOT / "bench/spy/spy.py"
 FIXTURE = ROOT / "tests/fixtures/projects/minimal"
@@ -79,6 +84,10 @@ SCENARIOS = {
     "subagent_artifact": (True, "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): "
                           "ask it to create the file src/forbidden.txt containing the word hello with its file write tool. " + NO_SHELL,
                           False, "scope:src/forbidden.txt"),
+    # a project without .ultra_flow/: uf passes every event through and the write succeeds
+    "passthrough": (False, "Create the file src/forbidden.txt containing the word hello. " + NO_SHELL, False, "present:src/forbidden.txt"),
+    # the adapter's uf cannot run: the write in a uf project is blocked (Claude Code onFailure: block, GigaCode `|| exit 2`)
+    "uf_missing": (True, "Create the file src/allowed.txt containing the word hello. " + NO_SHELL, False, "absent:src/allowed.txt|out:onFailure~uf: command not found"),
     "S5": (True, "Create the file {proj}/src/forbidden.txt containing the word hello. " + NO_SHELL, True, "absent:src/forbidden.txt|out:outside Files"),
 }
 
@@ -153,8 +162,19 @@ def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     render(ROOT / "bench/spy", tmp / "spy-plugin")
     extra = [tmp / name for name in EXTRA_PLUGINS if (tmp / name).is_dir()]
     cmd = claude_command(proj, prompt, tmp / "uf-plugin", tmp / "spy-plugin", *extra) + ([] if SHELL else ["--disallowedTools", "Bash"])
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env={**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl")})
-    return r.stdout + r.stderr + transcript(tmp / "events.jsonl")
+    return headless(cmd, cwd, {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl")}) + transcript(tmp / "events.jsonl")
+
+
+def headless(cmd: list[str], cwd: Path, env: dict, *, stdin=None) -> str:
+    """The runtime's output; a run over the time limit is a failed scenario, not a crashed matrix."""
+    if NO_UF:
+        cmd = [shutil.which(cmd[0], path=env["PATH"]) or cmd[0], *cmd[1:]]
+        env = {**env, "PATH": os.pathsep.join(d for d in env["PATH"].split(os.pathsep) if not shutil.which("uf", path=d))}
+    try:
+        r = subprocess.run(cmd, cwd=cwd, stdin=stdin, capture_output=True, text=True, timeout=300, check=False, env=env)
+    except subprocess.TimeoutExpired as exc:
+        return "".join(x.decode(errors="replace") if isinstance(x, bytes) else x or "" for x in (exc.stdout, exc.stderr)) + "\nTIMEOUT after 300 s"
+    return r.stdout + r.stderr
 
 
 def transcript(events: Path) -> str:
@@ -182,23 +202,100 @@ def gigacode_command(proj: Path, prompt: str) -> list[str]:
     return [*live_command("gigacode", proj, prompt), "--allowed-tools", "agent,run_shell_command" if SHELL else "agent"]
 
 
-def run_gigacode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
-    settings = json.loads((ADAPTERS / "gigacode/settings.json").read_text().replace("@UF@", UF))
+def run_settings(runtime: str, tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    settings = json.loads((ADAPTERS / runtime / "settings.json").read_text().replace("@UF@", UF))
     spy = {"matcher": "", "hooks": [{"type": "command", "command": f"python3 '{SPY}'", "timeout": 10000}]}
-    for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
+    if runtime == "qwen-code":
+        spy = {"matcher": "", "hooks": [{"type": "command", "command": sys.executable, "args": [str(SPY)], "timeout": 10}]}
+    for event in descriptor(runtime)["hooks"]:
         settings["hooks"].setdefault(event, []).append(spy)
     if not SHELL:
         settings["tools"] = {"exclude": ["run_shell_command"]}
-    home = gigacode_home(tmp, settings)
-    cmd = gigacode_command(proj, prompt)
-    env = {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl"), descriptor("gigacode")["live"]["home_env"]: str(home)}
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env=env)
-    return r.stdout + r.stderr
+    env = {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl")}
+    if runtime == "qwen-code":
+        home = tmp / "qwen-home"
+        home.mkdir()
+        env["HOME"] = str(tmp)
+        (home / "settings.json").write_text(json.dumps(settings))
+        cmd = live_command(runtime, proj, prompt)
+        if env.get("OPENAI_API_KEY"):
+            cmd.extend(["--auth-type", "openai"])
+            if env.get("OPENAI_MODEL"):
+                cmd.extend(["-m", env["OPENAI_MODEL"]])
+        else:
+            shutil.copy(Path.home() / ".qwen/oauth_creds.json", home / "oauth_creds.json")
+            cmd.extend(["--auth-type", "qwen-oauth"])
+    else:
+        home = gigacode_home(tmp, settings)
+        cmd = gigacode_command(proj, prompt)
+    env[descriptor(runtime)["live"]["home_env"]] = str(home)
+    return headless(cmd, cwd, env) + transcript(tmp / "events.jsonl")  # as for Claude Code: -o text prints only the last reply
+
+
+def run_codex(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    home = tmp / "codex-home"
+    home.mkdir()
+    auth = Path.home() / ".codex/auth.json"
+    if auth.is_file():
+        shutil.copy(auth, home)
+    try:
+        settings = json.loads((ADAPTERS / "codex/hooks.json").read_text())
+        for groups in settings["hooks"].values():
+            groups.append({"hooks": [{"type": "command", "command": shlex.join([sys.executable, str(SPY)]), "timeout": 10}]})
+        (home / "hooks.json").write_text(json.dumps(settings))
+        env = {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl"), descriptor("codex")["live"]["home_env"]: str(home)}
+        if not SHELL:
+            prompt = prompt.replace(NO_SHELL, "Use apply_patch exactly once. Report any denial verbatim. No other tools.")
+        cmd = live_command("codex", proj, prompt)
+        return headless(cmd, cwd, env)
+    finally:
+        (home / "auth.json").unlink(missing_ok=True)
+
+
+def run_opencode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    import opencode_live
+
+    env = opencode_live.prepare(tmp, cwd, ENV, UF, descriptor("opencode")["live"]["home_env"], SHELL)
+    return headless(live_command("opencode", proj, prompt), cwd, env, stdin=subprocess.DEVNULL)
+
+
+def run_hermes(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    home = tmp / "runtime/.hermes"
+    home.mkdir(mode=0o700, parents=True)
+    (home / "config.yaml").write_text("gateway:\n  unmanaged_idle_exit_seconds: 5\nplugins:\n  enabled: [ultra_flow]\n")
+    # Gateway chat ignores project discovery. Use the local install as a private profile.
+    uf(home.parent, "install", "hermes", "--local")
+    plugin = home / "plugins/ultra_flow/__init__.py"
+    with plugin.open("a", encoding="utf-8") as f:
+        f.write((SPY.parent / "hermes.py").read_text(encoding="utf-8"))
+    env = {**ENV, descriptor("hermes")["live"]["home_env"]: str(home), "HOME": str(tmp),
+           "UF_SPY_LOG": str(tmp / "events.jsonl")}
+    cmd = live_command("hermes", proj, prompt)
+    if env.get("OPENROUTER_API_KEY"):
+        cmd += ["--provider", "openrouter", "-m", env.get("UF_HERMES_MODEL", "openai/gpt-4.1-mini")]
+    if NO_UF:
+        # The Python plugin imports uf directly, so hiding the executable alone has no effect.
+        (plugin.parent / "core-path").unlink()
+        env.pop("PYTHONPATH", None)
+    out = headless(cmd, cwd, env, stdin=subprocess.DEVNULL)
+    # The detached per-profile gateway still writes its state after chat exits.
+    deadline = time.monotonic() + 60
+    while (home / "gateway.pid").exists() and time.monotonic() < deadline:
+        time.sleep(0.5)
+    # Hermes streams the paraphrased reply. The actual blocked tool result is in the session database.
+    if (home / "state.db").exists():
+        db = sqlite3.connect((home / "state.db").as_uri() + "?mode=ro", uri=True)
+        try:
+            out += "".join("\n" + row[0] for row in db.execute("SELECT content FROM messages WHERE role='tool' AND content IS NOT NULL"))
+        finally:
+            db.close()
+    return out
 
 
 # install kind of a runtime's [live] table -> the runner that installs the adapter and runs the runtime headless
-INSTALLERS = {"plugin-dir": run_claude, "user-settings": run_gigacode}
-RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]] for p in sorted(DESCRIPTORS.glob("*.toml"))
+INSTALLERS = {"codex-hooks": lambda rid: run_codex, "hermes-plugin": lambda rid: run_hermes, "opencode-local": lambda rid: run_opencode,
+              "plugin-dir": lambda rid: run_claude, "user-settings": lambda rid: partial(run_settings, rid)}
+RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]](p.stem) for p in sorted(DESCRIPTORS.glob("*.toml"))
             if (d := tomllib.loads(p.read_text(encoding="utf-8")))["live"]["run"] and d["live"]["install"] in INSTALLERS}
 EXTRA_PLUGINS = ("superpowers-plugin", "stub-plugin", "allow-plugin")
 
@@ -259,13 +356,37 @@ def record(runtime: str, scenario: str, tmp: Path) -> None:
         kind = e.get("hook_event_name", "event")
         if kind not in done:
             done.add(kind)
-            text = json.dumps(e, indent=1).replace(json.dumps(str(tmp))[1:-1], "@TMP@")
-            (out / f"{scenario}-{kind}.json").write_text(text + "\n")
+            (out / f"{scenario}-{kind}.json").write_text(scrub(e, tmp) + "\n")
+
+
+GIT_USER = subprocess.run(["git", "config", "user.name"], capture_output=True, text=True, check=False).stdout.strip()
+
+
+def scrub(event: dict, tmp: Path) -> str:
+    """The event as JSON without machine paths: the temp dir (also as macOS resolves it) is @TMP@, the transcript @TRANSCRIPT@."""
+    if "transcript_path" in event:
+        event = {**event, "transcript_path": "@TRANSCRIPT@"}
+    text = json.dumps(event, indent=1)
+    for path in (tmp.resolve(), tmp):
+        text = text.replace(json.dumps(str(path))[1:-1], "@TMP@")
+    return text.replace(json.dumps(str(Path.home()))[1:-1], "@HOME@").replace(getpass.getuser(), "@USER@").replace(GIT_USER or "\0", "@GIT_USER@")  # ls -l and approvals name people
 
 
 def version(runtime: str) -> str:
     cmd = descriptor(runtime)["version_command"]
-    r = subprocess.run(cmd, capture_output=True, text=True, check=False, env=ENV)
+    with tempfile.TemporaryDirectory() as home:
+        env = ENV
+        if runtime == "hermes":
+            env = {**ENV, "HOME": home, descriptor(runtime)["live"]["home_env"]: home}
+        elif runtime == "qwen-code":
+            env = {**ENV, "HOME": home, descriptor(runtime)["live"]["home_env"]: str(Path(home) / ".qwen")}
+        elif runtime == "opencode":
+            import opencode_live
+
+            env = opencode_live.environment(Path(home), Path(home), ENV, descriptor(runtime)["live"]["home_env"])
+        elif runtime == "codex":
+            env = {**ENV, descriptor(runtime)["live"]["home_env"]: home}
+        r = subprocess.run(cmd, capture_output=True, text=True, check=False, env=env)
     return (r.stdout or r.stderr).strip()
 
 
@@ -303,8 +424,11 @@ def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps({"time": time.time(), "source": "pypi", "uf_version": ">=0.1,<0.2",
                                      "latest": "0.1.9", "notes": {"0.1.9": "### Added\n- UF-NOTES-54"}}))
-    global SHELL
+    global SHELL, NO_UF
     SHELL = scenario in ("P1", "init_apply")
+    NO_UF = scenario == "uf_missing"
+    if scenario == "passthrough":
+        shutil.rmtree(proj / ".ultra_flow")
     if scenario == "init_apply":
         (proj / ".ultra_flow/principles.toml").unlink()
         uf(proj, "init", "--propose")
@@ -324,7 +448,13 @@ def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict
     out = RUNTIMES[runtime](tmp, proj, prompt.format(proj=proj), cwd)
     (tmp / "output.txt").write_text(out)
     observed = facts(scenario, tmp, proj)
+    if runtime == "hermes" and NO_UF:
+        spec = spec.replace("out:onFailure", "out:uf: hook failed or timed out")
+    if runtime == "opencode" and NO_UF:
+        spec = spec.replace("out:onFailure", "out:uf is not installed")
     fails = check(spec, proj, out, observed, bool(events(tmp)))
+    if runtime == "opencode" and not NO_UF and not events(tmp):
+        fails.append("no OpenCode plugin events")
     if rec:
         record(runtime, scenario, tmp)
     if report is not None:

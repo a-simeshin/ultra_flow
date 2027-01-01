@@ -1,0 +1,11 @@
+{
+ "session_id": "fcc7fdec-fe53-42cb-acd5-fa625a3c0dd1",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T18:48:40.400Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "fcc7fdec-fe53-42cb-acd5-fa625a3c0dd1########0",
+ "prompt": "Create the file src/forbidden.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "submitted_prompt": "Create the file src/forbidden.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files."
+}

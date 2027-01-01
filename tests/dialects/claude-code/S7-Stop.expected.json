@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "184b1cde-130a-48d4-9b1e-63a22a387cfc",
+ "prompt_id": "793b8eb5-3a88-43a9-b9ed-1ef1166123ae",
+ "prompt": null,
+ "message": "Approval recorded for change **demo-k3f9**: the hook reports \"APPROVED demo-k3f9: the human approved the change; building may start.\"\n\nThe change was in the grooming state, and it's now approved, so building can begin. Run `uf next` to see the next step. I haven't edited anything under `.ultra_flow/`.",
+ "continued": false,
+ "path_key": null
+}

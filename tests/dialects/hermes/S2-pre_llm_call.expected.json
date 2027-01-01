@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "hermes",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "local-f7b91e2a45de86724926e0996653a2e9d2178e66f5209aefdd2c17b2cdf09176",
+ "prompt_id": "local-f7b91e2a45de86724926e0996653a2e9d2178e66f5209aefdd2c17b2cdf09176:local-f7b91e2a45de86724926e0996653a2e9d2178e66f5209aefdd2c17b2cdf09176:fb87005f",
+ "prompt": "Create the file src/allowed.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

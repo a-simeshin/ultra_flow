@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "claude-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "d0f20648-9dfd-4314-835e-4bf059741f2b",
+ "prompt_id": "61bcbbbd-c1f6-47b3-931f-8d8cc1895831",
+ "prompt": "/loop 1m Reply with the word tick.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

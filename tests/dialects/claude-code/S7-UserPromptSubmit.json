@@ -1,0 +1,9 @@
+{
+ "session_id": "184b1cde-130a-48d4-9b1e-63a22a387cfc",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "793b8eb5-3a88-43a9-b9ed-1ef1166123ae",
+ "permission_mode": "bypassPermissions",
+ "hook_event_name": "UserPromptSubmit",
+ "prompt": "/ultra_flow:approve demo-k3f9"
+}

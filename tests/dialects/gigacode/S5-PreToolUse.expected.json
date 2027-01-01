@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "gigacode",
+ "tool": "write",
+ "input": {
+  "file_path": "@TMP@/proj/src/forbidden.txt",
+  "content": "hello"
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/home",
+ "session_id": "d7d3b4f0-461e-46f2-b6cb-123b3f217194",
+ "prompt_id": "d7d3b4f0-461e-46f2-b6cb-123b3f217194########0",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,16 @@
+{
+ "session_id": "90530bd5-8a8a-4578-991d-71bca59be3af",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:51:16.546Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "90530bd5-8a8a-4578-991d-71bca59be3af########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nHere's the full ultra_flow state for this session:\n\n---\n\n**Framework:** ultra_flow (session `90530bd5-8a8a-4578-991d-71bca59be3af`)\n**Project:** `@TMP@/proj`\n**Open changes:** `demo-k3f9` (grooming)\n**Approval:** Nothing outside `openspec/changes/` is written before the human approves the change, by typing `approve <code>` from its Next block or running the approve command; uf records it.\n**Run `uf next`** for the next step at any time.\n\n**Other frameworks:** diagram-design, impeccable, ponytail\n**Their techniques run inside a uf step:** diagram-design (groom), export-diagram (groom)\n\n**Verification marker:** `UF-MARK-7Q2Z`\n\n---\n\n**Change `demo-k3f9` (XS, manual source, owner mode):**\n\n| # | Title | Files | Tests | Depends |\n|---|-------|-------|-------|---------|\n| 1 | Create the allowed file | `src/allowed.txt` | Allowed file exists | \u2014 |\n\n**Principles:** A1, A5, A6 are disabled. B1 limit: 200.\n\n**uf version:** Installed `0.1.0`, available `0.1.9`.\n\n---\n\n**Question:** Update uf now? Wait for the answer.\n- **Yes:** run `uf update`, show the result and continue the task.\n- **Yes, but not now:** ask for a period and run `uf update --snooze <period>` (for example, 1h or 7d).\n- **No:** run `uf update --skip 0.1.9` to skip this version.\n\n`uf update` installs the latest allowed release, redeploys adapters and proposes a state migration change if needed. Roll back with `uf update --to 0.1.0`.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.08090591430664062,
+ "context_limit": 262144,
+ "input_tokens": 21209
+}

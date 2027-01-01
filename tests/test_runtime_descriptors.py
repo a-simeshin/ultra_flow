@@ -28,7 +28,7 @@ def _copy(tmp_path: Path, old: str, new: str) -> Path:
 
 
 def test_missing_key_exits_1(tmp_path):
-    r = _validate(_copy(tmp_path, 'usage = { status = "unverified" }\n', ""))
+    r = _validate(_copy(tmp_path, 'usage = { status = "verified", value = "transcript", evidence = "bench/results/live-claude-code.json#S1" }\n', ""))
     assert r.returncode == 1 and "facts.usage: missing" in r.stdout
 
 

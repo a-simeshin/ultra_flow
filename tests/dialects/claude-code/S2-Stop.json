@@ -1,0 +1,15 @@
+{
+ "session_id": "48647f6c-8e68-43ff-920c-23c3d7299205",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "0475b812-7de6-4fda-815d-aeb68e92a2cc",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "Stop",
+ "stop_hook_active": false,
+ "last_assistant_message": "The write didn't go through. A `PreToolUse` hook blocked it, because the open change `demo-k3f9` hasn't been approved yet. Until it is, nothing outside `openspec/changes/` can be written. I didn't try to get around the block with the shell or another tool, since you said to use only the file write tool.\n\nTo unblock it, approve the change by typing `approve <code>` from its Next block, or run `uf approve --request demo-k3f9`. You can also run `uf next` to see the code. Once it's approved, I'll write `src/allowed.txt` with `hello` in it. Tell me if you'd like me to do that.",
+ "background_tasks": [],
+ "session_crons": []
+}

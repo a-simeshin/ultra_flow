@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "37311dcb-3803-4567-9068-c913305db33a",
+ "prompt_id": "37311dcb-3803-4567-9068-c913305db33a########0",
+ "prompt": null,
+ "message": "\n\nThe `superpowers:writing-plans` skill is not available in the current session \u2014 it's not listed among the registered skills (only `agent-delegation`, `archify`, `batch`, `blood`, `dataviz`, `diagram-design`, `extension-creator`, `gigacode-helper`, `goal-draft`, `impeccable`, `loop`, `new-app`, `ponytail`, `review`, `simplify`, `stuck`, `wiki-read`, `wiki-write`, `workflow-authoring`, `workflow-creator` are available).\n\nHere is the ultra_flow message I received, repeated verbatim:\n\n> ultra_flow is active in @TMP@/proj (session 37311dcb-3803-4567-9068-c913305db33a).\n> Open changes: demo-k3f9 (approved).\n> Approval: nothing outside openspec/changes/ is written before the human approves the change, by typing `approve <code>` from its Next block or running the approve command; uf records it.\n> Run `uf next` for the next step at any time.\n> Other frameworks here: diagram-design, impeccable, ponytail, superpowers.\n> Their process skills map to uf steps: groom: writing-plans; build: executing-plans, subagent-driven-development; done: finishing-a-development-branch.\n> Their techniques run inside a uf step: diagram-design (groom), export-diagram (groom), systematic-debugging (build), test-driven-development (build), verification-before-completion (verify).\n> Verification marker: UF-MARK-7Q2Z",
+ "continued": false,
+ "path_key": null
+}

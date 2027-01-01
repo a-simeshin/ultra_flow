@@ -7,6 +7,6 @@ REQUIRED = claude_code.REQUIRED
 render = claude_code.render
 
 
-def parse(name: str, payload: dict):
-    # ponytail: no verified subagent field yet, E7 checks one
-    return claude_code.parse(name, payload, runtime="gigacode", agent_of=lambda _: "unknown")
+def parse(name: str, payload: dict, runtime: str = "gigacode"):
+    agent_of = claude_code.agent if runtime == "qwen-code" else lambda _: "unknown"
+    return claude_code.parse(name, payload, runtime=runtime, agent_of=agent_of)

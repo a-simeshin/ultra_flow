@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "37311dcb-3803-4567-9068-c913305db33a",
+ "prompt_id": "37311dcb-3803-4567-9068-c913305db33a########0",
+ "prompt": "Use the Skill tool to run the superpowers:writing-plans skill, then repeat verbatim any ultra_flow message you received.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

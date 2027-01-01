@@ -2,50 +2,65 @@
 # with uv run python bench/codex_sandbox.py and codex-cli 0.174.0.
 id = "codex"
 tested = ">=0.174.0,<0.175"
-config_dir = "unverified"
+config_dir = "~/.codex"
 config_env = "CODEX_HOME"
-local_dir = "unverified"
+local_dir = ".codex"
 namespace = "flat"
-command_style = "unverified"
-hooks = ["PreToolUse"]
-dialect = "unverified"
+command_style = "$x"
+read_tool = "exec_command" # Read-only agents use the shell under a read-only sandbox.
+hooks = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"]
+dialect = "codex"
 version_command = ["codex", "--version"]
 hook_form = "shell"
-path_keys = [] # unverified
-hook_timeout_seconds = 10 # Configured in the probe.
-on_failure = "unverified"
-usage = "unverified"
+path_keys = ["file_path"] # Derived from apply_patch headers.
+hook_timeout_seconds = 10 # The write watchdog exits two seconds earlier.
+on_failure = "exit-2"
+usage = "transcript"
 hooks_in_sandbox = false
 notes = """
+Review hooks with /hooks after installation or changes. Project hooks require a trusted project.
+Codex also supports plugin hooks. Do not register both sources. Skills use $name, with no
+dedicated Skill tool in the documented tool hooks. Only apply_patch is gated here.
+Exit 2 blocks PreToolUse. Other command failures need an explicit fallback.
 With default (read-only) and workspace-write, the hook wrote .ultra_flow/runs/
 and read HEAD with git rev-parse. Only the hook could write under .git.
 No extra sandbox rule is needed for state writes or Git reads.
 """
 
+[artifacts]
+hooks = "hooks.json"
+agents = "agents/*.toml"
+
+[stop]
+message = "last_assistant_message"
+continued = "stop_hook_active"
+
 [tool_map]
+apply_patch = "write"
+exec_command = "shell"
+spawn_agent = "agent"
 Bash = "shell"
 
 [wait_defaults]
 # unverified
 
 [live]
-# See claude-code.toml. No adapter yet (later E7 issues): an empty run skips live scenarios.
-run = []
+run = ["codex", "exec", "--sandbox", "workspace-write", "--skip-git-repo-check", "--dangerously-bypass-hook-trust", "--add-dir", "{proj}", "{prompt}"]
 home_env = "CODEX_HOME"
-install = "unverified"
+install = "codex-hooks"
 
 [facts]
-# E7 facts, see claude-code.toml. Nothing here is live-checked yet (E7-03 onward).
+# Keep the workflow checklist conditional until the separate E7 live issue.
 status = "conditional"
 skill_hookable = { status = "unverified" }
 expansion_hookable = { status = "unverified" }
 composition = { status = "unverified" }
 loop_events = { status = "unverified" }
-subagents = { status = "unverified" }
-parallel_isolation = { status = "unverified" }
+subagents = { status = "unverified", value = "spawn_agent, .codex/agents/*.toml" }
+parallel_isolation = { status = "unverified", value = "shared directory" }
 engine = { status = "unverified" }
-headless = { status = "unverified" }
-tier_m = { status = "unverified" }
+headless = { status = "unverified", value = "codex exec --json --output-schema, codex exec resume" }
+tier_m = { status = "unverified", value = "2 sequential, 3 parallel" }
 usage = { status = "unverified" }
 hooks_in_sandbox = { status = "verified", evidence = "https://github.com/a-simeshin/ultra_flow/blob/main/bench/codex_sandbox.py" }
 teammate_enable = { status = "unverified" }

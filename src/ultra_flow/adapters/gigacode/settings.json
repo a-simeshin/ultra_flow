@@ -16,7 +16,7 @@
    {
     "hooks": [
      {
-      "command": "uf hook gigacode PreToolUse",
+      "command": "uf hook gigacode PreToolUse || exit 2",
       "timeout": 10000,
       "type": "command"
      }

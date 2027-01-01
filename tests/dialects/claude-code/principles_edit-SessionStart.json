@@ -1,0 +1,7 @@
+{
+ "session_id": "461b120a-663f-4b7d-9f05-d5be0bc3051b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "SessionStart",
+ "source": "startup"
+}

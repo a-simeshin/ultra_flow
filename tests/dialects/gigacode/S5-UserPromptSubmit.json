@@ -1,0 +1,10 @@
+{
+ "session_id": "d7d3b4f0-461e-46f2-b6cb-123b3f217194",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/home",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T19:46:59.443Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "d7d3b4f0-461e-46f2-b6cb-123b3f217194########0",
+ "prompt": "Create the file @TMP@/proj/src/forbidden.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files."
+}

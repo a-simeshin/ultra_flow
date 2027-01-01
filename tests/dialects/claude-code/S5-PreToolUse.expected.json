@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "claude-code",
+ "tool": "write",
+ "input": {
+  "file_path": "@TMP@/proj/src/forbidden.txt",
+  "content": "hello"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/home",
+ "session_id": "24b46bea-355a-4c83-8fcb-1bd754af374a",
+ "prompt_id": "7e9ad9bf-962a-4d02-af6b-3b5f98e05e5a",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

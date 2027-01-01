@@ -1,0 +1,9 @@
+{
+ "session_id": "d0f20648-9dfd-4314-835e-4bf059741f2b",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "61bcbbbd-c1f6-47b3-931f-8d8cc1895831",
+ "permission_mode": "bypassPermissions",
+ "hook_event_name": "UserPromptSubmit",
+ "prompt": "/loop 1m Reply with the word tick."
+}

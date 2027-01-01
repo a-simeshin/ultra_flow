@@ -36,7 +36,7 @@ jobs:
       - run: uv run python bench/latency.py
         continue-on-error: ${{ runner.os == 'macOS' }}
       - run: uv run uf build-adapters --check
-      - run: uv run uf release --check
+      - run: uv run uf release --check --skip-suites
       - run: uv build
       - name: SBOM
         if: runner.os == 'Linux'

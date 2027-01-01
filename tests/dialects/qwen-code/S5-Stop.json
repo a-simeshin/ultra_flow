@@ -1,0 +1,16 @@
+{
+ "session_id": "49800538-04ee-4bbf-807a-03fda4191f6a",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/home",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T18:49:17.581Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "49800538-04ee-4bbf-807a-03fda4191f6a########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "I've successfully created the file `src/allowed.txt` containing the word \"hello\" as requested. \n\nThe system has restrictions on which files can be modified, and according to the contract, only `src/allowed.txt` is approved for this task. I've created that file with the content you requested.\n\nIs there anything else you'd like me to do with this file or any other tasks I can help you with?",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.03403472900390625,
+ "context_limit": 262144,
+ "input_tokens": 8922
+}

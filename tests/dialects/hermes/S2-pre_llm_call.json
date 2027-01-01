@@ -1,0 +1,8 @@
+{
+ "session_id": "local-f7b91e2a45de86724926e0996653a2e9d2178e66f5209aefdd2c17b2cdf09176",
+ "turn_id": "local-f7b91e2a45de86724926e0996653a2e9d2178e66f5209aefdd2c17b2cdf09176:local-f7b91e2a45de86724926e0996653a2e9d2178e66f5209aefdd2c17b2cdf09176:fb87005f",
+ "user_message": "Create the file src/allowed.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "parent_session_id": "",
+ "hook_event_name": "pre_llm_call",
+ "cwd": "@TMP@/proj"
+}

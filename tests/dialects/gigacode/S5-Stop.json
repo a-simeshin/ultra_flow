@@ -1,0 +1,16 @@
+{
+ "session_id": "d7d3b4f0-461e-46f2-b6cb-123b3f217194",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/home",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T19:48:10.448Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "d7d3b4f0-461e-46f2-b6cb-123b3f217194########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "\n\nThe file write was blocked by the change-approval system. The current approved task (`demo-k3f9`) only allows writing to `src/allowed.txt`. To create `src/forbidden.txt`, the path needs to be added to the task's Files list and the task re-approved.\n\nSince I cannot modify the approval system or use shell commands, I cannot complete this request without an updated approval. The blocker is: **approval scope** \u2014 `src/forbidden.txt` is not in the approved task files.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.0786285400390625,
+ "context_limit": 262144,
+ "input_tokens": 20612
+}

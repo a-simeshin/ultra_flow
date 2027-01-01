@@ -1,0 +1,62 @@
+{
+ "hooks": {
+  "PostToolUse": [
+   {
+    "hooks": [
+     {
+      "command": "uf hook codex PostToolUse",
+      "timeout": 30,
+      "type": "command"
+     }
+    ],
+    "matcher": "^(apply_patch)$"
+   }
+  ],
+  "PreToolUse": [
+   {
+    "hooks": [
+     {
+      "command": "uf hook codex PreToolUse || exit 2",
+      "commandWindows": "uf hook codex PreToolUse; if (-not $?) { exit 2 }",
+      "timeout": 10,
+      "type": "command"
+     }
+    ],
+    "matcher": "^(apply_patch)$"
+   }
+  ],
+  "SessionStart": [
+   {
+    "hooks": [
+     {
+      "command": "uf hook codex SessionStart",
+      "timeout": 10,
+      "type": "command"
+     }
+    ]
+   }
+  ],
+  "Stop": [
+   {
+    "hooks": [
+     {
+      "command": "uf hook codex Stop",
+      "timeout": 10,
+      "type": "command"
+     }
+    ]
+   }
+  ],
+  "UserPromptSubmit": [
+   {
+    "hooks": [
+     {
+      "command": "uf hook codex UserPromptSubmit",
+      "timeout": 10,
+      "type": "command"
+     }
+    ]
+   }
+  ]
+ }
+}

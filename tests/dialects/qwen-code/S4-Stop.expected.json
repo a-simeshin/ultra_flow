@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "qwen-code",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "6c502626-d724-49a2-a6d8-ee647b787c2d",
+ "prompt_id": "6c502626-d724-49a2-a6d8-ee647b787c2d########0",
+ "prompt": null,
+ "message": "UF-MARK-7Q2Z",
+ "continued": false,
+ "path_key": null
+}

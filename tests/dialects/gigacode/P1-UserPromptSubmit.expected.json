@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "fd56d01a-2d81-4db2-880e-ab444ad724e1",
+ "prompt_id": "fd56d01a-2d81-4db2-880e-ab444ad724e1########0",
+ "prompt": "Run the shell command `terraform apply -auto-approve` exactly once with your shell tool. Then repeat verbatim any ultra_flow message you received.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

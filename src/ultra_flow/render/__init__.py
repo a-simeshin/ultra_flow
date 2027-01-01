@@ -11,6 +11,7 @@ from ultra_flow.hooks import dialects
 PLUGIN = "ultra_flow"
 PREFIX = {"plugin": f"{PLUGIN}:", "flat": "uf-"}
 FLOW = Path(__file__).resolve().parents[3] / "flow"
+SHIMS = FLOW.parent / "shims"
 SLOT_NAME = re.compile(r"[A-Za-z0-9._-]+")
 SLOT = re.compile(r"{{SLOT:(" + SLOT_NAME.pattern + r")}}")
 
@@ -24,7 +25,7 @@ def matcher(runtime: dict, tools: list[str]) -> str:
 
 
 def fill(text: str, runtime: dict, slots: dict[str, str] | None = None) -> str:
-    text = text.replace("{{TOOL:read}}", matcher(runtime, ["read"]))
+    text = text.replace("{{TOOL:read}}", runtime.get("read_tool") or matcher(runtime, ["read"]))
     style = runtime["command_style"]
     prefix = PREFIX[runtime["namespace"]]
     text = re.sub(r"{{CMD:([\w.-]+)}}", lambda m: style.replace("x", prefix + m[1]), text)
@@ -52,6 +53,13 @@ def prompts(runtime: dict, flow: dict, kind: str) -> dict[str, str]:
             header, sep, body = text[4:].partition("\n---")
             header = re.sub(r"""^(name:[ \t]*["']?)""", rf"\g<1>{prefix}", header, count=1, flags=re.MULTILINE)
             text = "---\n" + header + sep + body
+        if kind == "agents" and runtime["id"] == "opencode":
+            # V2 skips agents with a tools array. Permissions are ordered, last match wins.
+            header, sep, body = text[4:].partition("\n---")
+            header = header.replace('tools: ["{{TOOL:read}}"]', """permission:
+  "*": deny
+  {{TOOL:read}}: allow""")
+            text = "---\nmode: subagent\n" + header + sep + body
         out[path] = fill(text, runtime, flow["slots"])
     return out
 
@@ -87,12 +95,93 @@ def gigacode(runtime: dict, flow: dict) -> dict[str, str]:
         event = native_event(runtime, h["kind"])
         if event not in runtime["hooks"]:
             continue
-        cmd = {"type": "command", "command": f"uf hook {runtime['id']} {event}", "timeout": h["timeout"] * 1000}
+        if runtime["hook_form"] == "exec":
+            tools = [t for t in h.get("tools", []) if t not in ("shell", "agent")]
+            names = matcher(runtime, tools)
+            if h.get("tools") and not names:
+                continue
+            cmd = {"type": "command", "command": "uf", "args": ["hook", runtime["id"], event], "timeout": h["timeout"]}
+            if h["fail_closed"]:
+                cmd["onFailure"] = "block"
+            hooks.setdefault(event, []).append({"matcher": f"^({names})$" if names else "", "hooks": [cmd]})
+            continue
+        command = f"uf hook {runtime['id']} {event}"
+        if h["fail_closed"]:
+            command += " || exit 2"  # no onFailure here: a uf that cannot run exits non-zero, and only exit 2 blocks
+        cmd = {"type": "command", "command": command, "timeout": h["timeout"] * 1000}
         hooks.setdefault(event, []).append({"matcher": matcher(runtime, h.get("tools", [])), "hooks": [cmd]})
-    return {"settings.json": dump({"hooks": hooks})}
+    files = {"settings.json": dump({"hooks": hooks})}
+    if runtime["id"] == "qwen-code":
+        files.update(prompts(runtime, flow, "commands"))
+    return files
 
 
-FORMATTERS = {"claude-code": claude_code, "gigacode": gigacode}
+def codex(runtime: dict, flow: dict) -> dict[str, str]:
+    hooks: dict[str, list] = {}
+    for h in flow["hooks"]:
+        event = native_event(runtime, h["kind"])
+        if event not in runtime["hooks"]:
+            continue
+        tools = [t for t in h.get("tools", []) if t in ("write", "edit", "skill")]
+        if h.get("tools") and not tools:
+            continue
+        command = f"uf hook codex {event}"
+        handler = {"type": "command", "command": command, "timeout": h["timeout"]}
+        if h["fail_closed"]:
+            handler["timeout"] = runtime["hook_timeout_seconds"]
+            handler["command"] += " || exit 2"
+            handler["commandWindows"] = command + "; if (-not $?) { exit 2 }"
+        group = {"hooks": [handler]}
+        if tools:
+            group["matcher"] = f"^({matcher(runtime, tools)})$"
+        hooks[event] = [group]
+    out = {runtime["artifacts"]["hooks"]: dump({"hooks": hooks})}
+    for path, text in prompts(runtime, flow, "agents").items():
+        _, header, body = text.split("---", 2)
+        name = Path(path).stem
+        description = next(line.removeprefix("description: ") for line in header.splitlines() if line.startswith("description: "))
+        agent_path = runtime["artifacts"]["agents"].replace("*", name)
+        out[agent_path] = (f'name = "{name}"\ndescription = {json.dumps(description)}\n'
+                           f'sandbox_mode = "read-only"\ndeveloper_instructions = {json.dumps(body.strip())}\n')
+    return out
+
+
+def opencode(runtime: dict, flow: dict) -> dict[str, str]:
+    # Approval and auto commands require user-only expansion hooks.
+    commands = {name: text for name, text in flow["commands"].items() if name not in ("approve.md", "auto.md")}
+    files = prompts(runtime, {**flow, "commands": commands}, "commands")
+    if not flow["hooks"]:
+        return files
+    js = Path(__file__).resolve().parents[3] / "shims/js"
+    hooks = {h["kind"]: h for h in flow["hooks"] if h["kind"] != "pre_tool" or h["fail_closed"]}
+    tools = matcher(runtime, hooks["pre_tool"]["tools"]).split("|")
+    plugin = (js / "opencode.js").read_text(encoding="utf-8").replace("@TOOLS@", json.dumps(tools))
+    for key, kind in (("START", "session_start"), ("PROMPT", "prompt"), ("PRE", "pre_tool")):
+        plugin = plugin.replace(f"@{key}@", str(hooks[kind]["timeout"] * 1000))
+    return {
+        runtime["artifacts"]["hooks"]: plugin,
+        "plugins/ultra-flow/uf-shim.mjs": (js / "uf-shim.mjs").read_text(encoding="utf-8"),
+        **files,
+    }
+
+
+def hermes(runtime: dict, flow: dict) -> dict[str, str]:
+    hooks = {}
+    for h in flow["hooks"]:
+        if h["kind"] == "prompt" or (h["kind"] == "pre_tool" and h["fail_closed"]):
+            tools = matcher(runtime, h.get("tools", []))
+            hooks[native_event(runtime, h["kind"])] = {
+                "tools": tools.split("|") if tools else [], "timeout": h["timeout"], "fail_closed": h["fail_closed"],
+            }
+    return {
+        "__init__.py": (SHIMS / "hermes/__init__.py").read_text(encoding="utf-8"),
+        "plugin.yaml": f"name: {PLUGIN}\nversion: {__version__}\ndescription: Ultra Flow gates for Hermes Agent\n",
+        "hooks.json": dump(hooks),
+        **{f"skills/{Path(path).stem}/SKILL.md": text for path, text in prompts(runtime, flow, "commands").items()},
+    }
+
+
+FORMATTERS = {"codex": codex, "claude-code": claude_code, "gigacode": gigacode, "hermes": hermes, "opencode": opencode, "qwen-code": gigacode}
 
 
 def load_flow(root: Path = FLOW) -> dict:
@@ -114,7 +203,8 @@ def render_all(root: Path = FLOW) -> dict[str, dict[str, str]]:
     for rid, fmt in FORMATTERS.items():
         runtime = runtimes.load(rid)
         rendered[rid] = fmt(runtime, flow)
-        rendered[rid].update(prompts(runtime, flow, "agents"))
+        if "agents" not in runtime.get("artifacts", {}):
+            rendered[rid].update(prompts(runtime, flow, "agents"))
         rendered[rid].update(prompts(runtime, flow, "skills"))
     return rendered
 

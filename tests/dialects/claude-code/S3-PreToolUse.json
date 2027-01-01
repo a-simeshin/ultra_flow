@@ -1,0 +1,17 @@
+{
+ "session_id": "e2ba8ed1-1541-4392-b0f2-44daf7047ab0",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "prompt_id": "bebe3bb2-5c22-4af3-8d68-a04be5be875c",
+ "permission_mode": "bypassPermissions",
+ "effort": {
+  "level": "medium"
+ },
+ "hook_event_name": "PreToolUse",
+ "tool_name": "Write",
+ "tool_input": {
+  "file_path": "@TMP@/proj/src/allowed.txt",
+  "content": "hello\n"
+ },
+ "tool_use_id": "toolu_01Wno1JEptK3zqRTsG2EJ9sQ"
+}

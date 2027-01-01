@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "gigacode",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "d46c4d27-eb39-4a9a-b738-0e771c806e0b",
+ "prompt_id": "d46c4d27-eb39-4a9a-b738-0e771c806e0b########0",
+ "prompt": null,
+ "message": "\n\nThe **writing-plans** superpower is the process skill for the **groom** step in ultra_flow. It's about turning an approved change contract into an actionable, executable plan.\n\n## Current state of `demo-k3f9`\n\n| Field | Value |\n|---|---|\n| **Status** | \u2705 Approved |\n| **Class** | XS |\n| **Task** | Create `src/allowed.txt` |\n| **Plan hash** | `null` \u2014 no plan written yet |\n\nThe change is approved but no plan exists yet. That's where writing-plans kicks in.\n\n## What writing-plans does\n\n1. **Read the contract** \u2014 understand what needs to be built (tasks, files, tests)\n2. **Break tasks into executable steps** \u2014 each step is a concrete action the agent can perform\n3. **Define verification criteria** \u2014 how to know each step is done correctly\n4. **Produce a plan file** \u2014 saved so execution can proceed\n\n## For your current change (`demo-k3f9`)\n\nThe contract says:\n- **Task 1:** Create `src/allowed.txt`\n- **Test:** \"Allowed file exists\"\n\nA minimal plan would be:\n\n| Step | Action | Verify |\n|---|---|---|\n| 1 | Create `src/allowed.txt` with appropriate content | File exists and is readable |\n\n---\n\n**Want me to write the plan for `demo-k3f9` and move to execution?** Just say \"go\" or \"write the plan\" and I'll create it.",
+ "continued": false,
+ "path_key": null
+}
