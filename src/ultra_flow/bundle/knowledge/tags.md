@@ -27,6 +27,8 @@ type: Dictionary
 - django6: Django 6 and later
 - e2e: End-to-end tests
 - errors: Error handling and validation
+- express: Express
+- express5: Express 5
 - fastapi: FastAPI
 - fastapi0100: FastAPI 0.100 and later
 - flask: Flask
@@ -48,6 +50,8 @@ type: Dictionary
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
+- nestjs: NestJS
+- nestjs12: NestJS 12
 - opentofu: OpenTofu
 - opentofu113: OpenTofu 1.13 and later
 - php: PHP

@@ -1,0 +1,8 @@
+id = "nestjs-test"
+description = "Run the project's NestJS tests"
+events = ["task_end"]
+scope = ["**/*.ts", "**/*.js", "**/package.json"]
+command = ["python", "{dir}/../validate.py"]
+
+[params]
+timeout = 120
