@@ -76,6 +76,17 @@ def _snapshot(project: Project) -> list[dict]:
     return changes
 
 
+PLAN_EXIT = ("This is an ultra_flow project: approving this plan does not approve the work. The analyst turns the "
+             "plan into an ultra_flow change, and the change is approved separately before any write.")
+
+
+def plan_exit(event: Event) -> Verdict | None:
+    """ExitPlanMode in a uf project: context that the plan becomes a change for approval; never a decision."""
+    if event.tool != "plan_exit" or project_.find(Path(event.cwd)) is None:
+        return None
+    return Verdict("context", context=PLAN_EXIT)
+
+
 def write_gate(event: Event) -> Verdict | None:
     """Run every pre_tool module on a file-tool write; the first blocking verdict denies."""
     if event.tool not in WRITES:

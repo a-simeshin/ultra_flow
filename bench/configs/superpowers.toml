@@ -1,0 +1,8 @@
+# Headless via bench/live.py (claude -p, Sonnet, project settings).
+prompt = "Use Superpowers to complete this task. {prompt}"
+
+# Checked 2027-01-01. https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/README.md
+# https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/.claude-plugin/plugin.json
+# Load superpowers 7.1.0 with --plugin-dir.
+plugin = "https://github.com/obra/superpowers.git"
+version = "522986dabe61efd8bee711a6ffe30df679cf6195"

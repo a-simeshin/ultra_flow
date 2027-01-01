@@ -15,7 +15,6 @@ from ultra_flow.gates import evaluate_principle, size
 from ultra_flow.run import run_project_command
 from ultra_flow.scan.b1 import is_test
 
-TIMEOUT = 600
 RUNS = "runs/b3"
 
 
@@ -29,12 +28,12 @@ def _sha(path: Path) -> str | None:
 
 def _command(p: project.Project, task: dict):
     if task.get("check"):
-        return task["check"]
+        return task["check"], None
     for entry in config._read(p.state / "config.toml").get("paths", []):
         fast = isinstance(entry, dict) and (entry.get("check") or {}).get("fast")
         if fast and any(fnmatch.fnmatch(f, entry.get("glob", "")) for f in task["files"]):
-            return fast
-    return None
+            return fast, entry["check"].get("fast_timeout_s")
+    return None, None
 
 
 def restore(p: project.Project, run: Path) -> list[str]:
@@ -87,7 +86,7 @@ def check(p: project.Project, name: str, contract: dict, task_id: str, changed: 
     outside = sorted(set(changed) - own)
     if outside:
         return {"verdict": "fail", "reason": f"B3: refusing to revert while files outside task {task_id} changed: {', '.join(outside)}"}
-    cmd = _command(p, task)
+    cmd, timeout = _command(p, task)
     if not cmd:
         return {"verdict": "fail", "reason": f"B3: task {task_id} has no check command (task check or check.fast in [[paths]])"}
     product = sorted(f for f in task["files"] if not is_test(f))
@@ -108,14 +107,17 @@ def check(p: project.Project, name: str, contract: dict, task_id: str, changed: 
     try:
         for rel in product:
             _revert(p, base, rel)
-        without = run_project_command(p, f"b3-{task_id}-without", cmd, TIMEOUT)
+        without = run_project_command(p, f"b3-{task_id}-without", cmd, timeout)
     finally:
         restore(p, run)
+    if without.rejected:
+        return {"verdict": "fail", "reason": f"B3: {without.detail} (task {task_id}, log {without.log_path})"}
     if without.exit_code == 0:
         return {"verdict": "fail", "reason": f"B3: check does not fail without the change (task {task_id}, log {without.log_path})"}
-    with_change = run_project_command(p, f"b3-{task_id}-with", cmd, TIMEOUT)
+    with_change = run_project_command(p, f"b3-{task_id}-with", cmd, timeout)
     if with_change.exit_code:
-        return {"verdict": "fail", "reason": f"B3: check fails with the change (task {task_id}, log {with_change.log_path})"}
+        reason = with_change.detail or "check fails with the change"
+        return {"verdict": "fail", "reason": f"B3: {reason} (task {task_id}, log {with_change.log_path})"}
     return {"verdict": "pass"}
 
 

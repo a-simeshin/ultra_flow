@@ -1,0 +1,8 @@
+# Headless via bench/live.py (claude -p, Sonnet, project settings).
+prompt = "Use the mattpocock-skills TDD skill for this task. {prompt}"
+
+# Checked 2027-01-01. https://github.com/mattpocock/skills/blob/558baad362af1352fb24c7998d758ba15ed8d581/README.md
+# https://github.com/mattpocock/skills/blob/558baad362af1352fb24c7998d758ba15ed8d581/.claude-plugin/plugin.json
+# Load mattpocock-skills 1.3.2 with --plugin-dir.
+plugin = "https://github.com/mattpocock/skills.git"
+version = "558baad362af1352fb24c7998d758ba15ed8d581"

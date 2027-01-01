@@ -35,6 +35,7 @@ class Manifest:
     fixtures: tuple[str, ...] = ()
     pack: Pack | None = None
     relax: dict = field(default_factory=dict)  # param name -> "up" or "down": the direction that relaxes it
+    kind: str = "gate"  # "provider": a knowledge source with operations search, fetch and version
 
 
 def load(path: Path) -> Manifest:
@@ -46,9 +47,15 @@ def load(path: Path) -> Manifest:
     def fail(why: str) -> None:
         raise ModuleError(f"{path}: {why}")
 
+    if d.get("kind", "gate") not in ("gate", "provider"):
+        fail("kind: 'gate' or 'provider'")
+    if d.get("kind") == "provider":
+        d.setdefault("events", [])
     for key in ("id", "description", "events", "command"):
         if key not in d:
             fail(f"{key}: missing")
+    if d.get("kind") == "provider" and d["events"]:
+        fail("events: a provider answers uf context and subscribes to no events")
     unknown = set(d["events"]) - EVENTS
     if unknown:
         fail(f"events: unknown {sorted(unknown)}")
@@ -69,6 +76,7 @@ def load(path: Path) -> Manifest:
         id=d["id"], description=d["description"], events=tuple(d["events"]), command=tuple(d["command"]), path=path,
         scope=tuple(d.get("scope", ["**"])), params=params, relax=relax, fail=d.get("fail", "closed"),
         default_mode=d.get("default_mode", "block"), core=bool(d.get("core", False)), fixtures=tuple(d.get("fixtures", [])),
+        kind=d.get("kind", "gate"),
     )
 
 

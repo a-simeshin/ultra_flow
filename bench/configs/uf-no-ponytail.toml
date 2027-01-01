@@ -1,0 +1,5 @@
+# Headless via bench/live.py (claude -p, Sonnet, project settings).
+prompt = "{prompt}"
+# Build the wheel and render the Claude plugin from the checkout under test.
+uf = "0.1.0"
+auto = "/ultra_flow:auto"

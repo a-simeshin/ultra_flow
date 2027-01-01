@@ -6,6 +6,7 @@ import sys
 from collections.abc import Callable
 
 from ultra_flow import health
+from ultra_flow import project as project_
 from ultra_flow.hooks import dialects, gates, session
 from ultra_flow.hooks.event import Event, Verdict
 
@@ -17,7 +18,7 @@ def _update(event: Event) -> Verdict | None:
 
 
 GATES: dict[str, list[Callable[[Event], Verdict | None]]] = {
-    "pre_tool": [gates.write_gate],
+    "pre_tool": [gates.write_gate, gates.plan_exit],
     "post_tool": [gates.post_tool],
     "session_start": [health.session_start, gates.bootstrap, _update],  # health first: the bootstrap reports what it found
     "prompt": [gates.switched, gates.turn_start, gates.bootstrap, gates.auto_mode, gates.approve_by_phrase, _update],  # turn start first: an approval by phrase moves the state
@@ -39,6 +40,7 @@ def run(runtime: str, name: str, stdin: str) -> dict | None:
                 return None
             return dialects.output(dialect, name, failures.format_changed(runtime, name, payload, problems), None)
         event = dialect.parse(name, payload)
+        project_.mcp_write(event)
         session.count(event)
         if os.environ.get("ULTRA_FLOW") == "off":
             failures.ungated(event)

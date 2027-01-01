@@ -1,0 +1,5 @@
+id = "knowledge-user"
+kind = "provider"
+description = "OKF pages in the user's knowledge base (okf_path)"
+command = ["uf", "module", "run", "knowledge-user"]
+default_mode = "warn"

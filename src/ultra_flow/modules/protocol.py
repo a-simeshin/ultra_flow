@@ -26,22 +26,39 @@ def _broken(m: Manifest, why: str, report: Path | None) -> dict:
     return {"verdict": "pass", "reason": f"uf: module {m.id} failed ({why}); it fails open", "findings": [], "context": ""}
 
 
-def run(m: Manifest, payload: dict, cwd: Path, report: Path | None = None) -> dict:
-    if m.pack:
-        return _broken(m, "executable pack code stays off until uf trust exists", report)
-    timeout = m.params.get("timeout", DEFAULT_TIMEOUT)
+class CallError(Exception):
+    """A module that timed out, could not start or printed no JSON object; the message says which."""
+
+
+def call(m: Manifest, payload: dict, cwd: Path, timeout: float | None = None, strict: bool = False) -> dict:
+    """Run a module command once and return its JSON object; raise CallError otherwise (strict: also on a non-zero exit)."""
+    timeout = timeout or m.params.get("timeout", DEFAULT_TIMEOUT)
     try:
         argv = [a.replace("{dir}", str(m.path.parent)) for a in m.command]
         r = subprocess.run(argv, input=json.dumps(payload), capture_output=True, text=True, cwd=cwd,
                            timeout=timeout, env={**os.environ, "PYTHONUTF8": "1"}, check=False, encoding="utf-8")
     except subprocess.TimeoutExpired:
-        return _broken(m, f"timed out after {timeout} s", report)
+        raise CallError(f"timed out after {timeout} s") from None
     except OSError as exc:
-        return _broken(m, f"cannot start: {exc}", report)
+        raise CallError(f"cannot start: {exc}") from None
     try:
         out = json.loads(r.stdout)
+        if not isinstance(out, dict):
+            raise TypeError("expected a JSON object")
+    except (TypeError, ValueError) as exc:
+        raise CallError(f"exit {r.returncode}, invalid JSON: {exc}; stderr: {r.stderr.strip()[:200]}") from None
+    if strict and r.returncode:
+        raise CallError(f"exit {r.returncode}; stderr: {r.stderr.strip()[:200]}")
+    return out
+
+
+def run(m: Manifest, payload: dict, cwd: Path, report: Path | None = None) -> dict:
+    if m.pack:
+        return _broken(m, "executable pack code stays off until uf trust exists", report)
+    try:
+        out = call(m, payload, cwd)
         if out.get("verdict") not in ("pass", "fail"):
-            raise ValueError("verdict must be pass or fail")
-    except (ValueError, AttributeError) as exc:
-        return _broken(m, f"exit {r.returncode}, no valid verdict: {exc}; stderr: {r.stderr.strip()[:200]}", report)
+            raise CallError(f"no valid verdict: {out.get('verdict')!r}")
+    except CallError as exc:
+        return _broken(m, str(exc), report)
     return {"reason": "", "findings": [], "context": "", **out}

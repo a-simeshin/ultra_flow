@@ -56,6 +56,13 @@ def prompts(runtime: dict, flow: dict, kind: str) -> dict[str, str]:
     return out
 
 
+def mcp_writes() -> list[str]:
+    """MCP tools that shipped coexistence descriptors declare as writing: the write matcher must start uf for them."""
+    from ultra_flow import coexist
+
+    return sorted({t["name"] for d in coexist.validate([coexist.shipped()])[0].values() for t in d.get("write_mcp_tools", [])})
+
+
 def claude_code(runtime: dict, flow: dict) -> dict[str, str]:
     hooks: dict[str, list] = {}
     for h in flow["hooks"]:
@@ -64,7 +71,9 @@ def claude_code(runtime: dict, flow: dict) -> dict[str, str]:
         cmd = {"type": "command", "command": "uf", "args": ["hook", runtime["id"], native_event(runtime, h["kind"])], "timeout": h["timeout"]}
         if h["fail_closed"]:
             cmd["onFailure"] = "block"
-        hooks.setdefault(native_event(runtime, h["kind"]), []).append({"matcher": matcher(runtime, h.get("tools", [])), "hooks": [cmd]})
+        tools = h.get("tools", [])
+        names = "|".join([matcher(runtime, tools), *(mcp_writes() if "write" in tools else [])])
+        hooks.setdefault(native_event(runtime, h["kind"]), []).append({"matcher": names, "hooks": [cmd]})
     return {
         ".claude-plugin/plugin.json": dump({"name": PLUGIN, "version": __version__, "description": "ultra_flow gates for Claude Code"}),
         **prompts(runtime, flow, "commands"),

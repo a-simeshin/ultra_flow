@@ -112,7 +112,9 @@ def test_session_stale_is_detached_and_tools_never_check(repo, monkeypatch):
     payload = {"cwd": str(repo.parent), "session_id": "test", "source": "startup"}
     before = time.monotonic()
     runner.run("claude-code", "SessionStart", json.dumps(payload))
-    assert time.monotonic() - before < 0.5
+    # Detachment is proven by the mocks (no socket, one Popen); the bound only catches a blocking wait, and hosted
+    # Windows runners took 0.66 s for this SessionStart. Hook latency itself is gated by bench/latency.py.
+    assert time.monotonic() - before < 2
     spawn.assert_called_once()
     assert "ultra_flow.update" in spawn.call_args.args[0]
     assert spawn.call_args.kwargs.get("start_new_session") or spawn.call_args.kwargs.get("creationflags")

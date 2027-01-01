@@ -38,6 +38,7 @@ NotebookEdit = "notebook_edit"
 Task = "agent"
 Agent = "agent"
 Skill = "skill"
+ExitPlanMode = "plan_exit"
 Read = "read"
 Bash = "shell"
 
