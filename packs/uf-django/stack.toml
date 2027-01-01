@@ -1,0 +1,25 @@
+versions = ">=6"
+knowledge = "knowledge"
+validators = ["django-mypy"]
+
+[detect]
+markers = ["manage.py"]
+dependencies = ["django"]
+
+[commands]
+typecheck = ["mypy", "."]
+test = ["pytest", "--junitxml=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["pytest", "-x", "--junitxml=junit.xml"]
+full = ["pytest", "--junitxml=junit.xml"]
+
+[grammar]
+package = "tree-sitter-python"
+comments = ["#", "docstring"]
+
+[tokens.auth_bypass]
+rules = [
+    { id = "django.force_login", pattern = 'client.force_login(', in = "code" },
+]

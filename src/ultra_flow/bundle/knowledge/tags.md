@@ -11,8 +11,14 @@ type: Dictionary
 - config: Project and tool configuration
 - data: Data models and test data
 - db: Databases and persistence
+- django: Django
+- django6: Django 6 and later
 - e2e: End-to-end tests
 - errors: Error handling and validation
+- fastapi: FastAPI
+- fastapi0100: FastAPI 0.100 and later
+- flask: Flask
+- flask3: Flask 3 and later
 - frontend: User interfaces and browser applications
 - go: Go
 - go126: Go 1.26 and later
