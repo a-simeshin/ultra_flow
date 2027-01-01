@@ -57,10 +57,10 @@ def _main_checkout_state(worktree: Path) -> Path | None:
     return state if state.is_dir() else None
 
 
-def find(start: Path) -> Project | None:
+def find(start: Path, *, shared: bool = False) -> Project | None:
     start = start.resolve()
     for d in (start, *start.parents):
-        if (d / STATE).is_dir():
+        if (d / STATE).is_dir() and not (shared and (d / ".git").is_file()):
             return Project(d, d / STATE)
         if (d / ".git").is_file():  # a linked worktree: .git is a file pointing at the main repository
             state = _main_checkout_state(d)

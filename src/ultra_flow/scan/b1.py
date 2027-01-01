@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 
 from ultra_flow import config, project
 from ultra_flow.scan import code_lines
-from ultra_flow.scan.diff import added_lines, working_lines
+from ultra_flow.scan.diff import added_lines, untracked_files
 
 TEST_DIRS = {"tests", "test", "__tests__", "testdata", "fixtures", "__snapshots__"}
 TEST_FILES = ("*_test.go", "*.test.ts", "*.test.tsx", "*.test.js", "*.spec.ts", "*.spec.js",
@@ -80,7 +80,11 @@ def count(repo, base, head, principles) -> Report:
     p = project.find(repo)
     product = config.product(p.state if p else None)
     globs = principles.get("b1", {}).get("exclude", [])
-    added = working_lines(repo, base) if head is None else added_lines(repo, base, head)
+    added = added_lines(repo, base, head)
+    untracked = set()
+    if head is None:  # the working tree: a new file not yet staged is part of the change too
+        untracked = untracked_files(repo) - set(added)
+        added |= {f: None for f in untracked}
     generated = _generated(repo, head, added)
     report = Report({}, {}, [new for _, new, deleted in numstat(repo, base, head) if deleted is None])
     for path, numbers in added.items():

@@ -1,0 +1,5 @@
+name = "uf-python"
+version = "0.1.0"
+requires_uf = ">=0.1"
+kind = "language"
+profiles = ["default"]
