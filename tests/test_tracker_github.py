@@ -99,8 +99,8 @@ def test_off_skips_gh(proj):
     assert not (proj.root / "calls").exists()
 
 
-def test_configured_forge_takes_precedence(proj):
+def test_configured_forge_takes_precedence(proj, tmp):
+    fake_tool(tmp / "bin/glab", 'print("closed by glab")')
     (proj.state / "config.toml").write_text('[forge]\nkind = "gitlab"\n')
-    assert tracker.close(proj, 17) is None
+    assert tracker.close(proj, 17) == "closed by glab"
     assert not (proj.root / "calls").exists()
-    assert "gitlab" in modules.report_path(proj.state, "project").read_text()

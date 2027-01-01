@@ -243,6 +243,11 @@ def overlaps(root: Path) -> list[str]:
     return out
 
 
+def asking(root: Path) -> list[str]:
+    """Detected frameworks with question_skills: their yes or no questions make a plain "yes" ambiguous."""
+    return [d["id"] for d in present(root) if d.get("question_skills")]
+
+
 def mode(found: list[dict]) -> str:
     # ponytail: uf owns the process by default; `gates` mode per change arrives with E13 routing
     return "owner"

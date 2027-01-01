@@ -1,0 +1,15 @@
+# MIT license. See LICENSE at the pinned revision.
+repo = "https://github.com/tkem/cachetools.git"
+sha = "b8a9bd911937cfaa590fd9d5c768bcff72ccd4ae"
+profile = "software"
+prompt = """
+Split the key compatibility tests into tests/test_key_compat.py. Move
+test_addkeys and test_pickle from tests/test_keys.py verbatim, keeping
+CacheKeysTest in each module. Keep the four other methods unchanged.
+Both files must be found by PYTHONPATH=src python3 -m unittest discover
+and all six cases must run exactly once with no skips. Edit only those two files."""
+timeout = 600
+
+[hidden_tests]
+path = "hidden"
+command = "PYTHONPATH=src python3 -m unittest discover -s hidden -p check.py"
