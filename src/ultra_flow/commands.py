@@ -10,6 +10,7 @@ from pathlib import Path
 from ultra_flow import (
     __version__,
     approval_cli,
+    baseline,
     coexist,
     config_cli,
     context,
@@ -156,6 +157,7 @@ def _module(args: argparse.Namespace) -> int:
 COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures", _module_args, _module)
 COMMANDS["new"] = ("scaffold a module, profile or stack with a failing and a passing example", scaffold.add, scaffold.run)
 COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
+COMMANDS["baseline"] = ("snapshot check.full failures at a base SHA: known failures and flaky tests", baseline.add, baseline.run)
 COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch is green", done.add, done.run)
 COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
