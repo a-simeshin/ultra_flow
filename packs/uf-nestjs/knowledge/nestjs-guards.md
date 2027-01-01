@@ -2,32 +2,21 @@
 type: Reference
 title: "Keep NestJS guards in the release test"
 topic: nestjs-guards
-version: 1
+version: 3
 tags: [nestjs, nestjs12, typescript, http, integration, testing]
 ---
 # Keep NestJS guards in the release test
 
-When a Nest application uses global authentication and authorization,
-import the production root module for the access tests. Keep the same
-bootstrap configuration as the server. Replace the external identity
-lookup at its provider boundary and leave both guards in place. A feature
-module compiled alone can omit the global guard entirely. A shared guard
-override can silently grant access to every request in the suite.
+**Runner.** Nest 12 CommonJS projects still get Jest; swap uf's Vitest test
+and check commands as the uf-typescript pack describes (Context7: nestjs
+migration guide, Jest on Node).
 
-For a protected write, send the same valid payload as an anonymous caller,
-a reader and a writer. Check for 401, 403 and success respectively, then
-verify that only the writer changed the record. Include a public endpoint
-as a control. This catches both an accidental public exemption and a
-global policy that locks everyone out. With Nest's authentication and
-authorization modules, exercise the production import order because the
-second guard needs the identity established by the first.
-
-Use small provider tests for the remaining role combinations. Booting the
-whole app for every row is expensive. Before release, run the HTTP cases
-with the production adapter and one real sign-in against a test identity
-service. The provider double makes the fast tests deterministic but leaves
-cookie handling and identity configuration unverified.
-
-Checked 2027-01-01 against the [Nest testing guide (December 2026)](https://github.com/nestjs/docs.nestjs.com/blob/cb16a8990282edaee73418521ed56c0f8c030588/content/fundamentals/unit-testing.md),
-the [authentication guidance](https://docs.nestjs.com/security/authentication)
-and the [Nest 12 migration guide](https://docs.nestjs.com/migration-guide).
+**Access tests.** Nest's authorization guide shows the end-to-end test
+through the root module (Context7: nestjs authorization testing). The trap
+is the shortcut around it: a test that compiles one feature module has no
+global guards, and `overrideGuard` on the authentication guard (the pack
+flags it) can grant every request, so access tests stay green with the
+policy gone. Replace only slow or external dependencies (password hasher,
+identity lookup), check that only the permitted caller changed the record,
+and add a public endpoint as a control against a default-deny policy
+locking everyone out.

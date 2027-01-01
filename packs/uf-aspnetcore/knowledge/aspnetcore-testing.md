@@ -2,17 +2,17 @@
 type: Reference
 title: "ASP.NET Core integration tests"
 topic: aspnetcore-testing
-version: 1
+version: 3
 tags: [csharp, aspnetcore, aspnetcore10, testing, integration]
 ---
 # ASP.NET Core integration tests
 
-Exercise routing, middleware and authorization together through the test
-host. Use the project's WebApplicationFactory and TestServer setup to avoid
-fixed ports. Override external services in the test host before startup.
-Building a second service provider can create independent singleton state.
+uf flags `UseInMemoryDatabase(` (why: Context7 EF Core choosing a testing
+strategy). Run data tests against the production engine in a container; the
+cost is container start-up time and Docker on the CI runner.
 
-Cover anonymous, forbidden and authorized requests. Assert status, headers
-and the public response body. Use the production database engine in an
-isolated test environment when query translation, constraints or transaction
-semantics matter. An in-memory substitute can hide failures in those cases.
+uf flags `BuildServiceProvider(` as text because the ASP0000 analyzer misses
+calls inside `IServiceCollection` extension methods. Replace services in the
+test host before startup instead.
+
+WebApplicationFactory setup: Context7 ASP.NET Core integration tests.

@@ -1,22 +1,25 @@
 ---
 type: Reference
-title: Go toolchain and CI
+title: Go toolchain, tests and CI
 topic: go-toolchain
-version: 1
-tags: [go, go126, build, ci]
+version: 4
+tags: [go, go126, build, ci, testing, concurrency]
 ---
-# Go toolchain and CI
+# Go toolchain, tests and CI
 
-Use the project's pinned tool versions. Check the Go directive in `go.mod`
-and look up dependency APIs in Context7 at the resolved versions.
+Make golangci-lint v2 the single lint entry point and drop separate
+staticcheck or gofmt steps, which repeat its work at other versions. Pin
+gotestsum and govulncheck with the `tool` directive, but golangci-lint as a
+binary (Context7: golangci-lint install). After a toolchain upgrade run
+`go fix` as its own commit (Context7: go fix). The pack's full check passes
+`-count=1` so CI never reports a cached pass.
 
-Format changed Go files with `gofmt`. Run `go vet` for suspicious constructs,
-`staticcheck` for deeper analysis and `golangci-lint run` for the team's
-lint policy. Inspect the active configuration for duplicate checks before
-proposing changes. Run `govulncheck` from the module root and review the
-reported call paths.
+Test timers and goroutines inside `testing/synctest` (Go 1.25) rather than
+an injected fake clock library: it needs no clock parameter in production
+code, but real network I/O and child processes leave the bubble and keep
+real deadlines.
 
-Use `gotestsum --junitfile junit.xml` for CI evidence. The fast check stops
-on failure. The full check disables test result caching. If a tool is
-missing, propose the project's equivalent or an approved installation and
-verify the result on both fixtures.
+B11: preserve `//go:build`, `//go:generate`, `//go:embed`, `//nolint` and
+the `// Code generated ... DO NOT EDIT.` header. revive's `exported` rule
+requires doc comments and conflicts with B11; flag it to the team before
+changing either policy.

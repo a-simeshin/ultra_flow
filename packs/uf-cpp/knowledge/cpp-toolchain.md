@@ -1,25 +1,23 @@
 ---
 type: Reference
-title: C++ toolchain and CI
+title: C++ toolchain, tests and CI
 topic: cpp-toolchain
-version: 1
-tags: [cpp, cpp20, build, ci]
+version: 4
+tags: [cpp, cpp20, build, ci, testing]
 ---
-# C++ toolchain and CI
+# C++ toolchain, tests and CI
 
-Use the project's pinned tools and look up dependency APIs in Context7 at
-the resolved versions. C and C++ share the `CMakeLists.txt` marker. When
-both packs are installed, map single-language paths to the intended pack.
+Use the same preset layout as C: base, `ci`, `asan-ubsan` and a separate
+`tsan` preset, since `-fsanitize=thread` cannot be combined with
+`-fsanitize=address`. Skip clang-tidy in the sanitizer presets. Pin
+dependencies through a vcpkg `builtin-baseline` or a Conan lockfile
+(Context7: vcpkg versioning, Conan lockfiles).
 
-Use CMake 3.21 or later with Ninja or Makefiles. Configure with
-`cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` before analysis.
-Build the targets, then run CTest with `--output-junit junit.xml` in the
-build tree. The fast check stops at the first failure. Both checks reject
-an empty test suite.
+In cross-compile, DLL or sanitizer presets use `DISCOVERY_MODE PRE_TEST`
+so a discovery failure shows up in CTest, not the build (Context7: cmake
+GoogleTest).
 
-Format changed files with clang-format. Review `.clang-format` and
-`.clang-tidy` before proposing policy changes. Run clang-tidy and Cppcheck
-against the compilation database. Use a separate `build-sanitized` tree
-for AddressSanitizer and UndefinedBehaviorSanitizer with a compatible
-compiler and runtime. If a tool is unavailable, propose a project provider
-and verify it against both fixtures.
+B11 has no comment directives for C++: `#pragma` and `#include` are
+preprocessor lines, not comments. C and C++ share the `CMakeLists.txt`
+marker; when both packs are installed, map single-language paths to the
+intended pack.

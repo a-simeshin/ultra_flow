@@ -2,17 +2,22 @@
 type: Reference
 title: C ownership and headers
 topic: c-conventions
-version: 1
+version: 3
 tags: [c, c17, code]
 ---
 # C ownership and headers
 
-Give each allocation one owner. Document whether a function borrows a
-buffer or takes ownership, and pass the buffer length alongside the pointer.
-Check size calculations before allocating. Exercise every cleanup path after
-a partial initialization failure.
+Check every `count * size` that feeds an allocation for overflow. On C23
+compilers (GCC 14 and later ship `stdckdint.h`) use `ckd_mul` and
+`ckd_add`; on C17 wrap `__builtin_mul_overflow` in one helper so the switch
+later is a one-line change.
 
-Make each header self-contained. Include the matching header first in its
-implementation file so missing dependencies surface at compile time.
-B11 has no comment directives here. Both `#pragma` and `#include` are
-preprocessor directives.
+For cleanup, choose between `goto` labels in reverse acquisition order and
+the GCC and Clang `cleanup` attribute, which the Linux kernel adopted in
+2023 (`cleanup.h`). The attribute removes the labels but is not portable to
+MSVC and hides the release point from a reader; keep `goto` when the code
+must build with MSVC.
+
+With B11 on, a prototype comment cannot carry ownership. State it in the
+function name or the parameter type (a `const` pointer borrows), and pass
+the length with every buffer.

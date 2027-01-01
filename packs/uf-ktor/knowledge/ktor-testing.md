@@ -2,15 +2,24 @@
 type: Reference
 title: "Ktor testing practices"
 topic: ktor-testing
-version: 1
+version: 3
 tags: [kotlin, ktor, ktor3, testing]
 ---
 # Ktor testing practices
 
-Use the Ktor test host to exercise the application configuration and
-routes together. Assert the status, response body and relevant headers.
-Include malformed input, missing credentials and upstream failures.
+Pass each outbound `HttpClient` into the module and routes as a parameter.
+`externalServices { hosts(...) }` mocks only requests made through the test
+application's own engine (`client` or `createClient { }`); an `HttpClient()`
+the application builds for itself calls the real network, even inside
+`testApplication`. Production passes a real client, and the test passes
+`createClient { }` configured like production (content negotiation, auth).
 
-Replace outbound dependencies at their boundary so tests do not contact
-production. Reserve a live engine for transport behavior that needs a
-socket. Bind an ephemeral port and wait for readiness before connecting.
+Never hold that client in a global, an object or a `lazy` property. The test
+application closes its client when each test ends, so the next test reuses a
+closed client and fails with "Parent Job is Completed" (or "Test engine is
+already completed"), while the same test passes alone. The parameter also
+makes the client replaceable and lets the application close the clients it
+owns on shutdown.
+
+Since Ktor 3, `testApplication` does not load modules from
+`application.conf`: Context7 Ktor 3 migration guide.

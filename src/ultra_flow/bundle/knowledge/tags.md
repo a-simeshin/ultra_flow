@@ -90,7 +90,7 @@ type: Dictionary
 - symfony: Symfony
 - symfony8: Symfony 8 and later
 - terraform: Terraform
-- terraform19: Terraform 1.9 and later
+- terraform111: Terraform 1.11 and later
 - testing: Test design and implementation
 - tokio: Tokio
 - tokio1: Tokio 1.x

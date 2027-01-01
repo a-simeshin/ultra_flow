@@ -2,98 +2,21 @@
 type: Reference
 title: "Error handling in Spring Boot"
 topic: java-patterns-errors
-version: 1
+version: 4
 tags: [java, java17, java25, errors, api]
 ---
-## 13. Error handling in Spring Boot
+# Error handling in Spring Boot
 
-**Sealed classes / Result pattern are unnecessary.** Spring Boot handles exceptions automatically.
+Use RFC 9457 problem details for every error response (Context7: Spring
+Framework error responses). The trap is exceptions that bypass the advice:
+through Spring Framework 7.0 an exception marked only with `@ResponseStatus`,
+or any unexpected exception, skips a `ResponseEntityExceptionHandler` advice
+and reaches the container error page, so it leaves the common shape. On 7.0
+and earlier, let domain exceptions extend `ErrorResponseException` or map
+them in the advice; on 7.1 (Boot 4.2) and later use the opt-in instead of a
+catch-all handler (Context7: Spring Framework 7.1 release notes,
+`renderUnhandledExceptions`).
 
-### Custom exceptions with `@ResponseStatus`:
-
-```java
-/** Entity not found → 404. */
-@ResponseStatus(HttpStatus.NOT_FOUND)
-public class NotFoundException extends RuntimeException {
-    public NotFoundException(final String message) {
-        super(message);
-    }
-}
-
-/** Business rule conflict → 409. */
-@ResponseStatus(HttpStatus.CONFLICT)
-public class ConflictException extends RuntimeException {
-    public ConflictException(final String message) {
-        super(message);
-    }
-}
-```
-
-### `@ControllerAdvice` for global handling:
-
-```java
-/** Global exception handler. */
-@Slf4j
-@RestControllerAdvice
-public class GlobalExceptionHandler {
-
-    /** Assert.xxx() throws IllegalArgumentException → 400. */
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalArgument(final IllegalArgumentException e) {
-        log.warn("Validation error: {}", e.getMessage());
-        return ResponseEntity.badRequest()
-            .body(new ErrorResponse("VALIDATION_ERROR", e.getMessage()));
-    }
-
-    /** Bean Validation errors → 400. */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleValidation(final MethodArgumentNotValidException e) {
-        final String message = e.getBindingResult().getFieldErrors().stream()
-            .map(FieldError::getDefaultMessage)
-            .collect(Collectors.joining(", "));
-        return ResponseEntity.badRequest()
-            .body(new ErrorResponse("VALIDATION_ERROR", message));
-    }
-}
-
-/** Error response. */
-public record ErrorResponse(String code, String message) {}
-```
-
-### The service throws exceptions:
-
-```java
-/** Find an order by ID. */
-public Order findById(final String id) {
-    Assert.hasText(id, "id cannot be blank");  // → 400 via @ControllerAdvice
-
-    return orderRepository.findById(id)
-        .orElseThrow(() -> new NotFoundException("Order not found: " + id));  // → 404
-}
-
-/** Cancel an order. */
-public Order cancel(final String id) {
-    final Order order = findById(id);
-
-    if (order.getStatus() == OrderStatus.SHIPPED) {
-        throw new ConflictException("Cannot cancel a shipped order");  // → 409
-    }
-
-    order.setStatus(OrderStatus.CANCELLED);
-    return orderRepository.save(order);
-}
-```
-
-### Keep the controller free of try/catch:
-
-```java
-@PostMapping
-public Order create(@Valid @RequestBody final OrderDto dto) {
-    return orderService.createOrder(dto);  // @Valid → 400 if invalid
-}
-
-@GetMapping("/{id}")
-public Order getById(@PathVariable final String id) {
-    return orderService.findById(id);  // NotFoundException → 404
-}
-```
+Checked 2027-01-01 against [spring-framework#37398](https://github.com/spring-projects/spring-framework/issues/37398),
+the [Spring Framework 7.1 release notes](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.1-Release-Notes)
+and [Spring Boot 4.2 and Framework 7.1 for developers (2026)](https://www.marmo.dev/spring-boot-4-2/).

@@ -1,3 +1,3 @@
 # knowledge
 
-- [Verify App Router changes against the production build](nextjs-testing.md): Reference
+- [Next.js checks and reports](nextjs-testing.md): Reference

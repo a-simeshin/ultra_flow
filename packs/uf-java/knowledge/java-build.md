@@ -2,39 +2,32 @@
 type: Reference
 title: "Choosing Java build checks"
 topic: java-build
-version: 1
+version: 4
 tags: [java, java17, java21, java25, build, testing, ci]
 ---
 # Choosing Java build checks
 
-Use the wrapper committed at the build root. Restore a missing wrapper before
-running checks. On Windows use `mvnw.cmd` or `gradlew.bat`. When both wrappers
-exist, the pack defaults to Maven. Override the commands per path if CI uses
-Gradle instead.
+When both `mvnw` and `gradlew` exist the pack defaults to Maven; override per
+path if CI uses Gradle. CI decides which checks gate a merge: parent POMs,
+profiles and convention plugins add checks the local build file does not show,
+so read the effective configuration (Context7: Maven help effective-pom,
+Gradle task graph) before choosing what to run.
 
-Run `python <pack>/modules/validate.py --detect` from that root to list
-candidate commands for directly declared plugins. Compare them with CI before
-approval. Parent POMs, active profiles, version catalogs and convention plugins
-may supply additional checks. Propose missing plugins in a separate build
-change with the team's versions. Look up configuration and library APIs in
-Context7 at the versions the project uses.
+Test JVM arguments must compose, and the failure is silent: a hardcoded
+Surefire or Failsafe `<argLine>` (often added for `--add-opens` or for
+Mockito's `-javaagent` on JDK 21 and later) drops JaCoCo's agent, the build
+stays green and `jacoco:check` skips for lack of execution data, so the
+coverage gate never runs. The fix: Context7 JaCoCo prepare-agent
+(`@{argLine}`).
 
-| Check | Maven | Gradle |
-| --- | --- | --- |
-| Fast tests | `./mvnw -q test` | `./gradlew test` |
-| Full build checks | `./mvnw -q verify` | `./gradlew check` |
-| JUnit XML | `target/surefire-reports/TEST-*.xml` | `build/test-results/test/TEST-*.xml` |
-| Formatting | Spotless on edit | Spotless on edit |
-| Static analysis | `./mvnw -q checkstyle:check pmd:check` | `./gradlew checkstyleMain checkstyleTest pmdMain pmdTest` |
+Prove every coverage or lint gate once by breaking it and watching the
+wrapper build fail; "Skipping JaCoCo execution due to missing execution data
+file" in the log means the gate is inert.
 
-Keep only configured goals in the proposed lint command. Include SpotBugs
-where enabled. Error Prone runs during compilation and ArchUnit rules run
-with tests. Check that Maven binds JaCoCo's check goal to verify and that
-Gradle declares coverage limits before relying on coverage enforcement.
-Run OSS Index with the team's credentials.
+Take versions from the BOM the project already imports, but check that a
+managed version still fits the platform: Testcontainers 2 renamed every
+module to `testcontainers-<module>`, and Spring Boot's managed Selenium may
+predate the arm64 browser images (see the browser test page).
 
-Java has no B11 directive exceptions. Review Checkstyle's
-`MissingJavadocMethod` and `JavadocType` settings, including the separate
-`MissingJavadocType` check for absent comments. Check whether `-Xdoclint`
-enables missing documentation warnings that `-Werror` promotes to errors.
-Resolve conflicts with the team before enabling B11.
+Checked 2027-01-01 against [SophiaData PR #273: JaCoCo never collected data](https://github.com/SophiaData/Bigdata_Code_Tutorial/pull/273)
+and [kiwi-parent PR #469: Mockito as an explicit agent with @{argLine}](https://github.com/kiwiproject/kiwi-parent/pull/469).
