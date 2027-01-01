@@ -78,4 +78,5 @@ if __name__ == "__main__":
         path.write_text(xml, encoding="utf-8")
         print(json.dumps(asdict(junit.parse(path))))
     else:
-        print(xml)
+        # Bytes, so Windows text mode neither adds CR nor picks a code page.
+        sys.stdout.buffer.write(xml.encode() + b"\n")
