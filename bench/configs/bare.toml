@@ -1,0 +1,2 @@
+# Headless via bench/live.py (claude -p, Sonnet, project settings).
+prompt = "{prompt}"

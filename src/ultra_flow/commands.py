@@ -31,6 +31,7 @@ from ultra_flow import (
     sources,
     stacks,
     status_cli,
+    tracker,
     update,
 )
 from ultra_flow.contract import cli as contract_cli
@@ -45,6 +46,16 @@ COMMANDS: dict[str, tuple[str, Callable[[argparse.ArgumentParser], None], Callab
 def _runtimes(args: argparse.Namespace) -> int:
     rows = [{"id": d["id"], "tested": d["tested"], "dialect": d["dialect"]} for d in runtimes.load_all().values()]
     print(json.dumps(rows, indent=1) if args.json else "\n".join(f"{r['id']}\t{r['tested']}\t{r['dialect']}" for r in rows))
+    return 0
+
+
+def _tracker_args(p: argparse.ArgumentParser) -> None:
+    detect = p.add_subparsers(required=True).add_parser("detect")
+    detect.add_argument("-C", dest="project", metavar="PATH", default=argparse.SUPPRESS)
+
+
+def _tracker(args: argparse.Namespace) -> int:
+    print(tracker.detect(Path(args.project).resolve()))
     return 0
 
 
@@ -141,6 +152,7 @@ COMMANDS["update"] = ("update uf within the team version range", update.add, upd
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)
 COMMANDS["coexist"] = ("validate coexistence descriptors or detect other frameworks", coexist.add, coexist.run)
+COMMANDS["tracker"] = ("detect the project issue tracker", _tracker_args, _tracker)
 COMMANDS["stack"] = ("detect stacks, resolve commands, validate manifests or print their reference", stacks.add, stacks.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 

@@ -6,10 +6,12 @@ with hidden_pass and hidden_total. Raw logs are relative to bench/results.
 
 import argparse
 import json
+import os
 import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import tomllib
@@ -20,6 +22,7 @@ import live
 
 BENCH = Path(__file__).resolve().parent
 RESULTS = BENCH / "results"
+CONFIGS = {p.stem: p for p in (BENCH / "configs").glob("*.toml")}
 
 
 def checkout(task: Path, spec: dict, proj: Path, env: dict) -> None:
@@ -44,16 +47,46 @@ def checkout(task: Path, spec: dict, proj: Path, env: dict) -> None:
     git("checkout", "-q", "--detach", sha)
 
 
+def install_competitor(config, tmp, proj, env, plugins):
+    if "plugin" not in config and "install" not in config:
+        return
+    home = tmp / "home"
+    home.mkdir()
+    setup = env | {"HOME": str(home), "CLAUDE_CONFIG_DIR": str(home / ".claude"),
+                   "XDG_CONFIG_HOME": str(home / ".config")}
+
+    def install(*cmd):
+        subprocess.run(cmd, check=True, cwd=proj, env=setup, stdin=subprocess.DEVNULL, stdout=sys.stderr)
+
+    if "plugin" in config:
+        plugin = home / "plugin"
+        install("git", "init", "-q", str(plugin))
+        install("git", "-C", str(plugin), "fetch", "-q", "--depth=1", config["plugin"], config["version"])
+        install("git", "-C", str(plugin), "checkout", "-q", "--detach", "FETCH_HEAD")
+        plugins.append(plugin)
+    if "install" in config:
+        # OpenSpec skills call the CLI after initialization.
+        env["PATH"] = setup["PATH"] = str(home / "node_modules/.bin") + os.pathsep + env["PATH"]
+        for command in config["install"]:
+            install(*(arg.format(home=home, version=config["version"]) for arg in command))
+        if "skill" in config:
+            metadata = (proj / config["skill"]).read_text().split("---", 2)[1]
+            if f"version: {config['version']}" not in metadata.splitlines():
+                raise ValueError(f"{config['skill']} differs from the benchmark pin")
+
+
 def runtime_command(args, tmp, proj, env, prompt):
     if args.command:
         return [*shlex.split(args.command), prompt]
-    uf = args.config == "uf"
+    config = args.config
+    uf = "uf" in config
     if args.runtime == "claude-code":
         plugins = []
         if uf:
             live.render(live.ADAPTERS / args.runtime, tmp / "uf-plugin")
             plugins.append(tmp / "uf-plugin")
-        return live.claude_command(proj, prompt, *plugins)
+        install_competitor(config, tmp, proj, env, plugins)
+        return live.claude_command(proj, prompt, *plugins, local=config.get("local_settings", False))
     settings = json.loads((live.ADAPTERS / args.runtime / "settings.json").read_text()) if uf else {"hooks": {}}
     env["GIGACODE_HOME"] = str(live.gigacode_home(tmp, settings))
     return live.gigacode_command(proj, prompt)
@@ -90,16 +123,17 @@ def run(args, task, spec, repeat):
     with tempfile.TemporaryDirectory(prefix="uf-bench-") as directory:
         tmp = Path(directory)
         proj = tmp / "project"
-        # Isolation as in live.py: project-only settings and a private cache. The real HOME stays, it holds the login.
+        # Claude keeps the login HOME. Only installers get a temporary HOME.
         env = live.ENV | {"XDG_CACHE_HOME": str(tmp / "cache"), "PYTHONDONTWRITEBYTECODE": "1"}
         checkout(task, spec, proj, env)
-        cmd = runtime_command(args, tmp, proj, env, spec["prompt"])
+        prompt = args.config["prompt"].format(prompt=spec["prompt"])
+        cmd = runtime_command(args, tmp, proj, env, prompt)
         deadline = time.monotonic() + spec["timeout"]
         status = 0
-        if args.config == "uf":
+        if "auto" in args.config:
             (proj / ".ultra_flow").mkdir(exist_ok=True)
             # The prompt hook only recognizes a standalone command.
-            auto = ["/ultra_flow:auto" if arg == spec["prompt"] else arg for arg in cmd]
+            auto = [args.config["auto"] if arg == prompt else arg for arg in cmd]
             status = execute(auto, proj, env, spec["timeout"], agent)
             cmd.append("--continue")
         if status == 0:
@@ -109,26 +143,32 @@ def run(args, task, spec, repeat):
         shutil.copytree(source, proj / source.name)
         result = execute(hidden["command"], proj, env, spec["timeout"], tests)
         passed, total = score(tests, result)
-    return {"task": task.name, "config": args.config, "runtime": args.runtime, "repeat": repeat,
+    return {"task": task.name, "config": args.name, "runtime": args.runtime, "repeat": repeat,
             "exit": status, "hidden_pass": passed, "hidden_total": total,
             "raw": {"runtime": str(agent.relative_to(RESULTS)), "hidden": str(tests.relative_to(RESULTS))}}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", required=True, choices=["bare", "uf"])
+    parser.add_argument("--config", required=True, dest="name", choices=sorted(CONFIGS))
     parser.add_argument("--runtime", required=True, choices=live.RUNTIMES)
     parser.add_argument("--task", required=True)
     parser.add_argument("--repeat", type=int, default=5)
     parser.add_argument("--command", help="Replace the runtime executable and flags. The prompt follows as one argument.")
     args = parser.parse_args()
+    if args.runtime != "claude-code" and args.name not in ("bare", "uf"):
+        parser.error("this configuration requires Claude Code")
+    args.config = tomllib.loads(CONFIGS[args.name].read_text())
     tasks = sorted(p.parent for p in (BENCH / "tasks").glob("*/task.toml")
                    if args.task in ("all", p.parent.name))
     if not tasks or args.repeat < 1:
         parser.error("select an existing task and a positive repeat count")
     RESULTS.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="uf-tools-") as tools:
-        if args.config == "uf" and not args.command:
+        if "uf" in args.config and not args.command:
+            manifest = live.ADAPTERS / "claude-code/.claude-plugin/plugin.json"
+            if json.loads(manifest.read_text())["version"] != args.config["uf"]:
+                parser.error("uf plugin version differs from the benchmark pin")
             live.install(Path(tools))
         for task in tasks:
             spec = tomllib.loads((task / "task.toml").read_text())
