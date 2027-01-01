@@ -1,14 +1,17 @@
-"""Inspect a checkout and propose settings without activating them."""
+"""Inspect a checkout and propose settings; apply them only after the human approved the proposal."""
 
 import argparse
 import json
+import os
 import re
 import shlex
 import subprocess
 import sys
+import tomllib
+from datetime import UTC, datetime
 from pathlib import Path
 
-from ultra_flow import approval, coexist, config, config_set, state, visual
+from ultra_flow import __version__, approval, coexist, config, config_set, state, visual
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.b11 import published_library_warning
 from ultra_flow.principles.registry import PRINCIPLES
@@ -231,14 +234,85 @@ def _inspect(project):
             "layer_map": [], "t4": {"budget_seconds": 1}, "visual": {"style": visual.style(project.root)}}
 
 
+class NotApproved(ValueError):
+    pass
+
+
+def _version_range() -> str:
+    major, minor = (int(n) for n in __version__.split(".")[:2])
+    return f">={major}.{minor},<{major + 1}"
+
+
+def _settings(project, data, by):
+    """Write principles.toml and config.toml from a proposal: each principle records who selected it and when."""
+    at = datetime.now(UTC).isoformat(timespec="seconds")
+    principles = {pid: {"enabled": e["enabled"], "mode": e["mode"], "selected_by": by, "selected_at": at}
+                  for pid, e in data.get("principles", {}).items()}
+    selection.write(project.state, {"schema_version": selection.SCHEMA_VERSION, "principles": principles,
+                                    "b1": data.get("b1", {"limit": 200, "exclude": []})})
+    paths = [{k: v for k, v in entry.items() if k != "results"} for entry in data.get("paths", [])]
+    current = config._read(project.state / "config.toml")
+    settings = {"paths": paths, "language": {"artifacts": "en"}, "uf_version": _version_range()}
+    if "visual" in data:
+        settings["visual"] = data["visual"]
+    config_set._write(project.state / "config.toml", config_set._merge(current, settings))
+
+
+def apply_proposal(project, proposal_path=None):
+    """Apply an approved setup (or later relaxation) proposal; refuse unless the approval binds its current hash."""
+    proposal = proposal_path or project.state / approval.SETUP
+    request = state.read_json(project.state / approval.SETUP_PENDING) if (project.state / approval.SETUP_PENDING).is_file() else {}
+    if not proposal.is_file():
+        raise NotApproved("no setup proposal: run uf init --propose first")
+    if request.get("status") != "approved":
+        nonce = request.get("nonce", "<nonce>")
+        raise NotApproved(f"the setup proposal is not approved.\n\nNext\nType `approve setup {nonce}` in chat, "
+                          "or run /ultra_flow:approve setup, then repeat uf init --apply.")
+    if state.content_hash([proposal]) != request.get("hash"):
+        raise NotApproved("the setup proposal changed after approval.\n\nNext\nRun uf init --propose again and approve the new proposal.")
+    data = tomllib.loads(proposal.read_text(encoding="utf-8"))
+    if "principles" not in data:
+        raise NotApproved("the proposal has no settings to apply (is this a Git repository?)")
+    _settings(project, data, request.get("approver") or "phrase")
+    proposal.unlink()
+    (project.state / approval.SETUP_PENDING).unlink()
+
+
+def _defaults(project):
+    roots, exclusions = _detect(project.root)
+    profiles = sorted({profile for _, profile in roots})
+    paths = [{"path": (rel := project.rel(folder)), "glob": "**" if rel == "." else f"{rel}/**", "profile": profile}
+             for folder, profile in roots]
+    _settings(project, {"principles": _principles(project, profiles), "paths": paths,
+                        "b1": {"limit": 200, "exclude": exclusions}}, "defaults")
+
+
 def add(parser):
-    parser.add_argument("--propose", action="store_true", required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--propose", action="store_true", help="inspect the checkout and write a proposal")
+    action.add_argument("--apply", action="store_true", help="apply the proposal the human approved")
+    action.add_argument("--defaults", action="store_true", help="apply registry defaults (CI or a human at a terminal only)")
     parser.add_argument("-C", dest="project", metavar="PATH", default=argparse.SUPPRESS)
 
 
 def run(args):
     root = Path(args.project).resolve()
     project = Project(root, root / STATE)
+    if args.apply or args.defaults:
+        try:
+            if args.defaults:
+                # Agent shell tools have no TTY: only CI or a human at a terminal applies defaults without approval.
+                if "CI" not in os.environ and not (sys.stdin.isatty() and sys.stdout.isatty()):
+                    raise NotApproved("uf init --defaults runs only in CI or at a terminal.\n\nNext\n"
+                                      "Run uf init --propose and approve the proposal in chat.")
+                _defaults(project)
+            else:
+                apply_proposal(project)
+        except (NotApproved, OSError, ValueError) as exc:
+            print(f"uf: {exc}", file=sys.stderr)
+            return 1
+        print(f"Wrote {project.state / selection.FILE} and {project.state / 'config.toml'}.")
+        return 0
     try:
         git = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=root, capture_output=True, text=True, check=False)
         if git.stdout.strip() == "true":

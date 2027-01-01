@@ -27,7 +27,7 @@ def run_doctor(root, setting='enabled = true\nmode = "block"'):
     state = root / ".ultra_flow"
     state.mkdir()
     (state / "principles.toml").write_text(
-        "[principles.A5]\nenabled = false\n[principles.A1]\nenabled = false\n[principles.A3]\nenabled = false\n[principles.A6]\nenabled = false\n[principles.B11]\n" + setting
+        "[principles.A5]\nenabled = false\n[principles.A1]\nenabled = false\n[principles.A2]\nenabled = false\n[principles.A3]\nenabled = false\n[principles.A6]\nenabled = false\n[principles.B11]\n" + setting
     )
     before = hashes(root)
     output = subprocess.check_output(["uf", "doctor", "-C", root, "--json"], text=True)

@@ -87,6 +87,21 @@ def machine_results(project, t):
     return "fail" if fixes else "ok", ", ".join(details), ". ".join(dict.fromkeys(fixes))
 
 
+def baseline(project, t):
+    from ultra_flow import baseline as snapshot
+
+    try:
+        sha = snapshot.resolve(project.root)
+    except (OSError, ValueError):  # like A4: no git history yet is a warning, not a broken project
+        return "warn", t("No default branch commit to take the baseline from"), "git commit"
+    try:
+        data, hit = snapshot.snapshot(project, sha)
+    except (OSError, ValueError) as exc:
+        return "fail", t("Cannot take the baseline: {error}").format(error=exc), t("Fix git or check.full and run uf baseline")
+    detail = t("{sha}: {known} known failures, {flaky} flaky").format(sha=sha[:12], known=len(data["known"]), flaky=len(data["flaky"]))
+    return "ok", detail + (t(" (cached)") if hit else ""), ""
+
+
 def tooling(project, t):
     root = project.root
     formatters, linters = [], []
@@ -226,7 +241,7 @@ def architecture(project, t):
     return "warn", t("No architecture linter detected"), t("Configure import-linter, ArchUnit, dependency-cruiser or eslint-plugin-boundaries")
 
 
-CHECKS = {"A1": commands, "A3": tooling, "A4": branch, "A5": machine_results, "A6": fresh_checkout, "B11": linters, "T11": architecture}
+CHECKS = {"A1": commands, "A2": baseline, "A3": tooling, "A4": branch, "A5": machine_results, "A6": fresh_checkout, "B11": linters, "T11": architecture}
 
 
 def principle_rows(project, t) -> list[dict]:

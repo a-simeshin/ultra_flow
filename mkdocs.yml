@@ -1,0 +1,42 @@
+# Built with: uvx --with mkdocs-material==9.7.1 --with mkdocs-static-i18n==1.3.1 mkdocs build --strict
+# mkdocs-static-i18n 1.3.1 declares mkdocs-material<9.7.2 for its material extra, so material stays on 9.7.1.
+site_name: Ultra Flow
+site_url: https://a-simeshin.github.io/ultra_flow/
+repo_url: https://github.com/a-simeshin/ultra_flow
+docs_dir: docs
+# Only the language folders are the site; the rest of docs/ (backlog, design notes) stays internal.
+exclude_docs: |
+  /*
+  !/en/
+  !/ru/
+  !/zh/
+theme:
+  name: material
+plugins:
+  - search
+  - i18n:
+      docs_structure: folder
+      languages:
+        - locale: en
+          name: English
+          default: true
+        - locale: ru
+          name: Русский
+          nav_translations:
+            Tutorials: Обучение
+            How-to guides: Практические руководства
+            Reference: Справочник
+            Explanation: Объяснения
+        - locale: zh
+          name: 简体中文
+          nav_translations:
+            Tutorials: 教程
+            How-to guides: 操作指南
+            Reference: 参考
+            Explanation: 原理说明
+nav:
+  - index.md
+  - Tutorials: tutorials/index.md
+  - How-to guides: how-to/index.md
+  - Reference: reference/index.md
+  - Explanation: explanation/index.md

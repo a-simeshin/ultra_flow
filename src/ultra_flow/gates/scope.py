@@ -24,7 +24,9 @@ def changed(p: project.Project, change: str | None, base: str | None = None) -> 
     while i < len(entries):
         entry = entries[i]
         if len(entry) > 3:
-            if not base or entry.startswith("?? "):
+            # a trailing slash is a nested repository or worktree (Workflow agents under .claude/worktrees/):
+            # its changes are checked inside it, not read as a file of this checkout
+            if (not base or entry.startswith("?? ")) and not entry.endswith("/"):
                 paths.append(entry[3:])
             i += 1 if entry[0] not in "RC" else 2  # a rename is followed by its source path
         else:

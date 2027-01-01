@@ -173,22 +173,16 @@ def test_topic_overrides(repo, tmp, capsys, monkeypatch):
     ]
 
 
-def test_context7_keeps_restrictions(repo, tmp, echo, capsys, monkeypatch):
+def test_context7_keeps_restrictions(repo, tmp, echo, capsys, monkeypatch, ctx7):
     user = tmp / "wiki"
     monkeypatch.setattr(config, "user_okf_path", lambda: user)
     fields = "tags: [lib]\ntopic: lib"
     for root in (repo, user):
         write(root, "pin.md", fields + "\nrestricts: lib")
     write(context.BUNDLE, "old.md", fields)
-    provider = repo.parent / "modules/knowledge-context7"
-    provider.mkdir()
-    manifest = (provider.parent / "provider-echo/module.toml").read_text()
-    (provider / "module.toml").write_text(manifest.replace("provider-echo", provider.name))
-    api = {"kind": "api", "topic": "lib", "path": "lib/docs", "version": "2", "body": "Current API."}
-    (provider / "provider.py").write_text(f"print({json.dumps({'items': [api]})!r})")
     result = query(capsys, "--tags", "lib")
-    assert [i["source"] for i in result["items"]] == ["project", "user", "knowledge-context7"]
-    assert result["overrides"] == ["knowledge-context7 overrides provider-echo on lib", "knowledge-context7 overrides bundle on lib"]
+    assert [i["source"] for i in result["items"]] == ["project", "user", "context7"]
+    assert result["overrides"] == ["context7 overrides provider-echo on lib", "context7 overrides bundle on lib"]
 
 
 def test_budget_counts_rendered_text_and_lists_overflow(repo, capsys):
@@ -263,3 +257,105 @@ def test_project_doc_patterns_overlap_and_stay_in_repo(repo, tmp, capsys):
     (adr / "002.md").symlink_to(outside)
     (repo.parent / "config.toml").write_text('knowledge.project_docs = ["docs/adr/**", "docs/adr/*.md"]\n')
     assert [i["body"] for i in query(capsys, "--tags", "adr")["items"]] == ["Decision"]
+
+
+@pytest.fixture
+def ctx7(repo, monkeypatch):
+    for key in ("CI", "UF_OFFLINE", "UV_OFFLINE"):
+        monkeypatch.delenv(key, raising=False)
+    Path("fake.py").write_text("""
+import json, sys
+from pathlib import Path
+Path("sent.json").write_text(json.dumps([sys.argv[1:], sys.stdin.read()]))
+print("Current API.")
+""")
+    path = repo.parent / "config.toml"
+    path.write_text(f"""network.context7 = true
+[modules.knowledge-context7.params]
+command = {json.dumps([sys.executable, "fake.py"])}
+package = "lib"
+id = "/org/lib"
+question = "How do I open a file?"
+""")
+    Path("uv.lock").write_text('[[package]]\nname = "lib"\nversion = "2.3.4"\n')
+    return path
+
+
+@pytest.mark.parametrize(("file", "lock"), [
+    ("uv.lock", '[[package]]\nname = "lib"\nversion = "2.3.4"'),
+    ("package-lock.json", '{"packages":{"node_modules/lib":{"version":"2.3.4"}}}'),
+    ("package-lock.json", '{"dependencies":{"lib":{"version":"2.3.4"}}}'),
+    ("pnpm-lock.yaml", "packages:\n  lib@2.3.4:\n    resolution: {}"),
+    ("yarn.lock", 'lib@^2.0.0, lib@~2.3.0:\n  version "2.3.4"'),
+    ("yarn.lock", '"lib@npm:^2":\n  version: 2.3.4'),
+])
+def test_context7_api(ctx7, capsys, file, lock):
+    Path("uv.lock").unlink()
+    Path(file).write_text(lock)
+    item, = query(capsys, "--tags", "lib")["items"]
+    assert (item["kind"], item["source"], item["version"], item["body"]) == ("api", "context7", "2.3.4", "Current API.\n")
+
+
+def test_context7_privacy(ctx7, repo, capsys):
+    write(repo, "secret.md", "tags: [internal]", "private code and secrets")
+    query(capsys, "--tags", "lib,internal,secret-token")
+    assert json.loads(Path("sent.json").read_text()) == [
+        ["docs", "/org/lib", "How do I open a file?", "--tag", "2.3.4"], "",
+    ]
+
+
+@pytest.mark.parametrize("switch", ["UF_OFFLINE", "UV_OFFLINE", "CI", "disabled", "unset"])
+def test_context7_off(ctx7, switch, monkeypatch, capsys):
+    if switch in ("disabled", "unset"):
+        ctx7.write_text(ctx7.read_text().replace("network.context7 = true", "" if switch == "unset" else "network.context7 = false"))
+    else:
+        monkeypatch.setenv(switch, "1")
+    assert cli.main(["context", "--tags", "lib"]) == 0
+    assert not Path("sent.json").exists()
+    assert "Context7 off" in capsys.readouterr().err
+
+
+def test_context7_pack_parser(ctx7, tmp, capsys):
+    Path("uv.lock").unlink()
+    pack = tmp / "stack"
+    pack.mkdir()
+    (pack / "stack.toml").write_text('detect.markers = ["deps.lock"]\npaths.lockfile_patterns = ["deps.lock:{name}=={version}"]')
+    Path("deps.lock").write_text("lib==1.2.3\n")
+    assert cli.main(["pack", "add", str(pack)]) == 0
+    capsys.readouterr()
+    assert query(capsys, "--tags", "lib")["items"][0]["version"] == "1.2.3"
+
+
+def test_context7_fail_open(ctx7, capsys):
+    Path("fake.py").write_text("raise SystemExit(1)")
+    assert cli.main(["context", "--tags", "lib,java"]) == 0
+    output = capsys.readouterr()
+    assert "Java basics." in output.out and "knowledge-context7 unavailable" in output.err
+
+
+@pytest.mark.parametrize("lock", [
+    "",
+    '[[package]]\nname = "lib"\nversion = "file:private-project"',
+    '[[package]]\nname = "lib"\nversion = "1"\n[[package]]\nname = "lib"\nversion = "2"',
+])
+def test_context7_no_unique_version(ctx7, capsys, lock):
+    Path("uv.lock").write_text(lock)
+    assert cli.main(["context", "--tags", "lib"]) == 0
+    assert "missing or ambiguous locked version" in capsys.readouterr().err
+    assert not Path("sent.json").exists()
+
+
+def test_context7_default_command(ctx7, monkeypatch):
+    from ultra_flow.modules.builtins import BUILTINS
+
+    def run(command, **kwargs):
+        assert command == ["ctx7", "docs", "/org/lib", "Public question?", "--tag", "2.3.4"]
+        assert kwargs["stdin"] == subprocess.DEVNULL
+        return subprocess.CompletedProcess(command, 0, "Docs")
+
+    params = {"package": "lib", "id": "/org/lib", "question": "Public question?"}
+    req = {"state": str(ctx7.parent), "params": params, "path": "/org/lib", "text": "Internal context"}
+    provider = BUILTINS["knowledge-context7"]
+    assert provider({**req, "operation": "version"}) == {"version": "2.3.4"}
+    monkeypatch.setattr(subprocess, "run", run)
+    assert provider({**req, "operation": "fetch"})["item"]["body"] == "Docs"

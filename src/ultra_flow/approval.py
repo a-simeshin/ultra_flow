@@ -100,15 +100,16 @@ def pending_request(digest: str) -> dict:
             "nonce": os.urandom(2).hex(), "requested_at": datetime.now(UTC).isoformat(timespec="seconds")}
 
 
-def approve_setup(directory: Path, nonce: str, message: str) -> str:
+def approve_setup(directory: Path, nonce: str | None, message: str) -> str:
+    """Approve the pending setup proposal; nonce None is the user-only /ultra_flow:approve setup command."""
     path = directory / SETUP_PENDING
     request = state.read_json(path) if path.is_file() else {}
-    if request.get("status") != "pending" or request["nonce"] != nonce.lower():
+    if request.get("status") != "pending" or (nonce is not None and request["nonce"] != nonce.lower()):
         return "uf: no matching pending setup proposal"
     proposal = directory / SETUP
     if not proposal.is_file() or state.content_hash([proposal]) != request["hash"]:
         return "uf: setup proposal changed, run uf init --propose again"
-    request.update(status="approved", by="phrase", message=message, at=datetime.now(UTC).isoformat(timespec="seconds"))
+    request.update(status="approved", by="phrase", approver=_git_user(directory.parent), message=message, at=datetime.now(UTC).isoformat(timespec="seconds"))
     state.write_json(path, request)
     return "APPROVED setup: the human approved the proposed settings."
 

@@ -10,6 +10,7 @@ from pathlib import Path
 from ultra_flow import (
     __version__,
     approval_cli,
+    baseline,
     coexist,
     config_cli,
     context,
@@ -44,7 +45,18 @@ from ultra_flow.principles import cli as principles_cli
 COMMANDS: dict[str, tuple[str, Callable[[argparse.ArgumentParser], None], Callable[[argparse.Namespace], int]]] = {}
 
 
+def _runtimes_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("action", nargs="?", choices=["validate"], help="validate: check every descriptor's E7 facts")
+    p.add_argument("--dir", type=Path, default=None, help=argparse.SUPPRESS)
+    p.add_argument("--json", action="store_true")
+
+
 def _runtimes(args: argparse.Namespace) -> int:
+    if args.action == "validate":
+        found = runtimes.validate_dir(args.dir)
+        for name, problems in found.items():
+            print(f"{name}: " + ("ok" if not problems else "\n  ".join(["", *problems])))
+        return 1 if any(found.values()) else 0
     rows = [{"id": d["id"], "tested": d["tested"], "dialect": d["dialect"]} for d in runtimes.load_all().values()]
     print(json.dumps(rows, indent=1) if args.json else "\n".join(f"{r['id']}\t{r['tested']}\t{r['dialect']}" for r in rows))
     return 0
@@ -145,6 +157,7 @@ def _module(args: argparse.Namespace) -> int:
 COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures", _module_args, _module)
 COMMANDS["new"] = ("scaffold a module, profile or stack with a failing and a passing example", scaffold.add, scaffold.run)
 COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
+COMMANDS["baseline"] = ("snapshot check.full failures at a base SHA: known failures and flaky tests", baseline.add, baseline.run)
 COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch is green", done.add, done.run)
 COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
@@ -156,7 +169,7 @@ COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", do
 COMMANDS["coexist"] = ("validate coexistence descriptors or detect other frameworks", coexist.add, coexist.run)
 COMMANDS["tracker"] = ("detect the project issue tracker", _tracker_args, _tracker)
 COMMANDS["stack"] = ("detect stacks, resolve commands, validate manifests or print their reference", stacks.add, stacks.run)
-COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
+COMMANDS["runtimes"] = ("list runtime descriptors", _runtimes_args, _runtimes)
 
 
 def parser() -> argparse.ArgumentParser:
