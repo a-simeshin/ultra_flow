@@ -1,3 +1,3 @@
 # Live suites whose result in bench/results/<suite>.json must pass for the current
 # uf version before `uf release --check` lets a tag build. E7 and E0 add theirs.
-suites = ["coexist"]
+suites = ["coexist", "latency"]
