@@ -140,6 +140,10 @@ def write_gate(event: Event) -> Verdict | None:
     changes = _snapshot(project)
     for m, mode, run, report in _modules("pre_tool", event, project, changes, [path]):
         if verdict := modules.evaluate(m, mode, run, report):
+            from ultra_flow import coexist
+
+            if coexist.exempt(project.root, path):
+                return None  # declared bookkeeping of a detected framework, checked only when a module would deny
             state.record_catch(project.state, m.id, "denied_writes")
             return Verdict("deny", say(verdict, event.agent))
     return None

@@ -86,9 +86,12 @@ def count(repo, base, head, principles) -> Report:
         untracked = untracked_files(repo) - set(added)
         added |= {f: None for f in untracked}
     generated = _generated(repo, head, added)
+    from ultra_flow import coexist
+
+    foreign = set(coexist.foreign(repo, list(added), base, head)) if p else set()
     report = Report({}, {}, [new for _, new, deleted in numstat(repo, base, head) if deleted is None])
     for path, numbers in added.items():
-        reason = _exclude(path, product, globs)
+        reason = _exclude(path, product, globs) or ("foreign bookkeeping" if path in foreign else None)
         if not reason and product_globs is not None and not any(fnmatchcase(path, g) for g in product_globs):
             reason = "not product"
         if reason or path in generated:

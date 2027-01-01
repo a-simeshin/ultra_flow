@@ -57,6 +57,10 @@ def decide(runtime: str, name: str, stdin: str):
     for module_id, mode in snap["modules"]:
         verdict = {"reason": "", **builtins.BUILTINS[module_id](req)}
         if mode == "block" and verdict.get("verdict") == "fail":
+            from ultra_flow import coexist
+
+            if coexist.exempt(project.root, req["paths"][0]):
+                return None  # declared bookkeeping of a detected framework
             state.record_catch(project.state, module_id, "denied_writes")
             return dialects.output(dialect, name, [Verdict("deny", say(verdict, event.agent))], event.agent)
     return None
