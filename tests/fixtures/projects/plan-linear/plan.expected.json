@@ -2,7 +2,7 @@
  "schema_version": 1,
  "change": "demo",
  "class": "M",
- "base_branch": "uf/demo",
+ "base_branch": "uf/demo/main",
  "tasks": [
   {
    "id": "1",
