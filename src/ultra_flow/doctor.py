@@ -99,6 +99,10 @@ def add(parser):
     parser.add_argument("--verify", action="store_true", help="also check PyPI attestations and yanked releases (network)")
 
 
+# A cold toolchain build (Swift, Gradle) on a CI runner takes minutes; 60 s timed out on Linux.
+FIXTURE_TIMEOUT = 600
+
+
 def _stack(directory: Path) -> int:
     from ultra_flow import junit, stacks
     from ultra_flow.run import _execute
@@ -120,7 +124,7 @@ def _stack(directory: Path) -> int:
                     root = shutil.copytree(directory / "fixtures" / name, Path(tmp) / name)
                     existing = {p: p.stat().st_mtime_ns for p in root.rglob("*.xml")}
                     with tempfile.TemporaryFile() as log:
-                        code = _execute(root, cmd, 60, log)
+                        code = _execute(root, cmd, FIXTURE_TIMEOUT, log)
                         failed = code != 0
                         if commands.get("junit"):
                             reports = [p for p in root.rglob("*.xml") if p.stat().st_mtime_ns != existing.get(p)]
