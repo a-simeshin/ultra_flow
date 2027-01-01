@@ -3,7 +3,7 @@ type: Reference
 title: "Data Modeling"
 topic: python-patterns-data
 version: 1
-tags: [python, code, data]
+tags: [python, python312, code, data]
 ---
 # Part 3: Data Modeling
 

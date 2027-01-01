@@ -3,7 +3,7 @@ type: Reference
 title: "Basic patterns"
 topic: python-testing-structure
 version: 1
-tags: [python, testing]
+tags: [python, python312, testing]
 ---
 # Part 1: Basic patterns
 

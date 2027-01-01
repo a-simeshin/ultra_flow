@@ -3,7 +3,7 @@ type: Reference
 title: "Project Layout & Toolchain"
 topic: python-patterns-layout
 version: 1
-tags: [python, build, config]
+tags: [python, python312, build, config]
 ---
 # Part 1: Project Layout & Toolchain
 
@@ -57,10 +57,11 @@ dependencies = [
     "httpx>=0.28",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "ruff>=0.8",
-    "pyright>=1.1.390",
+    "ty",
+    {include-group = "test"},
     "bandit>=1.8",
     "pip-audit>=2.7",
     "pre-commit>=4.0",
@@ -89,6 +90,7 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
+    "D1",      # B11 keeps documentation in knowledge pages
     "D203",    # one-blank-line-before-class (conflicts with D211)
     "D213",    # multi-line-summary-second-line (conflicts with D212)
     "COM812",  # missing-trailing-comma (conflicts with formatter)
@@ -98,14 +100,8 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "ANN", "D"]  # assert/magic numbers/annotations OK in tests
 
-[tool.pyright]
-include = ["src", "tests"]
-strict = ["src"]
-pythonVersion = "3.12"
-reportMissingTypeStubs = "error"
-reportImplicitOverride = "error"
-reportUnknownParameterType = "error"
-reportUnknownMemberType = "warning"
+[tool.ty.environment]
+python-version = "3.12"
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config"
@@ -138,43 +134,25 @@ exclude_lines = [
 ]
 ```
 
-## 3. Toolchain Stack
+## 3. Toolchain conventions
 
-| Purpose | Tool | Java equivalent |
-|---|---|---|
-| Dependency manager | **uv** (or Poetry/PDM) | Maven/Gradle |
-| Linter and formatter | **Ruff** | Checkstyle + Spotless |
-| Static analyzer | **Pyright** (strict) | SpotBugs / ErrorProne |
-| Security | **Bandit** + **pip-audit** | OWASP Dependency-Check |
-| Tests | **pytest** | JUnit 5 |
-| Coverage | **coverage.py** | JaCoCo |
-| Property-based | **Hypothesis** | jqwik |
-| Containers in tests | **testcontainers-python** | Testcontainers |
-| Pre-commit gate | **pre-commit** | Git hooks + Husky |
+Run the pack commands in the project's synced environment. Keep Ruff, ty,
+Bandit and pytest in the development dependency group and commit the lockfile.
+Use the team's configured mypy or Pyright provider when it already owns type
+checking. Resolve library APIs through Context7 at the project's locked versions.
 
-**Ruff replaces** flake8, isort, pylint, pyupgrade, autoflake, pep8-naming, pydocstyle, eradicate and bugbear. One binary, about 50× faster.
+Ruff formats changed files on edit. At task end, Ruff checks lint rules, ty
+checks types and Bandit blocks high-severity findings. The default audit
+targets `src/`. Adjust it for a different source layout. Both pytest checks
+write JUnit XML. The fast check stops at the first failure.
 
-## 4. Pre-commit Configuration
+## 4. Documentation and directives
 
-```yaml
-# .pre-commit-config.yaml
-repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.8.4
-    hooks:
-      - id: ruff
-        args: [--fix, --exit-non-zero-on-fix]
-      - id: ruff-format
+With B11 enabled, keep explanations in the knowledge base and disable Ruff's
+`D1xx` missing-docstring rules for the affected paths. Python's standard
+library provides `tokenize` for `#` comments and `ast` for docstrings.
 
-  - repo: https://github.com/RobertCraigie/pyright-python
-    rev: v1.1.390
-    hooks:
-      - id: pyright
-
-  - repo: https://github.com/PyCQA/bandit
-    rev: 1.8.0
-    hooks:
-      - id: bandit
-        args: [-c, pyproject.toml]
-        additional_dependencies: ["bandit[toml]"]
-```
+Preserve a first-line `#!`, a first- or second-line `# -*- coding` declaration,
+and the directives `# type: ignore`, `# noqa` and `# pragma: no cover` where
+required. Preserve inline script metadata from `# /// script` through the
+closing `# ///`.

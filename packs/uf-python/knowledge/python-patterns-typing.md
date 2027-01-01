@@ -3,7 +3,7 @@ type: Reference
 title: "Type System"
 topic: python-patterns-typing
 version: 1
-tags: [python, code, typing]
+tags: [python, python312, code, typing]
 ---
 # Part 2: Type System
 

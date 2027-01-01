@@ -1,0 +1,5 @@
+id = "bandit"
+description = "Block high-severity security findings"
+events = ["task_end"]
+scope = ["**/*.py"]
+command = ["python", "{dir}/../validate.py", "bandit", "-lll", "-q"]

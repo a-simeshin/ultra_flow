@@ -1,0 +1,5 @@
+id = "ty"
+description = "Type-check changed Python files"
+events = ["task_end"]
+scope = ["**/*.py"]
+command = ["python", "{dir}/../validate.py", "ty", "check"]

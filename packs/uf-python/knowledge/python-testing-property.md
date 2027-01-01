@@ -3,7 +3,7 @@ type: Reference
 title: "Property-Based Testing (Hypothesis)"
 topic: python-testing-property
 version: 1
-tags: [python, testing]
+tags: [python, python312, testing]
 ---
 # Part 7: Property-Based Testing (Hypothesis)
 

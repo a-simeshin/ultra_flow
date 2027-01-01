@@ -3,7 +3,7 @@ type: Reference
 title: "Functional Idioms"
 topic: python-patterns-idiom
 version: 1
-tags: [python, code]
+tags: [python, python312, code]
 ---
 # Part 7: Functional Idioms
 
