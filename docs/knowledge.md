@@ -94,3 +94,24 @@ Only configured tools advertised by the server are called. Resource links
 are never followed. The timeout in seconds (default 10) covers the whole
 operation. Failures produce an unavailable warning and leave local pages
 available.
+
+### Mandatory pages
+
+A page from an internal or corporate source (Obsidian, a command or MCP
+provider) marked `enforce: true` outranks every other source on its topic:
+security standards and compliance rules reach the builder even when a user or
+project page covers the same topic, and `uf context` reports
+`obsidian (enforced) overrides user on <topic>`. Project, user, Context7 and
+bundle pages cannot enforce.
+
+A project page wins over an enforced page only through an exception the human
+approved. The change lists the topic in its proposal:
+
+```markdown
+**Knowledge exceptions:** security/secrets
+```
+
+`uf contract` copies it into `knowledge_exceptions` in `contract.json`, the
+approval hash covers the list, and `uf context --task <change>/<task>` applies
+it. An exception added after approval voids the approval, so writes are denied
+until the human approves again.

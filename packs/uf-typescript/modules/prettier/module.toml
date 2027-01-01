@@ -3,3 +3,6 @@ description = "Check formatting of changed TypeScript files"
 events = ["task_end"]
 scope = ["**/*.ts", "**/*.tsx"]
 command = ["python", "{dir}/../validate.py", "prettier"]
+
+[params]
+timeout = 120

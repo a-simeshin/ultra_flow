@@ -1,0 +1,39 @@
+versions = ">=5,<6"
+knowledge = "knowledge"
+validators = ["svelte-eslint", "svelte-check"]
+
+[detect]
+markers = ["svelte.config.js", "svelte.config.ts", "svelte.config.mjs"]
+dependencies = ["svelte", "@sveltejs/kit"]
+
+# The project test script runs Vitest. Include eslint-plugin-svelte in the project config.
+[commands]
+lint = ["npx", "--no", "--", "eslint", "."]
+typecheck = ["npx", "--no", "--", "svelte-check"]
+test = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["npm", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows]
+lint = ["npx.cmd", "--no", "--", "eslint", "."]
+typecheck = ["npx.cmd", "--no", "--", "svelte-check"]
+test = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows.check]
+fast = ["npm.cmd", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[paths]
+generated = ["**/.svelte-kit/**"]
+
+[grammar]
+package = "tree-sitter-svelte"
+comments = ["<!--", "//", "/*"]
+
+[tokens.private_access]
+rules = [
+    { id = "svelte.internals", pattern = '^svelte/internal(?=/|$)', in = "string" },
+]

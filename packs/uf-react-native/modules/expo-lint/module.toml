@@ -1,0 +1,8 @@
+id = "expo-lint"
+description = "Lint Expo application sources with the project ESLint configuration"
+events = ["task_end"]
+scope = ["**/*.tsx", "**/*.ts", "**/*.jsx", "**/*.js"]
+command = ["python", "{dir}/../validate.py", "expo", "lint"]
+
+[params]
+timeout = 120

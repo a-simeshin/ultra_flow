@@ -1,0 +1,8 @@
+id = "svelte-check"
+description = "Check Svelte components and their project types"
+events = ["task_end"]
+scope = ["**/*.svelte", "**/*.ts", "**/*.js"]
+command = ["python", "{dir}/../validate.py", "svelte-check"]
+
+[params]
+timeout = 120

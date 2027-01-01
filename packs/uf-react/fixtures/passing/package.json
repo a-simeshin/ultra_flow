@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pretest": "npm install --prefer-offline --ignore-scripts --omit=dev --omit=optional --legacy-peer-deps --no-audit --no-fund",
+    "test": "npx --yes --legacy-peer-deps vitest@4.1.12 run --globals"
+  },
+  "dependencies": {
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

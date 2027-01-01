@@ -24,6 +24,11 @@
       "version": "0.1.0"
     },
     {
+      "name": "uf-spring-boot",
+      "source": "./packs/uf-spring-boot",
+      "version": "0.1.0"
+    },
+    {
       "name": "uf-python",
       "source": "./packs/uf-python",
       "version": "0.1.0"
@@ -34,8 +39,33 @@
       "version": "0.1.0"
     },
     {
+      "name": "uf-express",
+      "source": "./packs/uf-express",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-nestjs",
+      "source": "./packs/uf-nestjs",
+      "version": "0.1.0"
+    },
+    {
       "name": "uf-react",
       "source": "./packs/uf-react",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-svelte",
+      "source": "./packs/uf-svelte",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-react-native",
+      "source": "./packs/uf-react-native",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-nextjs",
+      "source": "./packs/uf-nextjs",
       "version": "0.1.0"
     },
     {
@@ -121,6 +151,61 @@
     {
       "name": "uf-ktor",
       "source": "./packs/uf-ktor",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-pydata",
+      "source": "./packs/uf-pydata",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-pyspark",
+      "source": "./packs/uf-pyspark",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-airflow",
+      "source": "./packs/uf-airflow",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-ruby",
+      "source": "./packs/uf-ruby",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-rails",
+      "source": "./packs/uf-rails",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-swift",
+      "source": "./packs/uf-swift",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-swiftui",
+      "source": "./packs/uf-swiftui",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-dart",
+      "source": "./packs/uf-dart",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-flutter",
+      "source": "./packs/uf-flutter",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-angular",
+      "source": "./packs/uf-angular",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-vue",
+      "source": "./packs/uf-vue",
       "version": "0.1.0"
     }
   ]

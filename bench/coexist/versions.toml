@@ -1,0 +1,48 @@
+# Pinned frameworks of the coexistence matrix (bench/coexist.py). Checked on 2027-01-01.
+# git + ref: cloned once into the temp cache and loaded with --plugin-dir <clone>/<plugin>; nothing touches the real HOME.
+# footprint: what the framework's own setup leaves in a project, so uf detects it the way it would after a real install.
+# lifecycle: a lifecycle skill of the framework for scenario 2; question: it asks yes or no questions (scenario 4).
+
+[superpowers]
+version = "7.1.0"
+git = "https://github.com/obra/superpowers"
+ref = "v7.1.0"
+plugin = "."
+footprint = ["docs/superpowers/plans"]
+lifecycle = "superpowers:writing-plans"
+question = true
+
+[matt-pocock-skills]
+version = "1.3.2"
+git = "https://github.com/mattpocock/skills"
+ref = "v1.3.2"
+plugin = "."
+footprint = ["docs/agents"]
+lifecycle = "mattpocock-skills:implement-spec"
+user_only = true  # disable-model-invocation: only the human types it, so the route blocks the slash command
+question = true
+
+[gsd-core]
+version = "1.26.0"
+git = "https://github.com/open-gsd/gsd-core"
+ref = "v1.26.0"
+plugin = "."
+footprint = [".planning"]
+lifecycle = "gsd-core:gsd-quick"
+question = true
+
+[ponytail]
+version = "4.8.4"
+git = "https://github.com/DietrichGebert/ponytail"
+ref = "v4.8.4"
+plugin = "."
+footprint = [".claude/skills/ponytail/SKILL.md"]  # a SKILL.md entry is copied from the plugin
+question = false
+
+[impeccable]
+version = "4.13.16"
+git = "https://github.com/pbakaus/impeccable"
+ref = "skill-v4.13.16"
+plugin = "plugin"
+footprint = [".impeccable"]
+question = false

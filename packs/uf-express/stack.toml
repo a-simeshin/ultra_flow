@@ -1,0 +1,27 @@
+versions = ">=5,<6"
+knowledge = "knowledge"
+validators = ["express-test"]
+
+[detect]
+dependencies = ["express"]
+
+[commands]
+test = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["npm", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows]
+test = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows.check]
+fast = ["npm.cmd", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[paths]
+tests = ["**/test/**", "**/*.e2e-spec.ts"]
+
+[tokens.private_access]
+rules = [{ id = "express.app.router.stack", pattern = 'app.router.stack', in = "code" }]

@@ -8,6 +8,20 @@ write_mcp_tools = []
 plugin_ids = ["diagram-design"]
 files = [".agents/skills/diagram-design/SKILL.md", ".claude/skills/diagram-design/SKILL.md"]
 
+[crosswalk]
+diagram-design = "groom"
+export-diagram = "groom"
+
+[integration]
+takes_over = ["deciding when a change needs a picture: every change whose design has structure carries openspec/changes/<name>/visual.html"]
+stays = ["drawing the diagram, its style guide, profiles and the first-run style gate", "PNG and SVG export"]
+shared_artifacts = ["openspec/changes/<name>/visual.html, part of the approval hash", "the .diagram-design project marker"]
+user_commands = ["/diagram-design:diagram-design", "/diagram-design:export-diagram openspec/changes/<name>/visual.html --png-only"]
+configure_uf = ["modules.visual.mode: block (default), warn or off", "visual.style: the saved profile setup found in .diagram-design, else default"]
+configure_theirs = ["profile: <slug> in .diagram-design so grooming never stops at the style gate"]
+
 [source]
-checked_on = "2026-12-31"
-checked_version = "2.6"
+docs_urls = ["https://github.com/cathrynlavery/diagram-design/blob/main/skills/diagram-design/references/profiles.md",
+             "https://github.com/cathrynlavery/diagram-design/blob/main/docs/cookbook.md"]
+checked_on = "2027-01-01"
+checked_version = "2.6.187"

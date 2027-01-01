@@ -90,12 +90,17 @@ def convert(p: project.Project, name: str) -> None:
         "tasks": tasks(change / "tasks.md"),
         "scenarios": scenarios(change),
     }
+    proposal = change / "proposal.md"
+    waived = EXCEPTIONS.search(proposal.read_text(encoding="utf-8")) if proposal.is_file() else None
+    if waived:  # a project page may override an enforced corporate page on these topics
+        contract["knowledge_exceptions"] = sorted({t.strip().strip("`") for t in waived[1].split(",") if t.strip()})
     if problems := model.validate(contract):
         raise state.StateError("\n".join(problems))
     state.write_json(p.state / "changes" / name / "contract.json", contract)
     journal.append(p.state, name, "contract", source="openspec", base_sha=contract["base_sha"], plan_hash=contract["plan_hash"])
 
 
+EXCEPTIONS = re.compile(r"(?mi)^\W*knowledge exceptions\W*:\**[ \t]*(.+)$")
 OP = re.compile(r"^## (ADDED|MODIFIED|REMOVED|RENAMED) Requirements\s*$")
 REQUIREMENT = re.compile(r"^### Requirement:[ \t]*(.+?)\s*$")
 

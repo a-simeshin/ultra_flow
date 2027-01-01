@@ -9,7 +9,7 @@ git_guards = ["git push", "git reset --hard", "git clean", "git branch -D", "git
 name_collisions = ["code-review"]
 
 [detect]
-plugin_ids = ["matt-pocock-skills"]
+plugin_ids = ["mattpocock-skills", "matt-pocock-skills"]
 dirs = ["docs/agents"]
 
 [[lifecycle]]

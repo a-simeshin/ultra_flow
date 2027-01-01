@@ -1,0 +1,8 @@
+id = "swift-format"
+description = "Check formatting of changed Swift files"
+events = ["task_end"]
+scope = ["**/*.swift"]
+command = ["python", "{dir}/../validate.py", "swift", "format", "lint", "--strict"]
+
+[params]
+timeout = 120

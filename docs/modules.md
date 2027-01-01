@@ -152,6 +152,13 @@ default; the first blocking verdict denies the write.
   the plan hash).
 - `scope`: a write must be in Files of an approved, current open change.
 
+## Built-in visual check
+
+`visual` runs when approval is requested and at `change_end`, and blocks by
+default: `openspec/changes/<name>/visual.html` must pass the diagram-design
+checkers with zero findings, and its bytes are part of the approval hash. See
+[Diagram Design](coexist/diagram-design.md).
+
 Built-in modules implement the same dicts in Python. `uf module run <id>`
 serves them over stdin and stdout; the hook may call the function directly
 with the identical request.

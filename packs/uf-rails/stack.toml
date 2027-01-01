@@ -1,0 +1,33 @@
+versions = ">=8.1"
+knowledge = "knowledge"
+validators = ["brakeman"]
+
+[detect]
+# Rack also uses config.ru. Confirm Rails in the bundle before accepting setup.
+markers = ["config.ru", ".railsrc"]
+dependencies = ["rails"]
+
+# Minitest 6 requires explicit plugin loading before Rails parses --ci-report.
+[commands]
+test = ["ruby", "-rbundler/setup", "-rminitest", "-e", 'Minitest.load(:ci) if Minitest.respond_to?(:load); load "bin/rails"', "test", "--ci-report"]
+junit = true
+
+[commands.check]
+fast = ["ruby", "-rbundler/setup", "-rminitest", "-e", 'Minitest.load(:ci) if Minitest.respond_to?(:load); load "bin/rails"', "test", "--fail-fast", "--ci-report"]
+full = ["ruby", "-rbundler/setup", "-rminitest", "-e", 'Minitest.load(:ci) if Minitest.respond_to?(:load); load "bin/rails"', "test:all", "--ci-report"]
+
+[paths]
+generated = ["**/db/schema.rb", "**/db/structure.sql", "**/public/assets/**", "**/tmp/cache/**"]
+
+[grammar]
+package = "tree-sitter-ruby"
+comments = ["#", "=begin"]
+
+[tokens.auth_bypass]
+rules = [
+    { id = "rails.sign_in", pattern = 'sign_in', in = "code" },
+    { id = "rails.login_as", pattern = 'login_as', in = "code" },
+]
+
+[tokens.clock_random]
+rules = [{ id = "rails.time", pattern = 'Time.current', in = "code" }]

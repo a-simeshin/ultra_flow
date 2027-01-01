@@ -1,0 +1,19 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pretest": "npm install --legacy-peer-deps --ignore-scripts --no-audit --no-fund --no-package-lock --prefer-offline",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nestjs/core": "12.8.0",
+    "@nestjs/common": "12.8.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "4.1.12",
+    "@nestjs/testing": "12.8.0"
+  }
+}

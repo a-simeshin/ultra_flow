@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 from ultra_flow.modules import Manifest
@@ -30,11 +31,16 @@ class CallError(Exception):
     """A module that timed out, could not start or printed no JSON object; the message says which."""
 
 
+def python_argv(argv: list[str]) -> list[str]:
+    """A pack command starting with `python` runs on uf's own interpreter: on Windows the `python` on PATH lacks ultra_flow."""
+    return [sys.executable, *argv[1:]] if argv and argv[0] in ("python", "python3") else argv
+
+
 def call(m: Manifest, payload: dict, cwd: Path, timeout: float | None = None, strict: bool = False) -> dict:
     """Run a module command once and return its JSON object; raise CallError otherwise (strict: also on a non-zero exit)."""
     timeout = timeout or m.params.get("timeout", DEFAULT_TIMEOUT)
     try:
-        argv = [a.replace("{dir}", str(m.path.parent)) for a in m.command]
+        argv = python_argv([a.replace("{dir}", str(m.path.parent)) for a in m.command])
         r = subprocess.run(argv, input=json.dumps(payload), capture_output=True, text=True, cwd=cwd,
                            timeout=timeout, env={**os.environ, "PYTHONUTF8": "1"}, check=False, encoding="utf-8")
     except subprocess.TimeoutExpired:

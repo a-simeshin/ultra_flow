@@ -4,8 +4,9 @@ name = "GSD Core"
 version_range = ">=1.26,<1.27"
 write_mcp_tools = []
 bookkeeping_paths = [".planning/**"]
-question_skills = ["gsd:discuss-phase"]
+question_skills = ["gsd:discuss-phase", "gsd-discuss-phase"]
 git_guards = ["agent-*", "worktree-agent-*"]
+name_collisions = ["next"]
 
 [detect]
 plugin_ids = ["gsd-core"]
@@ -31,6 +32,26 @@ skill = "gsd:autonomous"
 route_to = "ultra_flow:uf groom"
 reason = "Start the uf approval flow before autonomous execution. Run /ultra_flow:uf groom."
 
+[[lifecycle]]
+skill = "gsd-quick"
+route_to = "ultra_flow:uf groom"
+reason = "Define the quick task as a uf change. Run /ultra_flow:uf groom."
+
+[[lifecycle]]
+skill = "gsd-fast"
+route_to = "ultra_flow:uf groom"
+reason = "Scope the task before requesting approval. Run /ultra_flow:uf groom."
+
+[[lifecycle]]
+skill = "gsd-execute-phase"
+route_to = "ultra_flow:uf build"
+reason = "Execute the approved tasks through uf. Run /ultra_flow:uf build."
+
+[[lifecycle]]
+skill = "gsd-autonomous"
+route_to = "ultra_flow:uf groom"
+reason = "Start the uf approval flow before autonomous execution. Run /ultra_flow:uf groom."
+
 [[marker_block]]
 file = "CLAUDE.md"
 begin = "<!-- GSD:project-start -->"
@@ -42,5 +63,5 @@ begin = "<!-- GSD:stack-start -->"
 end = "<!-- GSD:stack-end -->"
 
 [source]
-checked_on = "2026-12-31"
-checked_version = "1.26"
+checked_on = "2027-01-01"
+checked_version = "1.26.0"

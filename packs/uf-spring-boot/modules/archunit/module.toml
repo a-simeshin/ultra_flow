@@ -1,0 +1,8 @@
+id = "archunit"
+description = "Run the project test suite when ArchUnit is configured"
+events = ["task_end"]
+scope = ["**/*.java", "**/pom.xml", "**/build.gradle", "**/build.gradle.kts"]
+command = ["python", "{dir}/../validate.py"]
+
+[params]
+timeout = 300

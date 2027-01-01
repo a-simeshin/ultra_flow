@@ -1,0 +1,8 @@
+id = "angular-prettier"
+description = "Check Angular sources with angular-prettier"
+events = ["task_end"]
+scope = ["**/*.html"]
+command = ["python", "{dir}/../validate.py", "prettier", "--check"]
+
+[params]
+timeout = 120

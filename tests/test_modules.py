@@ -50,3 +50,13 @@ def test_off_never_runs_the_module(tmp_path):
 def test_uf_modules_json_is_valid(tmp_path):
     out = subprocess.run(["uf", "-C", str(tmp_path), "modules", "--json"], capture_output=True, text=True, check=True).stdout
     assert isinstance(json.loads(out), list)
+
+
+def test_pack_python_runs_on_ufs_interpreter():
+    import sys
+
+    from ultra_flow.modules.protocol import python_argv
+
+    assert python_argv(["python", "scan.py"]) == [sys.executable, "scan.py"]
+    assert python_argv(["python3", "-c", "x"])[0] == sys.executable
+    assert python_argv(["node", "x.js"]) == ["node", "x.js"]

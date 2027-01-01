@@ -1,0 +1,31 @@
+versions = ">=16,<17"
+knowledge = "knowledge"
+validators = ["next-eslint"]
+
+[detect]
+markers = ["next.config.js", "next.config.mjs", "next.config.ts", "next.config.mts"]
+dependencies = ["next"]
+
+[commands]
+lint = ["npx", "--no", "--", "eslint", "."]
+test = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["npm", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows]
+lint = ["npx.cmd", "--no", "--", "eslint", "."]
+test = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows.check]
+fast = ["npm.cmd", "test", "--", "--bail=1", "--reporter=junit", "--outputFile=junit.xml"]
+full = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[paths]
+tests = ["**/e2e/**"]
+generated = ["**/.next/**", "**/next-env.d.ts", "**/out/**", "**/playwright-report/**", "**/test-results/**"]
+
+[tokens.mock_framework]
+rules = [{ id = "next.mockRouter", pattern = '^next-router-mock(?:/.*)?$', in = "string" }]

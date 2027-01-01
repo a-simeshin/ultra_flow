@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ultra_flow import approval, coexist, config, config_set, state
+from ultra_flow import approval, coexist, config, config_set, state, visual
 from ultra_flow.principles import config as selection
 from ultra_flow.principles.b11 import published_library_warning
 from ultra_flow.principles.registry import PRINCIPLES
@@ -228,7 +228,7 @@ def _inspect(project):
         enabled = [key for key, value in principles.items() if value["group"] == group and value["enabled"]]
         print(f"{group.capitalize()} enabled: {', '.join(enabled) or 'none'}")
     return {"profiles": profiles, "paths": paths, "principles": principles, "b1": {"limit": 200, "exclude": exclusions},
-            "layer_map": [], "t4": {"budget_seconds": 1}}
+            "layer_map": [], "t4": {"budget_seconds": 1}, "visual": {"style": visual.style(project.root)}}
 
 
 def add(parser):

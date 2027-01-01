@@ -1,0 +1,19 @@
+versions = ">=3.12"
+knowledge = "knowledge"
+validators = ["pydata-mypy", "pydata-nbstripout"]
+
+[detect]
+dependencies = ["pandas", "jupyter", "jupyterlab", "torch", "notebook"]
+
+[commands]
+typecheck = ["mypy", "."]
+test = ["pytest", "--junitxml=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["pytest", "-x", "--junitxml=junit.xml"]
+full = ["pytest", "--junitxml=junit.xml"]
+
+[grammar]
+package = "tree-sitter-python"
+comments = ["#", "docstring"]

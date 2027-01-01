@@ -1,0 +1,8 @@
+id = "svelte-eslint"
+description = "Lint changed Svelte components with eslint-plugin-svelte"
+events = ["task_end"]
+scope = ["**/*.svelte"]
+command = ["python", "{dir}/../validate.py", "eslint"]
+
+[params]
+timeout = 120

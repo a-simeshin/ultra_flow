@@ -1,0 +1,8 @@
+[project]
+name = "airflow-example"
+version = "0.1.0"
+dependencies = ["apache-airflow"]
+
+[tool.pytest.ini_options]
+python_files = ["spec.py"]
+pythonpath = ["dags"]
