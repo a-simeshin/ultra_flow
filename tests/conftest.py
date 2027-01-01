@@ -11,6 +11,8 @@ FIXTURE = Path(__file__).resolve().parent / "fixtures/projects/minimal"
 def _private_cache(tmp_path_factory, monkeypatch):
     """Hooks keep per-session memory in the user cache; tests never touch the real one."""
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path_factory.mktemp("cache")))
+    for env in ("CLAUDE_CONFIG_DIR", "GIGACODE_HOME"):  # uf doctor reads installed runtime hooks; never the real ones
+        monkeypatch.setenv(env, str(tmp_path_factory.mktemp(env.lower())))
 
 
 @pytest.fixture
