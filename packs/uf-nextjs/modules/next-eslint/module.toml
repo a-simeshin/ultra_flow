@@ -1,0 +1,8 @@
+id = "next-eslint"
+description = "Check @next/next/no-img-element with the project's ESLint configuration"
+events = ["task_end"]
+scope = ["**/*.tsx", "**/*.jsx"]
+command = ["python", "{dir}/../validate.py", "@next/next/no-img-element:error"]
+
+[params]
+timeout = 120

@@ -55,6 +55,8 @@ type: Dictionary
 - mocking: Test doubles and mocking frameworks
 - nestjs: NestJS
 - nestjs12: NestJS 12
+- nextjs: Next.js
+- nextjs16: Next.js 16
 - nuxt: Nuxt
 - nuxt4: Nuxt 4
 - opentofu: OpenTofu
@@ -69,6 +71,7 @@ type: Dictionary
 - rails: Ruby on Rails
 - rails81: Rails 8.1 and later
 - react: React
+- react19: React 19
 - react-native: React Native
 - react-native088: React Native 0.88
 - ruby: Ruby

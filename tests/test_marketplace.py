@@ -13,7 +13,7 @@ def test_marketplace_entries():
     assert len(sources) == len(PLUGINS)
     assert sources["ultra_flow"] == "./src/ultra_flow/adapters/claude-code"
     assert sources["okf-wiki"] == "./plugins/okf-wiki"
-    for name in ("uf-java", "uf-spring-boot", "uf-python", "uf-react", "uf-fastapi", "uf-flask", "uf-django", "uf-rust", "uf-tokio", "uf-c", "uf-cpp", "uf-terraform", "uf-shell", "uf-csharp", "uf-aspnetcore", "uf-php", "uf-laravel", "uf-symfony", "uf-kotlin", "uf-android", "uf-ktor", "uf-pydata", "uf-pyspark", "uf-airflow", "uf-ruby", "uf-rails", "uf-swift", "uf-swiftui", "uf-dart", "uf-flutter", "uf-express", "uf-nestjs", "uf-svelte", "uf-react-native", "uf-angular", "uf-vue"):
+    for name in ("uf-java", "uf-spring-boot", "uf-python", "uf-react", "uf-fastapi", "uf-flask", "uf-django", "uf-rust", "uf-tokio", "uf-c", "uf-cpp", "uf-terraform", "uf-shell", "uf-csharp", "uf-aspnetcore", "uf-php", "uf-laravel", "uf-symfony", "uf-kotlin", "uf-android", "uf-ktor", "uf-pydata", "uf-pyspark", "uf-airflow", "uf-ruby", "uf-rails", "uf-swift", "uf-swiftui", "uf-dart", "uf-flutter", "uf-express", "uf-nestjs", "uf-svelte", "uf-react-native", "uf-angular", "uf-vue", "uf-nextjs"):
         assert sources[name] == f"./packs/{name}"
 
 

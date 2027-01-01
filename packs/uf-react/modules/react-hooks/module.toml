@@ -1,0 +1,8 @@
+id = "react-hooks"
+description = "Check react-hooks/rules-of-hooks with the project's ESLint configuration"
+events = ["task_end"]
+scope = ["**/*.tsx", "**/*.jsx"]
+command = ["python", "{dir}/../validate.py", "react-hooks/rules-of-hooks:error"]
+
+[params]
+timeout = 120
