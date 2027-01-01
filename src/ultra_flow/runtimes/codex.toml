@@ -5,6 +5,7 @@ tested = ">=0.174.0,<0.175"
 config_dir = "unverified"
 config_env = "CODEX_HOME"
 local_dir = "unverified"
+namespace = "flat"
 command_style = "unverified"
 hooks = ["PreToolUse"]
 dialect = "unverified"

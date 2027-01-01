@@ -66,6 +66,11 @@ def _git_user(cwd: Path) -> str:
     return r.stdout.strip() or "unknown"
 
 
+def _git_branch(cwd: Path) -> str:
+    r = subprocess.run(["git", "branch", "--show-current"], cwd=cwd, capture_output=True, text=True, check=False)
+    return r.stdout.strip()
+
+
 def record(state_dir: Path, change: str, by: str, message: str, session: str | None = None, prompt: str | None = None) -> dict:
     if by not in BY:
         raise ValueError(f"by: one of {sorted(BY)}")
@@ -77,7 +82,7 @@ def record(state_dir: Path, change: str, by: str, message: str, session: str | N
         raise state.StateError(f"{change}: the plan or configuration changed since the request; request approval again")
     data = {"schema_version": state.SCHEMA_VERSION, "status": "approved", "hash": h, "config_hash": cfg, "by": by,
             "principles_hash": _principles(state_dir),
-            "approver": _git_user(state_dir.parent), "message": message, "session": session, "prompt": prompt,
+            "approver": _git_user(state_dir.parent), "branch": _git_branch(state_dir.parent), "message": message, "session": session, "prompt": prompt,
             "requested_at": pending.get("requested_at"), "at": datetime.now(UTC).isoformat(timespec="seconds")}
     state.write_json(_change(state_dir, change) / "approval.json", data)
     journal.append(state_dir, change, "approved", by=by, approver=data["approver"], hash=h)
