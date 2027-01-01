@@ -1,6 +1,7 @@
 """pack.toml and stack.toml contracts: one schema for validation, merging and the reference doc."""
 
 import argparse
+import json
 import sys
 import tomllib
 from pathlib import Path
@@ -117,16 +118,16 @@ def check(directory: Path) -> list[str]:
     return problems
 
 
-def merge(base: dict, layer: dict) -> dict:
-    """Layer over base: tables merge by key, lists extend, scalars override. Token rules extend unless override."""
+def merge(base: dict, layer: dict, *, commands: bool = False) -> dict:
+    """Layer over base: tables merge by key and lists extend, except command argv lists replace as a unit."""
     out = dict(base)
     for key, value in layer.items():
         old = out.get(key)
         if isinstance(value, dict) and value.get("override") is True and "rules" in value:
             out[key] = {k: v for k, v in value.items() if k != "override"}
         elif isinstance(value, dict) and isinstance(old, dict):
-            out[key] = merge(old, value)
-        elif isinstance(value, list) and isinstance(old, list):
+            out[key] = merge(old, value, commands=commands or key == "commands")
+        elif not commands and isinstance(value, list) and isinstance(old, list):
             out[key] = old + [v for v in value if v not in old]
         else:
             out[key] = value
@@ -163,11 +164,34 @@ def schema_markdown() -> str:
 
 def add(p: argparse.ArgumentParser) -> None:
     sub = p.add_subparsers(dest="action", required=True)
+    sub.add_parser("detect", help="find stacks by directory").add_argument("--json", action="store_true")
+    sub.add_parser("for", help="show stacks and commands for a changed file").add_argument("file")
     sub.add_parser("check", help="validate pack.toml and stack.toml in a directory").add_argument("dir")
     sub.add_parser("schema", help="print the reference").add_argument("--markdown", action="store_true", required=True)
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.action in ("detect", "for"):
+        from ultra_flow import project
+        from ultra_flow.stacks.detect import catalog_for, detect, for_file
+
+        root = Path(args.project).resolve()
+        p = project.find(root) or project.Project(root, root / project.STATE)
+        try:
+            catalog = catalog_for(p.state)
+            if args.action == "for":
+                print(json.dumps(for_file(p, catalog, args.file)))
+            else:
+                result = detect(p, catalog)
+                if args.json:
+                    print(json.dumps(result))
+                else:
+                    for path, names in result.items():
+                        print(f"{path}: {', '.join(names)}")
+            return 0
+        except (OSError, ValueError) as exc:
+            print(f"uf: {exc}", file=sys.stderr)
+            return 1
     if args.action == "schema":
         print(schema_markdown(), end="")
         return 0
