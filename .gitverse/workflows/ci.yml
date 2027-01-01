@@ -1,9 +1,13 @@
 # Backup CI on GitVerse (gitverse.ru/saddecember/ultra_flow), fed by .github/workflows/gitverse-mirror.yml.
 # GitVerse reads only .gitverse/workflows when it exists, so ci.yml and release.yml from .github do not run there.
 # Its cloud runner is ubuntu-24.04 only, so this is the Linux half of .github/workflows/ci.yml; keep the steps in sync.
+# A run costs about 6 of the 1000 monthly build minutes, so it does not fire on push (the mirror pushes every branch):
+# daily on main proves the backup still works, and a manual run on the branch stands in while GitHub Actions is down.
 name: ci
 on:
-  push:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
