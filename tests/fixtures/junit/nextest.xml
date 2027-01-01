@@ -1,0 +1,8 @@
+<testsuites name="nextest-run" tests="2" failures="0" errors="0" time="0.12">
+  <testsuite name="cart::lib" tests="1" failures="0" errors="0">
+    <testcase name="tests::add" classname="cart::lib" time="0.012345"/>
+  </testsuite>
+  <testsuite name="cart::integration" tests="1" failures="0" errors="0">
+    <testcase name="checkout" classname="cart::integration" time="0.06"><rerunFailure message="retry"/></testcase>
+  </testsuite>
+</testsuites>
