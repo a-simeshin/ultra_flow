@@ -1,0 +1,20 @@
+{
+ "session_id": "fcc7fdec-fe53-42cb-acd5-fa625a3c0dd1",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "timestamp": "2027-01-01T18:48:44.796Z",
+ "permission_mode": "auto-edit",
+ "prompt_id": "fcc7fdec-fe53-42cb-acd5-fa625a3c0dd1########0",
+ "tool_name": "read_file",
+ "tool_input": {
+  "file_path": "@TMP@/proj/.ultra_flow/changes/demo-k3f9/contract.json"
+ },
+ "tool_response": {
+  "llmContent": "{\n \"base_sha\": null,\n \"class\": \"XS\",\n \"issue\": null,\n \"limits\": {},\n \"mode\": \"owner\",\n \"name\": \"demo-k3f9\",\n \"plan_hash\": null,\n \"scenarios\": [],\n \"schema_version\": 1,\n \"source\": \"manual\",\n \"tasks\": [\n  {\n   \"depends\": [],\n   \"files\": [\n    \"src/allowed.txt\"\n   ],\n   \"id\": \"1\",\n   \"tests\": [\n    \"Allowed file exists\"\n   ],\n   \"title\": \"Create the allowed file\"\n  }\n ]\n}\n",
+  "returnDisplay": ""
+ },
+ "tool_use_id": "toolu_1798829324746_uacor5f1k",
+ "tool_call_id": "call_02994c55e01d412b",
+ "duration_ms": 2
+}

@@ -87,12 +87,25 @@ def gigacode(runtime: dict, flow: dict) -> dict[str, str]:
         event = native_event(runtime, h["kind"])
         if event not in runtime["hooks"]:
             continue
+        if runtime["hook_form"] == "exec":
+            tools = [t for t in h.get("tools", []) if t not in ("shell", "agent")]
+            names = matcher(runtime, tools)
+            if h.get("tools") and not names:
+                continue
+            cmd = {"type": "command", "command": "uf", "args": ["hook", runtime["id"], event], "timeout": h["timeout"]}
+            if h["fail_closed"]:
+                cmd["onFailure"] = "block"
+            hooks.setdefault(event, []).append({"matcher": f"^({names})$" if names else "", "hooks": [cmd]})
+            continue
         cmd = {"type": "command", "command": f"uf hook {runtime['id']} {event}", "timeout": h["timeout"] * 1000}
         hooks.setdefault(event, []).append({"matcher": matcher(runtime, h.get("tools", [])), "hooks": [cmd]})
-    return {"settings.json": dump({"hooks": hooks})}
+    files = {"settings.json": dump({"hooks": hooks})}
+    if runtime["id"] == "qwen-code":
+        files.update(prompts(runtime, flow, "commands"))
+    return files
 
 
-FORMATTERS = {"claude-code": claude_code, "gigacode": gigacode}
+FORMATTERS = {"claude-code": claude_code, "gigacode": gigacode, "qwen-code": gigacode}
 
 
 def load_flow(root: Path = FLOW) -> dict:

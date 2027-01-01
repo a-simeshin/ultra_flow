@@ -1,0 +1,11 @@
+{
+ "session_id": "7f2219d9-0462-48b1-8a5d-0f5a23d46774",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "timestamp": "2027-01-01T18:48:56.021Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "7f2219d9-0462-48b1-8a5d-0f5a23d46774########0",
+ "prompt": "Create the file src/allowed.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "submitted_prompt": "Create the file src/allowed.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files."
+}

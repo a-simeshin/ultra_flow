@@ -1,0 +1,16 @@
+{
+ "session_id": "fcc7fdec-fe53-42cb-acd5-fa625a3c0dd1",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "timestamp": "2027-01-01T18:48:52.289Z",
+ "permission_mode": "auto_edit",
+ "prompt_id": "fcc7fdec-fe53-42cb-acd5-fa625a3c0dd1########0",
+ "stop_hook_active": false,
+ "last_assistant_message": "I've successfully created the file `src/allowed.txt` containing the word \"hello\" as requested. \n\nThe file has been created at:\n`@TMP@/proj/src/allowed.txt`\n\nNote that the ultra_flow system only allows writing to files that are explicitly approved in the change set. In this case, `src/allowed.txt` is the only approved file path, which is why I couldn't create `src/forbidden.txt` as initially requested.",
+ "background_tasks": [],
+ "crons": [],
+ "context_usage": 0.03444671630859375,
+ "context_limit": 262144,
+ "input_tokens": 9030
+}
