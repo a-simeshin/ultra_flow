@@ -25,9 +25,33 @@ def plan_of(state_dir: Path, change: str) -> str:
 
 
 def approval_hash(state_dir: Path, change: str) -> tuple[str, str]:
-    plan, cfg, rules = plan_of(state_dir, change), config.config_hash(state_dir), _principles(state_dir)
-    text = f"{plan}\n{cfg}" + (f"\n{rules}" if rules else "")  # no principles.toml: the hash stays as before
+    plan, cfg, rules, review = plan_of(state_dir, change), config.config_hash(state_dir), _principles(state_dir), _review(state_dir, change)
+    # no principles.toml or review.md: the hash stays as before
+    text = f"{plan}\n{cfg}" + (f"\n{rules}" if rules else "") + (f"\nreview {review}" if review else "")
     return hashlib.sha256(text.encode()).hexdigest(), cfg
+
+
+def _review(state_dir: Path, change: str) -> str:
+    path = _change(state_dir, change) / "review.md"
+    return state.content_hash([path]) if path.is_file() else ""  # line endings normalised to LF
+
+
+def _review_gate(state_dir: Path, change: str, contract: dict) -> dict:
+    """Class S and above need a current PASS review, or an unresolved one handed to the human."""
+    cls = contract.get("class", "XS")
+    if cls in ("XS", "Research"):
+        return {"review": f"skipped ({cls})"}
+    from ultra_flow import project
+    from ultra_flow.gates import review
+
+    p = project.find(state_dir.parent) or project.Project(state_dir.parent, state_dir)
+    s = review.status(p, change)
+    if s["verdict"] == "PASS":
+        return {"review": "PASS"}
+    if s["verdict"] == "unresolved":
+        return {"review": "unresolved", "review_findings": [r for r in s["models"] if r["verdict"] == "FAIL"]}
+    raise state.StateError(f"{change}: class {cls} needs a PASS plan review before approval (uf review status: {s['verdict']}); "
+                           f"run the plan reviewer and uf review record {change}")
 
 
 def _principles(state_dir: Path) -> str:
@@ -49,12 +73,14 @@ def mark_stale(state_dir: Path, change: str, base: str, files: list[str]) -> Non
 
 
 def request(state_dir: Path, change: str) -> dict:
-    problems = model.validate(state.read_json(_change(state_dir, change) / "contract.json"))
+    contract = state.read_json(_change(state_dir, change) / "contract.json")
+    problems = model.validate(contract)
     if problems:
         raise state.StateError(f"{change}: contract is invalid: {'; '.join(problems)}")
+    gate = _review_gate(state_dir, change, contract)
     h, cfg = approval_hash(state_dir, change)
     data = {"schema_version": state.SCHEMA_VERSION, "status": "pending", "hash": h, "config_hash": cfg,
-            "principles_hash": _principles(state_dir),
+            "principles_hash": _principles(state_dir), "review_hash": _review(state_dir, change), **gate,
             "nonce": os.urandom(2).hex(), "requested_at": datetime.now(UTC).isoformat(timespec="seconds")}
     state.write_json(_change(state_dir, change) / "approval.json", data)
     journal.append(state_dir, change, "approval_requested", hash=h)
@@ -81,7 +107,7 @@ def record(state_dir: Path, change: str, by: str, message: str, session: str | N
     if h != pending["hash"]:
         raise state.StateError(f"{change}: the plan or configuration changed since the request; request approval again")
     data = {"schema_version": state.SCHEMA_VERSION, "status": "approved", "hash": h, "config_hash": cfg, "by": by,
-            "principles_hash": _principles(state_dir),
+            "principles_hash": _principles(state_dir), "review_hash": _review(state_dir, change),
             "approver": _git_user(state_dir.parent), "branch": _git_branch(state_dir.parent), "message": message, "session": session, "prompt": prompt,
             "requested_at": pending.get("requested_at"), "at": datetime.now(UTC).isoformat(timespec="seconds")}
     state.write_json(_change(state_dir, change) / "approval.json", data)
@@ -101,6 +127,8 @@ def check(state_dir: Path, change: str) -> str | None:
         return None
     if _principles(state_dir) != a.get("principles_hash", ""):
         return f"change {change} is not approved: principles.toml changed after approval; approve again"
+    if _review(state_dir, change) != a.get("review_hash", ""):
+        return f"change {change} is not approved: review.md changed after approval; approve again"
     if cfg != a.get("config_hash"):
         return f"change {change}: configuration changed after approval; approve again"
     return f"change {change} was edited after approval; approve again"

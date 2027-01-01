@@ -1,0 +1,6 @@
+id = "t13"
+description = "Check Angry Tests style in changed tests"
+events = ["change_end"]
+command = ["uf", "module", "run", "t13"]
+default_mode = "off"
+fixtures = ["fixtures/fail", "fixtures/pass"]

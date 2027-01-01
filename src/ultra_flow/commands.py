@@ -10,6 +10,7 @@ from pathlib import Path
 from ultra_flow import (
     __version__,
     approval_cli,
+    coexist,
     config_cli,
     context,
     doctor,
@@ -19,6 +20,7 @@ from ultra_flow import (
     lifecycle,
     locate,
     packs,
+    profile_cli,
     release,
     render,
     revert,
@@ -130,9 +132,11 @@ COMMANDS["approve"] = ("request or record approval of a change", approval_cli.ad
 COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch is green", done.add, done.run)
 COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
+COMMANDS["profile"] = ("review or resume the setup interview", profile_cli.add, profile_cli.run)
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
 COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", doctor.add, doctor.run)
+COMMANDS["coexist"] = ("validate coexistence descriptors or detect other frameworks", coexist.add, coexist.run)
 COMMANDS["stack"] = ("validate pack.toml and stack.toml, or print their reference", stacks.add, stacks.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", lambda p: p.add_argument("--json", action="store_true"), _runtimes)
 
@@ -147,6 +151,16 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
+def _recover_b3(root: Path) -> None:
+    from ultra_flow import project
+    from ultra_flow.gates import b3
+
+    p = project.find(root)
+    if p is not None and (p.state / b3.RUNS).is_dir():
+        for line in b3.recover(p):
+            print(line, file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     if not os.path.isdir(args.project):
@@ -155,6 +169,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.command:
         parser().print_help()
         return 0
+    if args.command != "hook":
+        _recover_b3(Path(args.project))
     if args.command not in ("update", "hook") and sys.stdin.isatty() and sys.stdout.isatty():
         update.check(Path(args.project))
     return COMMANDS[args.command][2](args)

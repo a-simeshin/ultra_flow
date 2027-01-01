@@ -1,0 +1,112 @@
+# Coexistence descriptors
+
+A coexistence descriptor describes another framework (Superpowers, GSD Core, OpenSpec and others) as data, so
+supporting a new framework means adding a file, not code. uf reads the descriptors shipped in the package
+(`src/ultra_flow/coexist/*.toml`) and then the project's `.ultra_flow/coexist/*.toml`; a project file with the
+same `id` replaces the shipped one.
+
+Unknown keys are errors, so a typo never silently disables routing. Check descriptors with:
+
+```bash
+uf coexist validate [path...]   # one line per problem: file, key path, problem
+uf coexist detect -C <project>  # detected frameworks, versions, range check and the project mode
+```
+
+`uf doctor` adds one row per detected framework, a warning when its version is outside `version_range`
+("rerun the coexistence matrix"), and a `name-collisions` row listing the framework names that collide with uf names.
+
+## Keys
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `schema_version` | integer, required | Format version; only `1`. |
+| `id` | string, required | Framework id, unique across descriptors. |
+| `name` | string, required | Human name. |
+| `version_range` | string, required | PEP 440 specifier of the versions this descriptor was checked against, such as `>=1.0,<2`. |
+| `detect.plugin_ids` | list of strings | Claude Code plugin ids (`name@marketplace` or `name`) read from `<config dir>/plugins/installed_plugins.json`. |
+| `detect.dirs` | list of strings | Project directories whose presence marks the framework. |
+| `detect.files` | list of strings | Project files whose presence marks the framework. |
+| `detect.version_from` | table | Either `file` plus `regex` (group 1, or the whole match), or `command` (list of strings, run with a 1.5 s timeout). Without it the plugin registry version is used. No framework command runs unless this names one. |
+| `lifecycle[].skill` | string, required | A lifecycle skill of the framework denied at entry. |
+| `lifecycle[].route_to` | string, required | The model-invocable uf skill the request is routed to. |
+| `lifecycle[].reason` | string, required | The deny reason shown to the model. |
+| `lifecycle[].applies_to` | string | `uf_changes`: deny only for changes uf owns. |
+| `crosswalk.<skill>` | string | A technique skill of the framework and the uf step where it is used. |
+| `bookkeeping_paths` | list of strings | Globs the framework writes for its own bookkeeping. |
+| `marker_block[].file`, `.begin`, `.end` | strings, required | A block the framework maintains inside a shared file, matched by its markers. |
+| `write_mcp_tools` | list of strings | MCP tools of the framework that write files. |
+| `git_guards` | list of strings | Git commands the framework blocks. |
+| `question_skills` | list of strings | Skills that ask the human questions. |
+| `name_collisions` | list of strings | Framework names that collide with uf names. |
+| `source.docs_urls` | list of strings | Documentation the descriptor was written from. |
+| `source.checked_on` | date or string | When the facts were checked. |
+| `source.checked_version` | string | The framework version checked. |
+| `integration.takes_over` | list of strings | What uf takes over from the framework. |
+| `integration.stays` | list of strings | What stays with the framework. |
+| `integration.shared_artifacts` | list of strings | Artifacts both use: plans, specs, tickets, approvals. |
+| `integration.user_commands` | list of strings | Commands the user keeps typing. |
+| `integration.configure_uf` | list of strings | What to configure on the uf side. |
+| `integration.configure_theirs` | list of strings | What to configure on the framework side. |
+| `interview[].id`, `.question` | strings, required | Setup interview questions about the framework. |
+| `readiness[].id`, `.why`, `.command`, `.check` | strings, required | Readiness plan items: why, the command to run and the command that checks it. |
+| `readiness[].needs_admin` | boolean | The item needs an administrator. |
+
+## Example
+
+The example below is the test fixture `tests/fixtures/coexist/example/.ultra_flow/coexist/example.toml`.
+
+```toml
+schema_version = 1
+id = "example"
+name = "Example Framework"
+version_range = ">=1.0,<2"
+bookkeeping_paths = [".example/**", "STATE.md"]
+write_mcp_tools = ["mcp__example__write_note"]
+git_guards = ["git commit --no-verify"]
+question_skills = ["example:ask"]
+name_collisions = ["groom"]
+
+[detect]
+plugin_ids = ["example@example-marketplace"]
+dirs = [".example"]
+files = []
+version_from = { file = ".example/VERSION", regex = '^(\d+\.\d+\.\d+)' }
+
+[[lifecycle]]
+skill = "example:execute-plan"
+route_to = "ultra_flow:build"
+reason = "example:execute-plan is replaced here: run /ultra_flow:build with the plan as input"
+applies_to = "uf_changes"
+
+[crosswalk]
+"example:debugging" = "build"
+
+[[marker_block]]
+file = "CLAUDE.md"
+begin = "<!-- example:begin -->"
+end = "<!-- example:end -->"
+
+[source]
+docs_urls = ["https://example.invalid/docs"]
+checked_on = 2027-01-01
+checked_version = "1.4.2"
+
+[integration]
+takes_over = ["planning and execution of uf changes"]
+stays = ["debugging technique"]
+shared_artifacts = ["STATE.md"]
+user_commands = ["/example:status"]
+configure_uf = ["uf config set coexist.mode owner"]
+configure_theirs = ["disable example auto-commit"]
+
+[[interview]]
+id = "example-plans"
+question = "Do you keep Example plans for work that uf does not own?"
+
+[[readiness]]
+id = "example-autocommit"
+why = "Example commits STATE.md on its own, which lands on the change branch"
+command = "example config autocommit off"
+check = "example config get autocommit"
+needs_admin = false
+```

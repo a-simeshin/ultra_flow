@@ -14,6 +14,9 @@ def _private_cache(tmp_path_factory, monkeypatch):
     for env in ("CLAUDE_CONFIG_DIR", "GIGACODE_HOME"):  # uf doctor reads installed runtime hooks; never the real ones
         monkeypatch.setenv(env, str(tmp_path_factory.mktemp(env.lower())))
 
+# Project settings whose Level A check (A1) passes.
+READY = '[[paths]]\nglob = "**"\nprofile = "software"\ncheck.fast = ["python", "-c", "pass"]\ncheck.full = ["python", "-c", "pass"]\n'
+
 
 @pytest.fixture
 def tmp(tmp_path):
