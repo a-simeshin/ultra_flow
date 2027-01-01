@@ -66,7 +66,7 @@ def test_task_end_validator(pack, name, plugin, diagnostic, tmp_path):
     shutil.copyfile(pack / "fixtures/passing/package.json", tmp_path / "package.json")
     subprocess.run(
         [npm, "install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund", "eslint@10.17.0", plugin],
-        cwd=tmp_path, check=True, timeout=120,
+        cwd=tmp_path, check=True, timeout=300,
     )
     for fixture, want in (("passing", "pass"), ("failing", "fail")):
         root = shutil.copytree(pack / "fixtures" / fixture, tmp_path / fixture)

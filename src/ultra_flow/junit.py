@@ -132,7 +132,9 @@ def parse_check(cfg: dict, paths: Paths = (), *, cwd: Path | None = None, since_
     command = cfg.get("check.command", (None,))[0]
     if not isinstance(command, list) or not command or not all(isinstance(arg, str) for arg in command):
         raise ValueError("check.command must be a nonempty argument list")
-    return parse_json(subprocess.check_output(command, cwd=cwd, encoding="utf-8", timeout=30))
+    from ultra_flow.modules.protocol import python_argv
+
+    return parse_json(subprocess.check_output(python_argv(command), cwd=cwd, encoding="utf-8", timeout=30))
 
 
 def last_started(path: Path) -> str:

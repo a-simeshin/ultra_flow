@@ -47,7 +47,7 @@ def test_recorded_report(tmp_path):
     install(tmp_path)
     shutil.copyfile(REPORT, tmp_path / "dart-tests.jsonl")
     command = stacks.load(DART, FLUTTER)["commands"]["converter"]
-    result = junit.parse_json(subprocess.check_output(command, cwd=tmp_path, text=True))
+    result = junit.parse_json(subprocess.check_output(protocol.python_argv(command), cwd=tmp_path, text=True))
     assert (tmp_path / "junit.xml").read_text().strip() == xml.decode().strip()
     assert result == junit.parse(tmp_path / "junit.xml")
     assert (result.executed, result.failed, result.skipped) == (3, 2, 1)
