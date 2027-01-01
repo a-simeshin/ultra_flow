@@ -39,6 +39,11 @@
       "version": "0.1.0"
     },
     {
+      "name": "uf-react-native",
+      "source": "./packs/uf-react-native",
+      "version": "0.1.0"
+    },
+    {
       "name": "uf-fastapi",
       "source": "./packs/uf-fastapi",
       "version": "0.1.0"

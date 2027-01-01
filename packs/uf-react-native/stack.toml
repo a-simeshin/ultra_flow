@@ -1,0 +1,34 @@
+# Expo SDK 58. Inherit Prettier, tsc, npm audit and TSX parsing from uf-typescript.
+versions = ">=58,<59"
+knowledge = "knowledge"
+validators = ["expo-lint", "expo-doctor"]
+
+[detect]
+markers = ["expo-env.d.ts"]
+dependencies = ["expo"]
+
+[commands]
+lint = ["npx", "--no", "--", "expo", "lint"]
+test = ["npm", "test", "--", "--ci", "--reporters=default", "--reporters=jest-junit"]
+junit = true
+
+[commands.check]
+fast = ["npm", "test", "--", "--ci", "--bail=1", "--reporters=default", "--reporters=jest-junit"]
+full = ["npm", "test", "--", "--ci", "--reporters=default", "--reporters=jest-junit"]
+
+[commands.windows]
+lint = ["npx.cmd", "--no", "--", "expo", "lint"]
+test = ["npm.cmd", "test", "--", "--ci", "--reporters=default", "--reporters=jest-junit"]
+
+[commands.windows.check]
+fast = ["npm.cmd", "test", "--", "--ci", "--bail=1", "--reporters=default", "--reporters=jest-junit"]
+full = ["npm.cmd", "test", "--", "--ci", "--reporters=default", "--reporters=jest-junit"]
+
+[paths]
+generated = ["**/.expo/**", "**/expo-env.d.ts", "**/ios/Pods/**", "**/android/app/build/**"]
+
+[tokens.private_access]
+rules = [
+    { id = "rntl.UNSAFE_getByType", pattern = 'UNSAFE_getByType', in = "code" },
+    { id = "rntl.UNSAFE_getByProps", pattern = 'UNSAFE_getByProps', in = "code" },
+]
