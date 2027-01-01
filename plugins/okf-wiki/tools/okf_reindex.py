@@ -71,7 +71,7 @@ def normalize(base, path, text, problems):
         url = match[1]
         if not url or re.match(r"([a-zA-Z][\w+.-]*:|//|[?#])", url):
             return match[0]
-        name = re.split("[?#]", url, 1)[0]
+        name = re.split("[?#]", url, maxsplit=1)[0]
         local = unquote(name).replace("\\", "/")
         target = ((base if local.startswith("/") else path.parent) / local.lstrip("/")).resolve()
         if target.is_relative_to(base):
