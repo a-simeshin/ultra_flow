@@ -11,6 +11,7 @@ from ultra_flow.hooks import dialects
 PLUGIN = "ultra_flow"
 PREFIX = {"plugin": f"{PLUGIN}:", "flat": "uf-"}
 FLOW = Path(__file__).resolve().parents[3] / "flow"
+SHIMS = FLOW.parent / "shims"
 SLOT_NAME = re.compile(r"[A-Za-z0-9._-]+")
 SLOT = re.compile(r"{{SLOT:(" + SLOT_NAME.pattern + r")}}")
 
@@ -161,7 +162,23 @@ def opencode(runtime: dict, flow: dict) -> dict[str, str]:
     }
 
 
-FORMATTERS = {"codex": codex, "claude-code": claude_code, "gigacode": gigacode, "opencode": opencode, "qwen-code": gigacode}
+def hermes(runtime: dict, flow: dict) -> dict[str, str]:
+    hooks = {}
+    for h in flow["hooks"]:
+        if h["kind"] == "prompt" or (h["kind"] == "pre_tool" and h["fail_closed"]):
+            tools = matcher(runtime, h.get("tools", []))
+            hooks[native_event(runtime, h["kind"])] = {
+                "tools": tools.split("|") if tools else [], "timeout": h["timeout"], "fail_closed": h["fail_closed"],
+            }
+    return {
+        "__init__.py": (SHIMS / "hermes/__init__.py").read_text(encoding="utf-8"),
+        "plugin.yaml": f"name: {PLUGIN}\nversion: {__version__}\ndescription: Ultra Flow gates for Hermes Agent\n",
+        "hooks.json": dump(hooks),
+        **{f"skills/{Path(path).stem}/SKILL.md": text for path, text in prompts(runtime, flow, "commands").items()},
+    }
+
+
+FORMATTERS = {"codex": codex, "claude-code": claude_code, "gigacode": gigacode, "hermes": hermes, "opencode": opencode, "qwen-code": gigacode}
 
 
 def load_flow(root: Path = FLOW) -> dict:

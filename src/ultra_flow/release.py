@@ -17,6 +17,10 @@ def versions(root: Path) -> dict[str, str]:
         found["pyproject.toml"] = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     for f in sorted(root.glob("src/ultra_flow/adapters/*/.claude-plugin/plugin.json")):
         found[f.relative_to(root).as_posix()] = json.loads(f.read_text(encoding="utf-8")).get("version")
+    plugin = root / "src/ultra_flow/adapters/hermes/plugin.yaml"
+    if plugin.exists():
+        found[plugin.relative_to(root).as_posix()] = next((line[8:].strip() for line in plugin.read_text(encoding="utf-8").splitlines()
+                                                         if line.startswith("version:")), None)
     market = root / ".claude-plugin/marketplace.json"
     if market.is_file():
         for p in json.loads(market.read_text(encoding="utf-8")).get("plugins", []):

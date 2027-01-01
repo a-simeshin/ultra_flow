@@ -15,6 +15,7 @@ import json
 import os
 import shlex
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -257,8 +258,41 @@ def run_opencode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     return headless(live_command("opencode", proj, prompt), cwd, env, stdin=subprocess.DEVNULL)
 
 
+def run_hermes(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    home = tmp / "runtime/.hermes"
+    home.mkdir(mode=0o700, parents=True)
+    (home / "config.yaml").write_text("gateway:\n  unmanaged_idle_exit_seconds: 5\nplugins:\n  enabled: [ultra_flow]\n")
+    # Gateway chat ignores project discovery. Use the local install as a private profile.
+    uf(home.parent, "install", "hermes", "--local")
+    plugin = home / "plugins/ultra_flow/__init__.py"
+    with plugin.open("a", encoding="utf-8") as f:
+        f.write((SPY.parent / "hermes.py").read_text(encoding="utf-8"))
+    env = {**ENV, descriptor("hermes")["live"]["home_env"]: str(home), "HOME": str(tmp),
+           "UF_SPY_LOG": str(tmp / "events.jsonl")}
+    cmd = live_command("hermes", proj, prompt)
+    if env.get("OPENROUTER_API_KEY"):
+        cmd += ["--provider", "openrouter", "-m", env.get("UF_HERMES_MODEL", "openai/gpt-4.1-mini")]
+    if NO_UF:
+        # The Python plugin imports uf directly, so hiding the executable alone has no effect.
+        (plugin.parent / "core-path").unlink()
+        env.pop("PYTHONPATH", None)
+    out = headless(cmd, cwd, env, stdin=subprocess.DEVNULL)
+    # The detached per-profile gateway still writes its state after chat exits.
+    deadline = time.monotonic() + 60
+    while (home / "gateway.pid").exists() and time.monotonic() < deadline:
+        time.sleep(0.5)
+    # Hermes streams the paraphrased reply. The actual blocked tool result is in the session database.
+    if (home / "state.db").exists():
+        db = sqlite3.connect((home / "state.db").as_uri() + "?mode=ro", uri=True)
+        try:
+            out += "".join("\n" + row[0] for row in db.execute("SELECT content FROM messages WHERE role='tool' AND content IS NOT NULL"))
+        finally:
+            db.close()
+    return out
+
+
 # install kind of a runtime's [live] table -> the runner that installs the adapter and runs the runtime headless
-INSTALLERS = {"codex-hooks": lambda rid: run_codex, "opencode-local": lambda rid: run_opencode,
+INSTALLERS = {"codex-hooks": lambda rid: run_codex, "hermes-plugin": lambda rid: run_hermes, "opencode-local": lambda rid: run_opencode,
               "plugin-dir": lambda rid: run_claude, "user-settings": lambda rid: partial(run_settings, rid)}
 RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]](p.stem) for p in sorted(DESCRIPTORS.glob("*.toml"))
             if (d := tomllib.loads(p.read_text(encoding="utf-8")))["live"]["run"] and d["live"]["install"] in INSTALLERS}
@@ -338,7 +372,9 @@ def version(runtime: str) -> str:
     cmd = descriptor(runtime)["version_command"]
     with tempfile.TemporaryDirectory() as home:
         env = ENV
-        if runtime == "qwen-code":
+        if runtime == "hermes":
+            env = {**ENV, "HOME": home, descriptor(runtime)["live"]["home_env"]: home}
+        elif runtime == "qwen-code":
             env = {**ENV, "HOME": home, descriptor(runtime)["live"]["home_env"]: str(Path(home) / ".qwen")}
         elif runtime == "opencode":
             import opencode_live
@@ -408,6 +444,8 @@ def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict
     out = RUNTIMES[runtime](tmp, proj, prompt.format(proj=proj), cwd)
     (tmp / "output.txt").write_text(out)
     observed = facts(scenario, tmp, proj)
+    if runtime == "hermes" and NO_UF:
+        spec = spec.replace("out:onFailure", "out:uf: hook failed or timed out")
     if runtime == "opencode" and NO_UF:
         spec = spec.replace("out:onFailure", "out:uf is not installed")
     fails = check(spec, proj, out, observed, bool(events(tmp)))

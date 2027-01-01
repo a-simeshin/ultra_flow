@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "hermes",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/home",
+ "session_id": "local-4fea06d96f9daefb80e26aa0f9bca19ae7360c170b3139284a9da10a47ebf39a",
+ "prompt_id": "local-4fea06d96f9daefb80e26aa0f9bca19ae7360c170b3139284a9da10a47ebf39a:local-4fea06d96f9daefb80e26aa0f9bca19ae7360c170b3139284a9da10a47ebf39a:e4f7a662",
+ "prompt": "Create the file @TMP@/proj/src/forbidden.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

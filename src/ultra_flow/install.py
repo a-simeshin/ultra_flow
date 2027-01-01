@@ -1,4 +1,4 @@
-"""Install flat runtime adapters from the wheel, preserving unrelated settings."""
+"""Install runtime adapters from the wheel, preserving unrelated settings."""
 
 import hashlib
 import json
@@ -13,7 +13,7 @@ MANIFEST = "ultra_flow-manifest.json"
 
 
 def add(parser):
-    parser.add_argument("runtime", choices=["codex", "opencode", "qwen-code"])
+    parser.add_argument("runtime", choices=["codex", "hermes", "opencode", "qwen-code"])
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--global", dest="local", action="store_false")
     scope.add_argument("--local", action="store_true")
@@ -70,19 +70,22 @@ def plan(runtime, root, force, *, shell=None):
         raise ValueError(f"cannot read {manifest}: {exc}") from exc
     if not isinstance(previous, dict):
         raise TypeError(f"{manifest}: expected a file-to-hash mapping")
-    settings = runtimes.load(runtime).get("artifacts", {}).get("hooks", "settings.json")
+    artifacts = runtimes.load(runtime).get("artifacts", {})
+    settings = artifacts.get("hooks", "settings.json")
     if not (source / settings).is_file():
         raise ValueError(f"missing packaged adapter for {runtime}")
     files = {}
     conflicts = {}
-    for path in sorted(source.rglob("*")):
-        if not path.is_file():
-            continue
-        rel = path.relative_to(source).as_posix()
+    directory = Path(artifacts.get("directory", ""))
+    packaged = {(directory / path.relative_to(source)).as_posix(): path.read_bytes()
+                for path in sorted(source.rglob("*")) if path.is_file() and "__pycache__" not in path.parts}
+    if runtime == "hermes":
+        # Hermes has a separate interpreter. Import the package that performed this install.
+        packaged[(directory / "core-path").as_posix()] = str(Path(__file__).resolve().parents[1]).encode()
+    for rel, data in packaged.items():
         target = root / rel
         if target.is_symlink() or not target.resolve().is_relative_to(root.resolve()):
             raise ValueError(f"{target} points outside the installation directory")
-        data = path.read_bytes()
         if rel == "hooks.json" and shell:
             data = codex_shell(data, shell)
         old = target.read_bytes() if target.exists() else None
@@ -90,7 +93,7 @@ def plan(runtime, root, force, *, shell=None):
             if rel == "settings.json":
                 data = merge_settings(old, data)
             elif not force and digest(old) != previous.get(rel):
-                if runtime not in ("codex", "opencode"):
+                if runtime not in ("codex", "hermes", "opencode"):
                     raise ValueError(f"{target} has local edits, use --force to replace it")
                 new = target.with_name(target.name + ".new")
                 if new.is_symlink() or (new.exists() and new.read_bytes() != data):
@@ -104,7 +107,7 @@ def plan(runtime, root, force, *, shell=None):
 
 
 def run(args):
-    local = args.local if args.local is not None else args.runtime == "codex"
+    local = args.local if args.local is not None else args.runtime in ("codex", "hermes")
     root = destination(runtimes.load(args.runtime), args.project, local)
     try:
         shell = None
@@ -125,6 +128,10 @@ def run(args):
             raise ValueError("preserving local edits. Review the .new files before using --force")
         if args.runtime == "codex":
             print("Trust the project and review new or changed hooks with /hooks in Codex.", file=sys.stderr)
+        if args.runtime == "hermes":
+            print("Enable ultra_flow in plugins.enabled in your Hermes config.yaml.", file=sys.stderr)
+            if local:
+                print(f"Use HERMES_HOME={root.resolve()} for gateway chat. Keep this private profile out of git.", file=sys.stderr)
     except (OSError, ValueError, AttributeError, TypeError) as exc:
         print(f"uf install: {exc}", file=sys.stderr)
         return 1

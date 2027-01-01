@@ -1,27 +1,41 @@
-# Kanban facts verified on macOS, 2027-01-01, Hermes Agent v1.0.6+235.g9cbc59e, in a throwaway HERMES_HOME
-# (docs/spikes/e11-hermes-kanban.md). Keys the spike did not check are "unverified"; keys whose schema has no
-# "unverified" value carry a placeholder marked as such.
+# Hermes Agent v1.0.6+235.g9cbc59e. See docs/spikes/e11-hermes-kanban.md,
+# https://hermesagent.com/docs/user-guide/features/hooks and /docs/developer-guide/plugins.
 id = "hermes"
 tested = ">=1.0.6,<1.1"
 config_dir = "~/.hermes"
-config_env = "HERMES_HOME"  # kanban.db is created under it
-local_dir = "unverified"
-namespace = "flat"  # unverified placeholder
-command_style = "unverified"
-hooks = []  # unverified
-dialect = "unverified"
+config_env = "HERMES_HOME"
+local_dir = ".hermes"
+namespace = "plugin"
+command_style = "/x"
+hooks = ["pre_llm_call", "pre_tool_call"]
+dialect = "hermes"
 version_command = ["hermes", "--version"]
-hook_form = "shell"  # unverified placeholder
-path_keys = []  # unverified
-hook_timeout_seconds = 10  # unverified placeholder
-on_failure = "unverified"
-usage = "unverified"
+hook_form = "python"
+path_keys = ["path"]
+hook_timeout_seconds = 10
+on_failure = "block writes"
+usage = "headless-json"
 hooks_in_sandbox = "unverified"
+notes = """
+Enable ultra_flow in plugins.enabled. Gateway chat ignores HERMES_ENABLE_PROJECT_PLUGINS. For local use, select the private .hermes directory as HERMES_HOME.
+pre_llm_call receives user_message and returns context. pre_tool_call returns action=block with a nonempty message.
+Use path-based patch edits. Multi-file V4A patches are blocked because one path cannot describe all targets.
+"""
+
+[artifacts]
+hooks = "__init__.py"
+directory = "plugins/ultra_flow"
 
 [tool_map]
+write_file = "write"
+patch = "edit"
+skill_view = "skill"
+read_file = "read"
+delegate_task = "agent"
+terminal = "shell"
 
 [wait_defaults]
-# unverified
+ci = 480
 
 [kanban]
 # CLI: hermes kanban <command>; board is SQLite at $HERMES_HOME/kanban.db.
@@ -44,10 +58,9 @@ outcome_events = ["completed", "review_requested", "review_reopened", "blocked",
 watch_replays_on_restart = false  # watch starts at the tail: replay missed events with show --json after a reconnect
 
 [live]
-# See claude-code.toml. No adapter yet (later E7 issues): an empty run skips live scenarios.
-run = []
+run = ["hermes", "chat", "-q", "{prompt}", "--format", "stream-json", "-t", "file", "--max-turns", "4"]
 home_env = "HERMES_HOME"
-install = "unverified"
+install = "hermes-plugin"
 
 [facts]
 # E7 facts, see claude-code.toml. Nothing here is live-checked yet (E7-03 onward).
@@ -56,11 +69,11 @@ skill_hookable = { status = "unverified" }
 expansion_hookable = { status = "unverified" }
 composition = { status = "unverified" }
 loop_events = { status = "unverified" }
-subagents = { status = "unverified" }
-parallel_isolation = { status = "unverified" }
-engine = { status = "unverified" }
-headless = { status = "unverified" }
-tier_m = { status = "unverified" }
+subagents = { status = "unverified", value = "delegate_task, delegation.max_concurrent_children defaults to 10 with no hard ceiling" }
+parallel_isolation = { status = "unverified", value = "delegation.worktree_isolation (opt-in)" }
+engine = { status = "unverified", value = "kanban" }
+headless = { status = "unverified", value = "chat -q --format stream-json, optional --resume SESSION_ID" }
+tier_m = { status = "unverified", value = "1" }
 usage = { status = "unverified" }
 hooks_in_sandbox = { status = "unverified" }
 teammate_enable = { status = "unverified" }
