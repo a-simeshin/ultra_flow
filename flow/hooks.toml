@@ -25,7 +25,7 @@ fail_closed = false
 
 [[hook]]
 kind = "post_tool"
-tools = ["agent"]
+tools = ["agent", "write", "edit", "multi_edit", "notebook_edit"]
 timeout = 30
 fail_closed = false
 
