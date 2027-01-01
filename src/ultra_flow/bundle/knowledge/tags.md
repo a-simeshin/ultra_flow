@@ -54,6 +54,10 @@ type: Dictionary
 - rust: Rust
 - rust185: Rust 1.85 and later
 - shell: Bash and PowerShell
+- swift: Swift
+- swift62: Swift 6.2 and later
+- swiftui: SwiftUI
+- swiftui62: SwiftUI with Swift 6.2 and later
 - symfony: Symfony
 - symfony8: Symfony 8 and later
 - terraform: Terraform
