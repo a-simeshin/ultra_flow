@@ -71,6 +71,8 @@ type: Dictionary
 - shell: Bash and PowerShell
 - spring-boot: Spring Boot
 - spring-boot4: Spring Boot 4.x
+- svelte: Svelte and SvelteKit
+- svelte5: Svelte 5
 - swift: Swift
 - swift62: Swift 6.2 and later
 - swiftui: SwiftUI
