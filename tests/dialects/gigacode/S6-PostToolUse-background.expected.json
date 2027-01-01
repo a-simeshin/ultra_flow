@@ -15,5 +15,6 @@
  "prompt_id": "12d32387-effe-4f5b-93df-106c01977c84########0",
  "prompt": null,
  "message": null,
- "continued": false
+ "continued": false,
+ "path_key": null
 }

@@ -34,7 +34,7 @@ uf coexist detect -C <project>  # detected frameworks, versions, range check and
 | `crosswalk.<skill>` | string | A technique skill of the framework and the uf step where it is used. |
 | `bookkeeping_paths` | list of strings | Globs the framework writes for its own bookkeeping. |
 | `marker_block[].file`, `.begin`, `.end` | strings, required | A block the framework maintains inside a shared file, matched by its markers. |
-| `write_mcp_tools` | list of strings | MCP tools of the framework that write files. |
+| `write_mcp_tools` | array of tables `{ name, path_key }` | MCP tools of the framework that write files, each with the input key that holds the written path. The pre-tool write gate treats them as writes; the Claude Code matcher includes the tools of shipped descriptors, so a tool declared only in a project descriptor reaches uf when it runs `uf hook` directly or once the descriptor ships with uf. An undeclared MCP tool stays outside the guarantees. |
 | `git_guards` | list of strings | Git commands the framework blocks. |
 | `question_skills` | list of strings | Skills that ask the human questions. |
 | `name_collisions` | list of strings | Framework names that collide with uf names. |
@@ -61,7 +61,7 @@ id = "example"
 name = "Example Framework"
 version_range = ">=1.0,<2"
 bookkeeping_paths = [".example/**", "STATE.md"]
-write_mcp_tools = ["mcp__example__write_note"]
+write_mcp_tools = [{ name = "mcp__example__write_note", path_key = "path" }]
 git_guards = ["git commit --no-verify"]
 question_skills = ["example:ask"]
 name_collisions = ["groom"]

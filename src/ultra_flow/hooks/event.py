@@ -20,6 +20,7 @@ class Event:
     prompt: str | None = None
     message: str | None = None  # stop: the last assistant message
     continued: bool = False  # stop: the runtime already continues because of a stop hook
+    path_key: str | None = None  # pre_tool: the input key of the written path when the runtime descriptor does not name it
     raw: dict = field(default_factory=dict)
 
 
