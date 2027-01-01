@@ -1,6 +1,7 @@
 """uf never edits what other frameworks and the team own, and never runs destructive git (backlog: conflict rows 10, 11)."""
 
 import re
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,7 +25,15 @@ def files():
     for tree in TREES:
         for path in sorted(tree.rglob("*")):
             if path.is_file() and "__pycache__" not in path.parts:
-                yield path.relative_to(ROOT).as_posix(), path.read_text(encoding="utf-8", errors="replace")
+                text = path.read_text(encoding="utf-8", errors="replace")
+                if path.parent == ROOT / "src/ultra_flow/coexist" and path.suffix == ".toml":
+                    # Guard names and marker targets describe foreign behavior. Still scan version commands.
+                    descriptor = tomllib.loads(text)
+                    descriptor.pop("git_guards", None)
+                    for block in descriptor.get("marker_block", []):
+                        block.pop("file", None)
+                    text = str(descriptor)
+                yield path.relative_to(ROOT).as_posix(), text
 
 
 def test_uf_never_writes_foreign_settings_or_runs_destructive_git():
