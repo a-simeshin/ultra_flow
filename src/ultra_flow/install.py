@@ -13,7 +13,7 @@ MANIFEST = "ultra_flow-manifest.json"
 
 
 def add(parser):
-    parser.add_argument("runtime", choices=["codex", "qwen-code"])
+    parser.add_argument("runtime", choices=["codex", "opencode", "qwen-code"])
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--global", dest="local", action="store_false")
     scope.add_argument("--local", action="store_true")
@@ -25,7 +25,10 @@ def add(parser):
 def destination(runtime, project, local):
     if local:
         return Path(project) / runtime["local_dir"]
-    return Path(os.environ.get(runtime["config_env"]) or runtime["config_dir"]).expanduser()
+    base = os.environ.get(runtime["config_env"])
+    if runtime["id"] == "opencode" and base:
+        return Path(base).expanduser() / "opencode"
+    return Path(base or runtime["config_dir"]).expanduser()
 
 
 def digest(data):
@@ -87,7 +90,7 @@ def plan(runtime, root, force, *, shell=None):
             if rel == "settings.json":
                 data = merge_settings(old, data)
             elif not force and digest(old) != previous.get(rel):
-                if runtime != "codex":
+                if runtime not in ("codex", "opencode"):
                     raise ValueError(f"{target} has local edits, use --force to replace it")
                 new = target.with_name(target.name + ".new")
                 if new.is_symlink() or (new.exists() and new.read_bytes() != data):

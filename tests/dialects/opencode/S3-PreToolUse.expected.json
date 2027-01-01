@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "opencode",
+ "tool": "write",
+ "input": {
+  "path": "src/allowed.txt",
+  "content": "hello"
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "ses_d2d692f91ffeB5jwr2DbT1uRUC",
+ "prompt_id": "msg_2d296d38f0013dvAdsK4REa67B",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

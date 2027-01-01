@@ -52,6 +52,13 @@ def prompts(runtime: dict, flow: dict, kind: str) -> dict[str, str]:
             header, sep, body = text[4:].partition("\n---")
             header = re.sub(r"""^(name:[ \t]*["']?)""", rf"\g<1>{prefix}", header, count=1, flags=re.MULTILINE)
             text = "---\n" + header + sep + body
+        if kind == "agents" and runtime["id"] == "opencode":
+            # V2 skips agents with a tools array. Permissions are ordered, last match wins.
+            header, sep, body = text[4:].partition("\n---")
+            header = header.replace('tools: ["{{TOOL:read}}"]', """permission:
+  "*": deny
+  {{TOOL:read}}: allow""")
+            text = "---\nmode: subagent\n" + header + sep + body
         out[path] = fill(text, runtime, flow["slots"])
     return out
 
@@ -135,7 +142,26 @@ def codex(runtime: dict, flow: dict) -> dict[str, str]:
     return out
 
 
-FORMATTERS = {"codex": codex, "claude-code": claude_code, "gigacode": gigacode, "qwen-code": gigacode}
+def opencode(runtime: dict, flow: dict) -> dict[str, str]:
+    # Approval and auto commands require user-only expansion hooks.
+    commands = {name: text for name, text in flow["commands"].items() if name not in ("approve.md", "auto.md")}
+    files = prompts(runtime, {**flow, "commands": commands}, "commands")
+    if not flow["hooks"]:
+        return files
+    js = Path(__file__).resolve().parents[3] / "shims/js"
+    hooks = {h["kind"]: h for h in flow["hooks"] if h["kind"] != "pre_tool" or h["fail_closed"]}
+    tools = matcher(runtime, hooks["pre_tool"]["tools"]).split("|")
+    plugin = (js / "opencode.js").read_text(encoding="utf-8").replace("@TOOLS@", json.dumps(tools))
+    for key, kind in (("START", "session_start"), ("PROMPT", "prompt"), ("PRE", "pre_tool")):
+        plugin = plugin.replace(f"@{key}@", str(hooks[kind]["timeout"] * 1000))
+    return {
+        runtime["artifacts"]["hooks"]: plugin,
+        "plugins/ultra-flow/uf-shim.mjs": (js / "uf-shim.mjs").read_text(encoding="utf-8"),
+        **files,
+    }
+
+
+FORMATTERS = {"codex": codex, "claude-code": claude_code, "gigacode": gigacode, "opencode": opencode, "qwen-code": gigacode}
 
 
 def load_flow(root: Path = FLOW) -> dict:

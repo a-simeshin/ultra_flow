@@ -53,7 +53,7 @@ def test_approve_command_is_user_invoked_only():
     assert "disable-model-invocation: true" in text and "{{" not in text and "/ultra_flow:approve" in text
 
 
-@pytest.mark.parametrize(("runtime", "prefix"), [("claude-code", "ultra_flow:"), ("gigacode", "uf-")])
+@pytest.mark.parametrize(("runtime", "prefix"), [("claude-code", "ultra_flow:"), ("gigacode", "uf-"), ("opencode", "uf-")])
 def test_adapter_names_are_prefixed(runtime, prefix):
     root = render.adapters_dir() / runtime
     manifest = root / ".claude-plugin/plugin.json"
@@ -98,3 +98,12 @@ def test_shipped_mcp_edit_tools_join_the_write_matcher(monkeypatch):
     monkeypatch.setattr(coexist, "shipped", lambda: Path(__file__).parent / "fixtures/coexist/example/.ultra_flow/coexist")
     hooks = json.loads(claude_code(runtimes.load("claude-code"), load_flow())["hooks/hooks.json"])["hooks"]
     assert hooks["PreToolUse"][0]["matcher"] == "Write|Edit|MultiEdit|NotebookEdit|Skill|ExitPlanMode|mcp__example__write_note"
+
+
+def test_opencode_subagents_use_markdown_permissions():
+    files = render.render_all()["opencode"]
+    for path, text in files.items():
+        if path.startswith("agents/"):
+            assert "mode: subagent" in text.split("---", 2)[1]
+    header = files["agents/uf-plan-reviewer.md"].split("---", 2)[1]
+    assert 'permission:\n  "*": deny\n  read: allow' in header

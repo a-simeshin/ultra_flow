@@ -1,0 +1,65 @@
+# OpenCode 2.1.2, https://opencode.ai/docs/build/plugins/migrate-v1/
+id = "opencode"
+tested = "==2.1.2"
+config_dir = "~/.config/opencode"
+config_env = "XDG_CONFIG_HOME"
+local_dir = ".opencode"
+namespace = "flat"
+command_style = "/x"
+hooks = ["tool.execute.before", "session.prompt", "session.context"]
+dialect = "opencode"
+version_command = ["opencode", "--version"]
+hook_form = "exec"
+path_keys = ["path"]
+hook_timeout_seconds = 10
+on_failure = "throw"
+usage = "headless-json"
+hooks_in_sandbox = "unverified"
+notes = """
+V2 discovers plugins/<id>/index.js, commands/*.md, agents/*.md and skills/<id>/SKILL.md.
+XDG_CONFIG_HOME is the parent of opencode/. Use --standalone to avoid the shared server.
+session.prompt replaces chat.message. Pass approve and the nonce as separate CLI
+arguments because run quotes a single multi-word argument. The first prompt starts the session in uf.
+Throwing in tool.execute.before rejects the call. Keep the independent artifact gate
+for subagents. The subagent tool supports foreground and background execution.
+"""
+
+[artifacts]
+hooks = "plugins/ultra-flow/index.js"
+
+[tool_map]
+write = "write"
+edit = "edit"
+skill = "skill"
+read = "read"
+subagent = "agent"
+shell = "shell"
+
+[wait_defaults]
+ci = 480
+
+[live]
+run = ["opencode", "run", "--standalone", "--format", "json", "--auto", "{prompt}"]
+home_env = "XDG_CONFIG_HOME"
+install = "opencode-local"
+
+[facts]
+# E7 facts, see claude-code.toml. Values from the backlog tables wait for live checks (E7-03 onward).
+status = "conditional"
+skill_hookable = { status = "unverified" }
+expansion_hookable = { status = "unverified" }
+composition = { status = "unverified" }
+loop_events = { status = "unverified" }
+subagents = { status = "unverified", value = "subagent, foreground or background" }
+parallel_isolation = { status = "unverified" }
+engine = { status = "unverified" }
+headless = { status = "unverified" }
+tier_m = { status = "unverified", value = "2, sequential" }
+usage = { status = "unverified" }
+hooks_in_sandbox = { status = "unverified" }
+teammate_enable = { status = "unverified" }
+
+[facts.requirements]
+block = { status = "unverified" }
+artifact = { status = "unverified" }
+prompt_text = { status = "unverified" }

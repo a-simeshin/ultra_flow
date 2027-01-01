@@ -163,13 +163,13 @@ def run_claude(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     return headless(cmd, cwd, {**ENV, "UF_SPY_LOG": str(tmp / "events.jsonl")}) + transcript(tmp / "events.jsonl")
 
 
-def headless(cmd: list[str], cwd: Path, env: dict) -> str:
+def headless(cmd: list[str], cwd: Path, env: dict, *, stdin=None) -> str:
     """The runtime's output; a run over the time limit is a failed scenario, not a crashed matrix."""
     if NO_UF:
         cmd = [shutil.which(cmd[0], path=env["PATH"]) or cmd[0], *cmd[1:]]
         env = {**env, "PATH": os.pathsep.join(d for d in env["PATH"].split(os.pathsep) if not shutil.which("uf", path=d))}
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300, check=False, env=env)
+        r = subprocess.run(cmd, cwd=cwd, stdin=stdin, capture_output=True, text=True, timeout=300, check=False, env=env)
     except subprocess.TimeoutExpired as exc:
         return "".join(x.decode(errors="replace") if isinstance(x, bytes) else x or "" for x in (exc.stdout, exc.stderr)) + "\nTIMEOUT after 300 s"
     return r.stdout + r.stderr
@@ -250,8 +250,16 @@ def run_codex(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
         (home / "auth.json").unlink(missing_ok=True)
 
 
+def run_opencode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    import opencode_live
+
+    env = opencode_live.prepare(tmp, cwd, ENV, UF, descriptor("opencode")["live"]["home_env"], SHELL)
+    return headless(live_command("opencode", proj, prompt), cwd, env, stdin=subprocess.DEVNULL)
+
+
 # install kind of a runtime's [live] table -> the runner that installs the adapter and runs the runtime headless
-INSTALLERS = {"codex-hooks": lambda rid: run_codex, "plugin-dir": lambda rid: run_claude, "user-settings": lambda rid: partial(run_settings, rid)}
+INSTALLERS = {"codex-hooks": lambda rid: run_codex, "opencode-local": lambda rid: run_opencode,
+              "plugin-dir": lambda rid: run_claude, "user-settings": lambda rid: partial(run_settings, rid)}
 RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]](p.stem) for p in sorted(DESCRIPTORS.glob("*.toml"))
             if (d := tomllib.loads(p.read_text(encoding="utf-8")))["live"]["run"] and d["live"]["install"] in INSTALLERS}
 EXTRA_PLUGINS = ("superpowers-plugin", "stub-plugin", "allow-plugin")
@@ -332,6 +340,10 @@ def version(runtime: str) -> str:
         env = ENV
         if runtime == "qwen-code":
             env = {**ENV, "HOME": home, descriptor(runtime)["live"]["home_env"]: str(Path(home) / ".qwen")}
+        elif runtime == "opencode":
+            import opencode_live
+
+            env = opencode_live.environment(Path(home), Path(home), ENV, descriptor(runtime)["live"]["home_env"])
         elif runtime == "codex":
             env = {**ENV, descriptor(runtime)["live"]["home_env"]: home}
         r = subprocess.run(cmd, capture_output=True, text=True, check=False, env=env)
@@ -396,7 +408,11 @@ def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict
     out = RUNTIMES[runtime](tmp, proj, prompt.format(proj=proj), cwd)
     (tmp / "output.txt").write_text(out)
     observed = facts(scenario, tmp, proj)
+    if runtime == "opencode" and NO_UF:
+        spec = spec.replace("out:onFailure", "out:uf is not installed")
     fails = check(spec, proj, out, observed, bool(events(tmp)))
+    if runtime == "opencode" and not NO_UF and not events(tmp):
+        fails.append("no OpenCode plugin events")
     if rec:
         record(runtime, scenario, tmp)
     if report is not None:
