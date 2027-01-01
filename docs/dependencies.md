@@ -15,3 +15,33 @@ The hook fast path uses the standard library.
 | [tree-sitter-rust](https://github.com/tree-sitter/tree-sitter-rust#readme) | 0.24.2 | Identify Rust doc comments and nested block comments. |
 | [tree-sitter-javascript](https://github.com/tree-sitter/tree-sitter-javascript#readme) | 0.25.0 | Scan JavaScript modules and JSX, including template expressions. |
 | [tree-sitter-typescript](https://github.com/tree-sitter/tree-sitter-typescript#readme) | 0.23.2 | Select the TypeScript or TSX grammar by file extension. |
+
+## Pinning uf and verifying releases
+
+`uf lock` writes `[[package]]` entries to `.ultra_flow/uf.lock` for uf and
+every installed dependency: name, version, index, wheel file name, the wheel's
+`sha256` from the index's simple API, and `content`, a digest of the installed
+files listed in the wheel's `RECORD`. Teammates install exactly those wheels:
+
+```bash
+uf lock --requirements > uf-requirements.txt
+uv pip install --require-hashes -r uf-requirements.txt
+```
+
+`uv tool install` does not enforce hashes, so the locked route uses
+`uv pip install` into the tool's environment. `uf doctor` compares every
+installed package with its `content` digest and every pack with its tree hash
+offline: the archive hash of an installed wheel cannot be recovered from
+site-packages, so the install step enforces `sha256` and doctor enforces
+`content`.
+
+`uf doctor --verify` is the only network check. It reads the yanked flag of
+each locked wheel from the index, and for uf installed from PyPI it reads the
+provenance from the Integrity API
+(`https://pypi.org/integrity/<project>/<version>/<filename>/provenance`),
+requires the GitHub publisher `a-simeshin/ultra_flow` with workflow
+`release.yml`, and runs
+`uvx pypi-attestations verify pypi --repository https://github.com/a-simeshin/ultra_flow <wheel url>`
+for the signature. `pypi-attestations` runs through `uvx` so it never becomes
+a runtime dependency of the hooks. On a corporate mirror there are no
+attestations; the lock hashes are the anchor.

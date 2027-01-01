@@ -82,7 +82,7 @@ def branch(project, t):
 CHECKS = {"A1": commands, "A3": tooling, "A4": branch}
 
 
-def readiness(root: Path, as_json: bool) -> int:
+def readiness(root: Path, as_json: bool, verify: bool = False) -> int:
     project = find(root) or Project(root.resolve(), root.resolve() / STATE)
     rows = []
     weakened = None
@@ -115,6 +115,12 @@ def readiness(root: Path, as_json: bool) -> int:
         from ultra_flow.principles import enforcement
 
         rows.append(enforcement.check(project.root, t))
+        from ultra_flow import lock
+
+        if (project.state / "uf.lock").exists():
+            rows.append(lock.row(project))
+        if verify:
+            rows.extend(lock.verify(project))
     except (OSError, ValueError) as exc:
         rows.append({"id": "config", "status": "fail", "detail": str(exc), "fix": t("Check configuration and rerun uf doctor")})
     if as_json:

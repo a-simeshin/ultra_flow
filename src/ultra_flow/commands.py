@@ -18,6 +18,7 @@ from ultra_flow import (
     formatting,
     lifecycle,
     locate,
+    lock,
     packs,
     release,
     render,
@@ -91,6 +92,7 @@ COMMANDS["park"] = ("park a change: keep its branches, free its clean worktrees"
 COMMANDS["resume"] = ("resume a parked change", lifecycle.add, lifecycle.run_resume)
 COMMANDS["cancel"] = ("cancel a change and archive it; uf never discards unmerged work", lifecycle.add_cancel, lifecycle.run_cancel)
 COMMANDS["pack"] = ("add, list or remove installed packs", packs.add, packs.run)
+COMMANDS["lock"] = ("pin uf and its dependencies by wheel sha256 in uf.lock", lock.add, lock.run)
 COMMANDS["modules"] = ("list modules with mode, events and source", modules_cli.add, modules_cli.run)
 def _module_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("action", choices=["run", "test"])
