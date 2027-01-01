@@ -16,7 +16,7 @@ from ultra_flow.principles import config as selection
 from ultra_flow.principles.b11 import published_library_warning
 from ultra_flow.principles.registry import PRINCIPLES
 from ultra_flow.project import STATE, Project
-from ultra_flow.run import run_project_command
+from ultra_flow.run import command_timeout, run_project_command
 from ultra_flow.scan.b1 import LOCKFILES, TEST_DIRS, TEST_FILES
 from ultra_flow.stacks.detect import SKIP, _dependencies
 
@@ -33,7 +33,13 @@ def _text(path):
     return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
 
 
+LAYER_DIRS = {"ports": "ports", "adapters": "adapters", "fakes": "fakes", "memory": "fakes",
+              "domain": "service", "service": "service", "services": "service"}
+TIER_DIRS = {"unit": "fast", "integration": "slow", "e2e": "slow"}
+
+
 def _detect(root):
+    candidates = {key: [] for key in ("ports", "adapters", "fakes", "service", "fast", "slow", "contract")}
     roots = set()
     exclude = {"src/test/**", "openspec/**", ".ultra_flow/**", *LOCKFILES, *TEST_FILES, *(f"{d}/**" for d in TEST_DIRS)}
     markdown_only = True
@@ -45,6 +51,11 @@ def _detect(root):
         has_markdown |= ".md" in suffixes
         markdown_only &= all(name.startswith(".") or name.lower().endswith(".md") for name in names)
         for directory in dirs:
+            key = LAYER_DIRS.get(directory) or TIER_DIRS.get(directory)
+            if folder.name == "tests" and directory in ("support", "contract"):
+                key = "fakes" if directory == "support" else "contract"
+            if key:
+                candidates[key].append((folder / directory).relative_to(root).as_posix())
             if re.fullmatch(r"e2e|specs?|integration|[\w-]+[-_]tests?", directory, re.IGNORECASE):
                 exclude.add((folder / directory).relative_to(root).as_posix() + "/**")
         if "pyproject.toml" in names:
@@ -87,7 +98,7 @@ def _detect(root):
         roots.add((root, "docs" if has_markdown and markdown_only else "software"))
     if {profile for _, profile in roots} == {"software"}:
         exclude.update(("docs/**", "*.md"))
-    return sorted(roots), sorted(exclude)
+    return sorted(roots), sorted(exclude), _test_candidates(root, candidates)
 
 
 TARGETS = {
@@ -96,7 +107,7 @@ TARGETS = {
 }
 
 
-def _lines(root):
+def _ci_lines(root):
     for path in [*sorted((root / ".github/workflows").glob("*.y*ml")), root / ".gitlab-ci.yml"]:
         block = None
         for line in _text(path).splitlines():
@@ -114,16 +125,53 @@ def _lines(root):
                     yield from match[1][1:-1].split(",")
                 else:
                     yield match[1]
+
+
+def _lines(root):
+    yield from _ci_lines(root)
     for path in sorted(root.glob("README*")):
         for body in re.findall(r"(?ms)^`{3}(?:sh|shell|bash|console|zsh)?[ \t]*\n(.*?)^`{3}", _text(path)):
             for line in body.splitlines():
                 yield line.strip().removeprefix("$ ")
 
 
+def _test_candidates(root, paths):
+    """Suggest commands for review only. CI marker selections outrank directory names."""
+    def globs(key):
+        return [path + "/**" for path in sorted(paths[key])]
+
+    def suite(key):
+        return shlex.join(["pytest", *sorted(paths[key])]) if paths[key] else ""
+
+    layers = {key: globs(key) for key in ("ports", "adapters", "fakes", "service")}
+    layers["contract_command"] = suite("contract")
+    tests = {"fast_command": suite("fast"), "slow_command": suite("slow"), "slow_paths": globs("slow"),
+             "fast_budget_s": 1.0, "command_timeout_s": command_timeout(root / STATE)}
+    for line in _ci_lines(root):
+        cmd = line.strip()
+        if cmd[:1] in ("'", '"') and cmd.endswith(cmd[0]):
+            cmd = cmd[1:-1]
+        if re.fullmatch(r"""[\w./:@= +,'"-]+""", cmd) and (tier := _pytest_tier(cmd)):
+            tests[tier + "_command"] = cmd
+    return {"layers": layers, "tests": tests}
+
+
+def _pytest_tier(cmd):
+    if not re.match(r"^(?:(?:uv run|poetry run) )?(?:python3? -m )?pytest ", cmd):
+        return None
+    match = re.search(r""" -m[ =]['"]?(not )?(fast|unit|slow|integration|e2e)\b""", cmd)
+    if match:
+        fast = (match[2] in ("fast", "unit")) != bool(match[1])
+        return "fast" if fast else "slow"
+    return None
+
+
 def _classify(cmd):
     # Only simple, recognisable project commands qualify. Never run arbitrary shell snippets from prose.
     if re.fullmatch(r"(?:uv sync|npm ci|(?:npm|pnpm|yarn|poetry) install|pip install -r [\w./-]+)(?: .*)?", cmd):
         return "bootstrap"
+    if tier := _pytest_tier(cmd):
+        return tier
     command = re.sub(r"^(?:uv run|poetry run|python3? -m|npx) ", "", cmd)
     tool, _, args = command.partition(" ")
     if tool in {"make", "npm", "yarn", "pnpm", "cargo", "go", "mvn", "./gradlew", "./mvnw"}:
@@ -149,7 +197,7 @@ def _commands(root):
         if not re.fullmatch(r"[\w./:@= +,-]+", cmd):
             continue
         kind = _classify(cmd)
-        if kind:
+        if kind and kind != "slow":
             commands.setdefault(kind, cmd)
     tools = config._read(root / "pyproject.toml").get("tool", {})
     if "pytest" in tools:
@@ -194,9 +242,17 @@ def _path_commands(project, folder, cache):
     return cache[folder]
 
 
-def _inspect(project):
-    roots, exclusions = _detect(project.root)
+def _setup(project):
+    roots, exclusions, candidates = _detect(project.root)
+    previous = selection.read(project.state)
+    for key in candidates:
+        candidates[key].update(previous.get(key, {}))
     profiles = sorted({profile for _, profile in roots})
+    return roots, exclusions, profiles, candidates
+
+
+def _inspect(project):
+    roots, exclusions, profiles, test_settings = _setup(project)
     principles = _principles(project, profiles)
     paths = []
     results = {}
@@ -231,7 +287,7 @@ def _inspect(project):
         enabled = [key for key, value in principles.items() if value["group"] == group and value["enabled"]]
         print(f"{group.capitalize()} enabled: {', '.join(enabled) or 'none'}")
     return {"profiles": profiles, "paths": paths, "principles": principles, "b1": {"limit": 200, "exclude": exclusions},
-            "layer_map": [], "t4": {"budget_seconds": 1}, "visual": {"style": visual.style(project.root)}}
+            **test_settings, "visual": {"style": visual.style(project.root)}}
 
 
 class NotApproved(ValueError):
@@ -248,7 +304,9 @@ def _settings(project, data, by):
     at = datetime.now(UTC).isoformat(timespec="seconds")
     principles = {pid: {"enabled": e["enabled"], "mode": e["mode"], "selected_by": by, "selected_at": at}
                   for pid, e in data.get("principles", {}).items()}
-    selection.write(project.state, {"schema_version": selection.SCHEMA_VERSION, "principles": principles,
+    test_settings = {key: data[key] for key in ("layers", "tests") if key in data}
+    selection.write(project.state, {**test_settings,
+                                    "schema_version": selection.SCHEMA_VERSION, "principles": principles,
                                     "b1": data.get("b1", {"limit": 200, "exclude": []})})
     paths = [{k: v for k, v in entry.items() if k != "results"} for entry in data.get("paths", [])]
     current = config._read(project.state / "config.toml")
@@ -279,11 +337,10 @@ def apply_proposal(project, proposal_path=None):
 
 
 def _defaults(project):
-    roots, exclusions = _detect(project.root)
-    profiles = sorted({profile for _, profile in roots})
+    roots, exclusions, profiles, test_settings = _setup(project)
     paths = [{"path": (rel := project.rel(folder)), "glob": "**" if rel == "." else f"{rel}/**", "profile": profile}
              for folder, profile in roots]
-    _settings(project, {"principles": _principles(project, profiles), "paths": paths,
+    _settings(project, {**test_settings, "principles": _principles(project, profiles), "paths": paths,
                         "b1": {"limit": 200, "exclude": exclusions}}, "defaults")
 
 
