@@ -1,0 +1,8 @@
+id = "pint"
+description = "Check changed Laravel files with Pint"
+events = ["task_end"]
+scope = ["**/*.php"]
+command = ["python", "{dir}/../validate.py", "pint", "--test"]
+
+[params]
+timeout = 60

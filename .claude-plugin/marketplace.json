@@ -62,6 +62,21 @@
       "name": "uf-tokio",
       "source": "./packs/uf-tokio",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-php",
+      "source": "./packs/uf-php",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-laravel",
+      "source": "./packs/uf-laravel",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-symfony",
+      "source": "./packs/uf-symfony",
+      "version": "0.1.0"
     }
   ]
 }

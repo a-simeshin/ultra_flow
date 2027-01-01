@@ -26,14 +26,20 @@ type: Dictionary
 - integration: Integration tests with real dependencies
 - io: File and resource management
 - java: Java
+- laravel: Laravel
+- laravel13: Laravel 13 and later
 - logging: Application logging
 - messaging: Message brokers, producers and consumers
 - mocking: Test doubles and mocking frameworks
+- php: PHP
+- php84: PHP 8.4 and later
 - python: Python
 - python312: Python 3.12 and later
 - react: React
 - rust: Rust
 - rust185: Rust 1.85 and later
+- symfony: Symfony
+- symfony8: Symfony 8 and later
 - testing: Test design and implementation
 - tokio: Tokio
 - tokio1: Tokio 1.x

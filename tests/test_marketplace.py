@@ -13,7 +13,10 @@ def test_marketplace_entries():
     assert len(sources) == len(PLUGINS)
     assert sources["ultra_flow"] == "./src/ultra_flow/adapters/claude-code"
     assert sources["okf-wiki"] == "./plugins/okf-wiki"
-    for name in ("uf-java", "uf-python", "uf-react", "uf-fastapi", "uf-flask", "uf-django", "uf-rust", "uf-tokio"):
+    for name in (
+        "uf-java", "uf-python", "uf-react", "uf-fastapi", "uf-flask", "uf-django", "uf-rust", "uf-tokio",
+        "uf-php", "uf-laravel", "uf-symfony",
+    ):
         assert sources[name] == f"./packs/{name}"
 
 
