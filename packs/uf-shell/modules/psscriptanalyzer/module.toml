@@ -3,3 +3,6 @@ description = "Lint changed PowerShell scripts and modules"
 events = ["task_end"]
 scope = ["**/*.ps1", "**/*.psm1", "**/*.psd1"]
 command = ["python", "{dir}/../validate.py", "pwsh", "-NoProfile", "-File", "{dir}/check.ps1"]
+
+[params]
+timeout = 120
