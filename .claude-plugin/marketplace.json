@@ -192,6 +192,16 @@
       "name": "uf-flutter",
       "source": "./packs/uf-flutter",
       "version": "0.1.0"
+    },
+    {
+      "name": "uf-angular",
+      "source": "./packs/uf-angular",
+      "version": "0.1.0"
+    },
+    {
+      "name": "uf-vue",
+      "source": "./packs/uf-vue",
+      "version": "0.1.0"
     }
   ]
 }

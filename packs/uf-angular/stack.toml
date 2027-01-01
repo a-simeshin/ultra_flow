@@ -1,0 +1,42 @@
+versions = ">=22,<23"
+knowledge = "knowledge"
+validators = ["angular-eslint", "angular-prettier", "ngc"]
+
+[detect]
+markers = ["angular.json"]
+dependencies = ["@angular/core"]
+
+# Use ng test with the unit-test builder and runnerConfig pointing to a
+# Vitest config with the junit reporter and outputFile, as in the fixtures.
+[commands]
+lint = ["npx", "--no", "--", "eslint", "."]
+typecheck = ["npx", "--no", "--", "ngc", "--noEmit", "-p", "tsconfig.app.json"]
+test = ["npm", "test", "--", "--watch=false"]
+junit = true
+
+[commands.check]
+fast = ["npm", "test", "--", "--watch=false"]
+full = ["npm", "test", "--", "--watch=false"]
+
+[commands.windows]
+lint = ["npx.cmd", "--no", "--", "eslint", "."]
+typecheck = ["npx.cmd", "--no", "--", "ngc", "--noEmit", "-p", "tsconfig.app.json"]
+test = ["npm.cmd", "test", "--", "--watch=false"]
+
+[commands.windows.check]
+fast = ["npm.cmd", "test", "--", "--watch=false"]
+full = ["npm.cmd", "test", "--", "--watch=false"]
+
+[paths]
+generated = ["**/.angular/**"]
+
+# TypeScript comes from the base pack. External templates use HTML.
+[grammar]
+package = "tree-sitter-html"
+comments = ["<!--"]
+
+[tokens.mock_framework]
+rules = [{ id = "angular.override", pattern = 'TestBed.overrideProvider(', in = "code" }]
+
+[tokens.private_access]
+rules = [{ id = "angular.instance", pattern = 'fixture.componentInstance', in = "code" }]

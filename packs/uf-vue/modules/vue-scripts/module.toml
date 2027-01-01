@@ -1,0 +1,8 @@
+id = "vue-scripts"
+description = "Report B1 code lines and B11 comments in Vue scripts"
+events = ["task_end"]
+scope = ["**/*.vue"]
+command = ["python", "{dir}/scan.py"]
+
+[params]
+timeout = 120

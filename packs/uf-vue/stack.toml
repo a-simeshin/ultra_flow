@@ -1,0 +1,40 @@
+versions = ">=3.5,<4"
+knowledge = "knowledge"
+validators = ["vue-eslint", "vue-prettier", "vue-tsc", "vue-scripts"]
+
+[detect]
+markers = ["vue.config.js", "nuxt.config.ts", "nuxt.config.js", "nuxt.config.mjs"]
+dependencies = ["vue", "nuxt"]
+
+[commands]
+lint = ["npx", "--no", "--", "eslint", "."]
+typecheck = ["npx", "--no", "--", "vue-tsc", "--noEmit"]
+test = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+junit = true
+
+[commands.check]
+fast = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml", "--bail=1"]
+full = ["npm", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows]
+lint = ["npx.cmd", "--no", "--", "eslint", "."]
+typecheck = ["npx.cmd", "--no", "--", "vue-tsc", "--noEmit"]
+test = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[commands.windows.check]
+fast = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml", "--bail=1"]
+full = ["npm.cmd", "test", "--", "--reporter=junit", "--outputFile=junit.xml"]
+
+[paths]
+generated = ["**/.nuxt/**", "**/.output/**"]
+
+# vue-scripts extracts both script blocks. Template comments are not scanned.
+[grammar]
+package = "tree-sitter-typescript"
+comments = ["//", "/*"]
+
+[tokens.mock_framework]
+rules = [{ id = "vue.shallow", pattern = 'shallowMount(', in = "code" }]
+
+[tokens.private_access]
+rules = [{ id = "vue.vm", pattern = 'wrapper.vm', in = "code" }]
