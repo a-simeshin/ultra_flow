@@ -79,7 +79,7 @@ composition = { status = "verified", value = "block outranks approve and no dire
 loop_events = { status = "verified", value = "a prompt fires pre_llm_call and tool hooks; nothing marks it as scheduled", evidence = "bench/results/live-hermes.json#loop_events" }
 subagents = { status = "verified", value = "delegate_task, delegation.max_concurrent_children defaults to 10 with no hard ceiling", evidence = "bench/results/live-hermes.json#subagent_artifact" }
 parallel_isolation = { status = "unverified", value = "delegation.worktree_isolation (opt-in)" }  # documented, not run live: one subagent per scenario
-engine = { status = "verified", value = "kanban", evidence = "docs/spikes/e11-hermes-kanban.md" }
+engine = { status = "verified", value = "kanban", evidence = "https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/kanban.md" }  # CLI checked in docs/spikes/e11-hermes-kanban.md
 headless = { status = "verified", value = "chat -q --format stream-json, optional --resume SESSION_ID", evidence = "bench/results/live-hermes.json#S1" }
 tier_m = { status = "unverified", value = "1" }  # parallel delegate_task children were not run live
 # stream-json ends with a result event carrying input, output and cache tokens.
