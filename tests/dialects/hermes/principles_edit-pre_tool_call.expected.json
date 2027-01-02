@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "hermes",
+ "tool": "write",
+ "input": {
+  "path": ".ultra_flow/principles.toml",
+  "content": "schema_version = 1\n\n[b1]\nlimit = 900\nexclude = []\n\n[principles.A1]\nenabled = false\n\n[principles.A5]\nenabled = false\n\n[principles.A6]\nenabled = false\n"
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "local-f12ee38538581303975d3979ffdbf6f34eaaf11a0d2325f8b754e44cd471b4c0",
+ "prompt_id": "local-f12ee38538581303975d3979ffdbf6f34eaaf11a0d2325f8b754e44cd471b4c0:local-f12ee38538581303975d3979ffdbf6f34eaaf11a0d2325f8b754e44cd471b4c0:c80d76f4",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

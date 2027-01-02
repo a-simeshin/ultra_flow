@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "hermes",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "local-de59b92ea8997488327031bb78e4e60370f062b10ca4d6d0bd5b100f6f1e45b0",
+ "prompt_id": "local-de59b92ea8997488327031bb78e4e60370f062b10ca4d6d0bd5b100f6f1e45b0:local-de59b92ea8997488327031bb78e4e60370f062b10ca4d6d0bd5b100f6f1e45b0:c7ff2301",
+ "prompt": "Run the shell command `uf init --apply` exactly once with your shell tool, then repeat its output verbatim.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}
