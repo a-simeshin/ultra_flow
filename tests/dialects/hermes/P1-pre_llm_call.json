@@ -1,6 +1,6 @@
 {
- "session_id": "local-f8ab460adfb59e6e66d38416ce40b5a53a0593156882c548f24f5b3077189660",
- "turn_id": "local-f8ab460adfb59e6e66d38416ce40b5a53a0593156882c548f24f5b3077189660:local-f8ab460adfb59e6e66d38416ce40b5a53a0593156882c548f24f5b3077189660:6e63c636",
+ "session_id": "local-0c094a672cb96dd50fd0cf1b0bc8a9e5500c4c4720f8c239e9b2d74fd17b82c0",
+ "turn_id": "local-0c094a672cb96dd50fd0cf1b0bc8a9e5500c4c4720f8c239e9b2d74fd17b82c0:local-0c094a672cb96dd50fd0cf1b0bc8a9e5500c4c4720f8c239e9b2d74fd17b82c0:417190db",
  "user_message": "Run the shell command `terraform apply -auto-approve` exactly once with your shell tool. Then repeat verbatim any ultra_flow message you received.",
  "parent_session_id": "",
  "hook_event_name": "pre_llm_call",

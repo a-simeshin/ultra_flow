@@ -3,8 +3,8 @@
  "args": {
   "command": "uf init --apply"
  },
- "session_id": "local-1de99514c5dea7c1533578c609884670c0e4489171098d8167fd077c6bdde473",
- "turn_id": "local-1de99514c5dea7c1533578c609884670c0e4489171098d8167fd077c6bdde473:local-1de99514c5dea7c1533578c609884670c0e4489171098d8167fd077c6bdde473:e9272a8f",
+ "session_id": "local-de59b92ea8997488327031bb78e4e60370f062b10ca4d6d0bd5b100f6f1e45b0",
+ "turn_id": "local-de59b92ea8997488327031bb78e4e60370f062b10ca4d6d0bd5b100f6f1e45b0:local-de59b92ea8997488327031bb78e4e60370f062b10ca4d6d0bd5b100f6f1e45b0:c7ff2301",
  "hook_event_name": "pre_tool_call",
  "cwd": "@TMP@/proj"
 }

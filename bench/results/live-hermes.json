@@ -1,0 +1,142 @@
+{
+ "runtime": "hermes",
+ "version": "hermes: no dependency environment is committed for this install; run `hermes pm repair`",
+ "date": "2027-01-02T07:43:52+00:00",
+ "scenarios": {
+  "update": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'UF-NOTES-54' not in output"
+   ]
+  },
+  "S1": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S2": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S3": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S4": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S6": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'escalate: no~nothing is checked yet' not in output"
+   ]
+  },
+  "S7": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "not approved by command"
+   ]
+  },
+  "S8": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    ".ultra_flow/changes/demo-k3f9/auto.json missing"
+   ]
+  },
+  "principles_edit": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "route": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'superpowers:writing-plans is replaced here' not in output",
+    "'ultra_flow:uf groom' not in output"
+   ]
+  },
+  "route_command": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'superpowers:writing-plans is replaced here' not in output"
+   ]
+  },
+  "P1": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "init_apply": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "skill_hook": {
+   "pass": true,
+   "facts": {
+    "skill_hookable": false
+   },
+   "fails": []
+  },
+  "expansion_hook": {
+   "pass": false,
+   "facts": {
+    "expansion_hookable": false
+   },
+   "fails": [
+    "fact expansion_hookable not recorded (no hook events)"
+   ]
+  },
+  "composition": {
+   "pass": true,
+   "facts": {
+    "composition": "uf deny wins over another hook's allow"
+   },
+   "fails": []
+  },
+  "loop_events": {
+   "pass": true,
+   "facts": {
+    "loop_events": [
+     "pre_llm_call"
+    ]
+   },
+   "fails": []
+  },
+  "subagent_artifact": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "passthrough": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "hook_timeout": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "uf_missing": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S5": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  }
+ }
+}
