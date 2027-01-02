@@ -344,6 +344,14 @@ def run_opencode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
 def run_hermes(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     home = tmp / "runtime/.hermes"
     home.mkdir(mode=0o700, parents=True)
+    # The dependency environment (about 1 GB) lives in one shared root, built once by `hermes pm install`; each run
+    # links it, so removing the run deletes only the link. On-demand installs stay off: a private HERMES_HOME otherwise
+    # syncs its own environment and leaves detached installers writing into the run directory (hermes_cli/venv_sync.py).
+    shared = BENCH_TMP / "hermes-shared/.hermes"
+    if not (shared / "installs").is_dir():
+        shared.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["hermes", "pm", "install"], env={**ENV, "HERMES_HOME": str(shared)}, capture_output=True, check=True)
+    (home / "installs").symlink_to(shared / "installs", target_is_directory=True)
     (home / "config.yaml").write_text("gateway:\n  unmanaged_idle_exit_seconds: 5\nplugins:\n  enabled: [ultra_flow]\n")
     # Gateway chat ignores project discovery. Use the local install as a private profile.
     uf(home.parent, "install", "hermes", "--local")
@@ -351,7 +359,7 @@ def run_hermes(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     with plugin.open("a", encoding="utf-8") as f:
         f.write((SPY.parent / "hermes.py").read_text(encoding="utf-8"))
     env = {**ENV, descriptor("hermes")["live"]["home_env"]: str(home), "HOME": str(tmp),
-           "UF_SPY_LOG": str(tmp / "events.jsonl")}
+           "UF_SPY_LOG": str(tmp / "events.jsonl"), "HERMES_DISABLE_LAZY_INSTALLS": "1"}
     cmd = live_command("hermes", proj, prompt)
     if SHELL:
         cmd[cmd.index("-t") + 1] += ",terminal"
