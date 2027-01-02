@@ -20,6 +20,7 @@ from ultra_flow import (
     exec_tier,
     failures,
     formatting,
+    help_cli,
     infra,
     init,
     install,
@@ -170,6 +171,7 @@ def _module(args: argparse.Namespace) -> int:
     return int(bool(problems))
 
 
+COMMANDS["help"] = ("search the bundled documentation offline", help_cli.add, help_cli.run)
 COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures", _module_args, _module)
 COMMANDS["new"] = ("scaffold a module, profile or stack with a failing and a passing example", scaffold.add, scaffold.run)
 COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
@@ -218,9 +220,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.command:
         parser().print_help()
         return 0
-    if args.command not in ("hook", "init", "install"):
+    if args.command not in ("help", "hook", "init", "install"):
         _recover_b3(Path(args.project))
-    if args.command not in ("update", "hook", "init", "doctor", "install-route", "install") and sys.stdin.isatty() and sys.stdout.isatty():
+    if args.command not in ("help", "update", "hook", "init", "doctor", "install-route", "install") and sys.stdin.isatty() and sys.stdout.isatty():
         update.check(Path(args.project))
     return COMMANDS[args.command][2](args)
 

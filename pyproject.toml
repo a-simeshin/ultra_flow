@@ -25,8 +25,16 @@ dev = [
 ]
 
 [build-system]
-requires = ["uv_build>=0.9,<0.10"]
-build-backend = "uv_build"
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+include = ["/src/ultra_flow", "/docs/en/**/*.md", "/docs/ru/**/*.md", "/docs/zh/**/*.md"]
+dev-mode-dirs = ["src"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src" = ""
+"docs" = "ultra_flow/docs"
 
 [tool.pytest.ini_options]
 # keep the temporary directories of failed tests only: large fixtures made pytest-of-<user> weigh gigabytes

@@ -1,5 +1,6 @@
 f8813937ece7deecc09d91e1700bc3a79d6ef99012bfbaed49caadfe4f80a1b4  agents/uf-plan-reviewer.md
 2976d9a6a7baa6da2ffebdd24c3c5b445b9ef678bef67dfc67c9e3a03235919f  agents/uf-verification.md
+73df412eccc1fc2a4ff37429c86f4bbdc00a15e4fb4edde02cf060a4b1994b13  commands/uf-help.md
 5d26b1edb62abe34b296d5fcb8c36ee208ef4c77f8f30f918d95bbaf2840bcca  commands/uf-next.md
 288617d9ca575c4459648065eef9f67a19747d412069f863031e8c4290e652ec  plugins/ultra-flow/index.js
 c2943110834e82ae03a70f16a4bfdc2b70ec5cd421dd1ff8a13d466f8eac420d  plugins/ultra-flow/uf-shim.mjs
