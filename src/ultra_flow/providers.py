@@ -58,7 +58,7 @@ def resolve(root: Path, spec: dict, settings: dict, *, project=False) -> Provide
         path = root / wrapper
         if not path.is_file() or not os.access(path, os.X_OK):
             missing.append(spec.get("fix") or f"git restore -- {shlex.quote(wrapper)}")
-        cmd = [f"./{wrapper}", *cmd]
+        cmd = [str(path), *cmd]  # absolute: Windows resolves a relative argv[0] against the parent cwd
     else:
         tool = cmd[0] if isinstance(cmd, list) else shlex.split(cmd)[0]
         if not shutil.which(tool) and not (root / tool).is_file():
