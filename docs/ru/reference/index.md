@@ -1,3 +1,3 @@
-# Практические руководства
+# Reference
 
-Шаги для конкретной цели: по ролям и по окружениям.
+<a href="../../reference/">Open the English reference.</a>
