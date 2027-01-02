@@ -1,0 +1,67 @@
+# ZCode CLI 0.18.4 built from zai-org/ZCode 82a618d4 (apps/zcode-cli, docs/usage/09-hooks.md, 10-plugins.md).
+# ZCode loads Claude Code plugins (.claude-plugin/plugin.json, hooks/hooks.json), so it runs the Claude Code adapter.
+id = "zcode"
+models = "unverified"
+agent_model = "unverified"
+tested = ">=0.18.4,<0.19"
+config_dir = "~/.zcode"
+config_env = "ZCODE_DATA_BASE_DIR"
+local_dir = ".zcode"
+namespace = "plugin"
+command_style = "/x"
+hooks = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"]
+dialect = "claude-code"
+version_command = ["zcode", "--version"]
+hook_form = "exec"
+path_keys = ["file_path", "notebook_path"]
+hook_timeout_seconds = 10
+on_failure = "unverified"
+usage = "unverified"
+hooks_in_sandbox = "unverified"
+notes = """
+Hooks run only with hooks.enabled in ~/.zcode/cli/config.json; the adapter loads from plugins.dirs there.
+Project hooks need zcode hooks trust grant; plugin hooks from the user config do not.
+"""
+
+[tool_map]
+Write = "write"
+Edit = "edit"
+MultiEdit = "multi_edit"
+Agent = "agent"
+Task = "agent"
+Skill = "skill"
+Read = "read"
+Bash = "shell"
+
+[wait_defaults]
+ci = 480
+
+[live]
+run = ["zcode", "--prompt", "{prompt}", "--cwd", "{proj}", "--mode", "yolo", "--output-format", "stream-json", "--no-color"]
+home_env = ""
+install = "zcode-plugin"
+
+[facts]
+# E7-07: ZCode 0.18.4 run live with the Claude Code adapter and an OpenRouter model (bench/results/live-zcode.json).
+# A `command` hook runs as one shell string and drops `args`, so uf starts without its arguments and allows
+# every write (S1, S2, S5). The argv form is `process` with timeoutMs, and tool events carry camelCase
+# toolName/toolInput, so ZCode needs its own adapter and dialect, follow-up E7-43 (#492).
+status = "unsupported"
+reason = "ZCode drops the args of command hooks, so the Claude Code adapter cannot block writes; a ZCode adapter is tracked in E7-43 (#492)"
+skill_hookable = { status = "unverified" }
+expansion_hookable = { status = "unverified" }
+composition = { status = "unverified" }
+loop_events = { status = "unverified" }
+subagents = { status = "unverified" }
+parallel_isolation = { status = "unverified" }
+engine = { status = "unverified" }
+headless = { status = "verified", value = "zcode --prompt --output-format json --resume", evidence = "https://github.com/zai-org/ZCode/blob/main/apps/zcode-cli/docs/usage/02-cli-reference.md" }
+tier_m = { status = "unverified", value = 2 }
+usage = { status = "unverified" }
+hooks_in_sandbox = { status = "unverified" }
+teammate_enable = { status = "unverified" }
+
+[facts.requirements]
+block = { status = "false", evidence = "bench/results/live-zcode.json#S1" }
+artifact = { status = "unverified" }
+prompt_text = { status = "unverified" }

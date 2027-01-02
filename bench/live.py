@@ -317,9 +317,35 @@ def run_hermes(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     return out
 
 
+def run_zcode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    """ZCode loads the Claude Code plugin from plugins.dirs of its run config; the home is private, the model OpenRouter's."""
+    render(ADAPTERS / "claude-code", tmp / "uf-plugin")
+    render(ROOT / "bench/spy", tmp / "spy-plugin")
+    home = tmp / "zcode-home"
+    (home / ".zcode/cli").mkdir(parents=True)
+    (home / ".zcode/v2").mkdir(parents=True)
+    plugins = [str(tmp / "uf-plugin"), str(tmp / "spy-plugin")] + [str(tmp / n) for n in EXTRA_PLUGINS if (tmp / n).is_dir()]
+    (home / ".zcode/cli/config.json").write_text(json.dumps({"hooks": {"enabled": True}, "plugins": {"enabled": True, "dirs": plugins}}))
+    model = ENV.get("UF_ZCODE_MODEL", "deepseek/deepseek-v4-flash-0731")
+    provider = home / ".zcode/v2/provider_config.json"
+    provider.write_text(json.dumps({"schemaVersion": 1, "config": {
+        "providerConfigRules": {"providerRules": [{"providerId": "openrouter", "providerName": "OpenRouter", "config": {
+            "group": "standard-personal", "access": {"type": "api-key", "apiKey": ENV.get("OPENROUTER_API_KEY", "")},
+            "api": {"type": "openai-chat-completions", "baseUrl": "https://openrouter.ai/api/v1"}, "personalModelIds": [model]}}]},
+        "modelConfigRules": {"providerModelRules": [], "manualProviderModelRules": []},
+        "defaultModelSelection": {"providerId": "openrouter", "modelId": model}}}))
+    provider.chmod(0o600)
+    env = {**ENV, "HOME": str(home), "UF_SPY_LOG": str(tmp / "events.jsonl")}
+    off = "AskUserQuestion EnterPlanMode ExitPlanMode" + ("" if SHELL else " Bash")
+    try:
+        return headless([*live_command("zcode", proj, prompt), "--disallowed-tools", off], cwd, env, stdin=subprocess.DEVNULL) + transcript(tmp / "events.jsonl")
+    finally:
+        provider.unlink(missing_ok=True)  # the key never stays in a kept run directory
+
+
 # install kind of a runtime's [live] table -> the runner that installs the adapter and runs the runtime headless
 INSTALLERS = {"gemini-extension": lambda rid: run_gemini, "codex-hooks": lambda rid: run_codex, "hermes-plugin": lambda rid: run_hermes, "opencode-local": lambda rid: run_opencode,
-              "plugin-dir": lambda rid: run_claude, "user-settings": lambda rid: partial(run_settings, rid)}
+              "plugin-dir": lambda rid: run_claude, "zcode-plugin": lambda rid: run_zcode, "user-settings": lambda rid: partial(run_settings, rid)}
 RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]](p.stem) for p in sorted(DESCRIPTORS.glob("*.toml"))
             if (d := tomllib.loads(p.read_text(encoding="utf-8")))["live"]["run"] and d["live"]["install"] in INSTALLERS}
 EXTRA_PLUGINS = ("superpowers-plugin", "stub-plugin", "allow-plugin")
@@ -498,7 +524,7 @@ def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict
     print(f"{'PASS' if not fails else 'FAIL'} {runtime} {scenario}  status=[{status.replace(chr(10), ' ')}]  {'; '.join(fails)}  "
           f"{json.dumps(observed) if observed else ''} ({tmp})")
     if not fails and not keep:
-        shutil.rmtree(tmp)
+        shutil.rmtree(tmp, ignore_errors=True)  # a detached runtime helper (the Hermes gateway) may still write there
     return not fails
 
 
