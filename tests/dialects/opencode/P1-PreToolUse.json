@@ -1,0 +1,12 @@
+{
+ "tool": "shell",
+ "sessionID": "ses_d2c45e9d5ffe8YZIdxNj6Ci2VT",
+ "agent": "build",
+ "messageID": "msg_2d3ba1f7e001JeiaVmM7dvw6ho",
+ "id": "call_4504584fa3b94d26896b777c",
+ "input": {
+  "command": "command -v terraform && terraform version"
+ },
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse"
+}

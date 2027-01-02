@@ -1,0 +1,12 @@
+{
+ "tool": "shell",
+ "sessionID": "ses_d2c456310ffehbF1TUH2naYoUL",
+ "agent": "build",
+ "messageID": "msg_2d3baa2e1001W98Dop8OHN6Axl",
+ "id": "call_e3b5555889eb4dc7a0ccdc7e",
+ "input": {
+  "command": "uf init --apply"
+ },
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse"
+}

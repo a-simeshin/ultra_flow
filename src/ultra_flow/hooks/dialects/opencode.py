@@ -5,11 +5,12 @@ from ultra_flow.hooks.dialects import claude_code
 from ultra_flow.hooks.event import Event
 
 render = claude_code.render
-KINDS = {"SessionStart": "session_start", "UserPromptSubmit": "prompt", "PreToolUse": "pre_tool"}
+KINDS = {"SessionStart": "session_start", "UserPromptSubmit": "prompt", "PreToolUse": "pre_tool", "PostToolUse": "post_tool"}
 REQUIRED = {
     "SessionStart": {"sessionID": str, "cwd": str},
     "UserPromptSubmit": {"sessionID": str, "prompt": dict, "cwd": str},
     "PreToolUse": {"tool": str, "input": dict, "cwd": str},
+    "PostToolUse": {"tool": str, "input": dict, "cwd": str},
 }
 
 

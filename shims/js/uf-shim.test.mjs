@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { gate, inRange } from "./uf-shim.mjs";
+import { gate, inRange, withReport } from "./uf-shim.mjs";
 
 // A fake uf is a node script with a shebang; Windows cannot spawn one without a shell.
 const FAKE = process.platform === "win32" ? "a fake uf script needs a POSIX shebang" : false;
@@ -104,4 +104,13 @@ test("inRange reads ranges as uf's health.in_range does", () => {
   assert.equal(inRange("1.3.9", ">=1.4,<2"), false);
   assert.equal(inRange("2.0", ">=1.4,<2"), false);
   assert.equal(inRange("1.4", ">=1.4.0"), false); // (1, 4) < (1, 4, 0), as in Python
+});
+
+test("the uf report reaches the content the model reads", () => {
+  const parts = withReport({ output: "done", content: [{ type: "text", text: "done" }], metadata: { a: 1 } }, "uf scope");
+  assert.deepEqual(parts.content, [{ type: "text", text: "done" }, { type: "text", text: "uf scope" }]);
+  assert.equal(parts.output, "done\n\nuf scope");
+  assert.deepEqual(parts.metadata, { a: 1 });
+  assert.equal(withReport({ content: "done" }, "uf scope").content, "done\n\nuf scope");
+  assert.deepEqual(withReport(undefined, "uf scope").content, [{ type: "text", text: "uf scope" }]);
 });

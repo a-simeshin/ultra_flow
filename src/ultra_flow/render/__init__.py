@@ -153,9 +153,11 @@ def opencode(runtime: dict, flow: dict) -> dict[str, str]:
         return files
     js = Path(__file__).resolve().parents[3] / "shims/js"
     hooks = {h["kind"]: h for h in flow["hooks"] if h["kind"] != "pre_tool" or h["fail_closed"]}
-    tools = matcher(runtime, hooks["pre_tool"]["tools"]).split("|")
-    plugin = (js / "opencode.js").read_text(encoding="utf-8").replace("@TOOLS@", json.dumps(tools))
-    for key, kind in (("START", "session_start"), ("PROMPT", "prompt"), ("PRE", "pre_tool")):
+    # every pre_tool hook: writes fail closed in the shim, shell (profile deny_commands) is best effort
+    tools = [t for h in flow["hooks"] if h["kind"] == "pre_tool" for t in matcher(runtime, h["tools"]).split("|") if t]
+    after = [t for t in matcher(runtime, hooks["post_tool"]["tools"]).split("|") if t]
+    plugin = (js / "opencode.js").read_text(encoding="utf-8").replace("@TOOLS@", json.dumps(tools)).replace("@AFTER@", json.dumps(after))
+    for key, kind in (("START", "session_start"), ("PROMPT", "prompt"), ("PRE", "pre_tool"), ("POST", "post_tool")):
         plugin = plugin.replace(f"@{key}@", str(hooks[kind]["timeout"] * 1000))
     return {
         runtime["artifacts"]["hooks"]: plugin,

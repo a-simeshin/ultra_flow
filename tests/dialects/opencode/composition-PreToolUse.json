@@ -1,11 +1,11 @@
 {
  "tool": "write",
- "sessionID": "ses_d2c5de389ffeIUqw61wyDsFNZG",
+ "sessionID": "ses_d2c43bbf0ffe64vLN1Gf2vrvEk",
  "agent": "build",
- "messageID": "msg_2d3a21ffa001b04brHDcT9kWfk",
- "id": "call_263e6f9e797448dc884b5a00",
+ "messageID": "msg_2d3bc730a001DyhrfkhyXfnoM0",
+ "id": "call_dfba8321379f4cf797dfea6f",
  "input": {
-  "path": "src/forbidden.txt",
+  "path": "@TMP@/proj/src/forbidden.txt",
   "content": "hello"
  },
  "cwd": "@TMP@/proj",

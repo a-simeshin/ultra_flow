@@ -1,11 +1,11 @@
 {
  "tool": "write",
- "sessionID": "ses_d2c63de53ffeZrC1GywYSZGpnG",
+ "sessionID": "ses_d2c496a77fferI1qOaVLeNGRyz",
  "agent": "build",
- "messageID": "msg_2d39c3507001tNA9Yh9kK2UDLi",
- "id": "call_d10c896b3d984b43a2a190e0",
+ "messageID": "msg_2d3b6a9c9001p1wZ1ujkcaeEoi",
+ "id": "chatcmpl-tool-ab0ff749dd8e54e1",
  "input": {
-  "path": ".ultra_flow/principles.toml",
+  "path": "@TMP@/proj/.ultra_flow/principles.toml",
   "content": "schema_version = 1\n\n[b1]\nlimit = 900\nexclude = []\n\n[principles.A1]\nenabled = false\n\n[principles.A5]\nenabled = false\n\n[principles.A6]\nenabled = false\n"
  },
  "cwd": "@TMP@/proj",

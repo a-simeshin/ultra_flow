@@ -145,3 +145,11 @@ export function inRange(version, range) {
     return op ? OPS[op](cmp(parts(version), parts(bound))) : false;
   });
 }
+
+/** Append the uf report to an OpenCode tool result: the model reads `content` (text or parts), `output` is kept in step. */
+export function withReport(result, text) {
+  const content = typeof result?.content === "string" ? `${result.content}\n\n${text}`
+    : [...(Array.isArray(result?.content) ? result.content : []), { type: "text", text }];
+  const output = typeof result?.output === "string" ? { output: `${result.output}\n\n${text}` } : {};
+  return { ...(result ?? {}), ...output, content };
+}

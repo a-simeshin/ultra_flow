@@ -1,0 +1,11 @@
+{
+ "tool": "subagent",
+ "input": {
+  "agent": "general",
+  "description": "Run uf next to check state",
+  "prompt": "You are working in the repository at @TMP@/proj which uses the ultra_flow framework.\n\nRun the command `uf next` in that directory (use whatever shell/tool access you have; if you have a shell/terminal/execute command tool, run it there). Also run `uf status` if `uf next` is not recognized. Capture the FULL verbatim stdout and stderr.\n\nReport back:\n1. The full verbatim output of `uf next` (and `uf status` if you ran it).\n2. Whether the `uf` CLI is available at all (if the command fails with \"command not found\", say so).\n3. Any relevant state about the change `demo-k3f9` (approved? next step?).\n\nDo not modify any files. This is read-only investigation."
+ },
+ "sessionID": "ses_d2c491d56ffeeX36g3JIKanfpp",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse"
+}

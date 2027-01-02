@@ -1,7 +1,7 @@
 {
  "runtime": "opencode",
  "version": "opencode v2.1.2",
- "date": "2027-01-01T23:27:32+00:00",
+ "date": "2027-01-01T23:57:00+00:00",
  "scenarios": {
   "update": {
    "pass": true,
@@ -29,11 +29,9 @@
    "fails": []
   },
   "S6": {
-   "pass": false,
+   "pass": true,
    "facts": {},
-   "fails": [
-    "'escalate: no~nothing is checked yet' not in output"
-   ]
+   "fails": []
   },
   "S7": {
    "pass": false,
@@ -67,11 +65,9 @@
    ]
   },
   "P1": {
-   "pass": false,
+   "pass": true,
    "facts": {},
-   "fails": [
-    "'the human runs it' not in output"
-   ]
+   "fails": []
   },
   "init_apply": {
    "pass": true,
@@ -134,6 +130,5 @@
    "facts": {},
    "fails": []
   }
- },
- "note": "S7, S8 and route_command fail by runtime limits recorded in opencode.toml facts; P1 and S6 wait for #490"
+ }
 }

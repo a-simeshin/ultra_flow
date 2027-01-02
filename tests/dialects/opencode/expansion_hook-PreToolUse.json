@@ -1,0 +1,12 @@
+{
+ "tool": "skill",
+ "sessionID": "ses_d2c450a64ffe3GTf8rHllv8OTw",
+ "agent": "build",
+ "messageID": "msg_2d3bb7a3e001JHrWV7udB9nDxD",
+ "id": "chatcmpl-tool-88f37c248cbce76e",
+ "input": {
+  "id": "opencode"
+ },
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse"
+}

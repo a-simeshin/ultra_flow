@@ -1,10 +1,11 @@
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import pytest
 
-from ultra_flow import commands, install
+from ultra_flow import commands, install, render, runtimes
 
 
 @pytest.mark.parametrize("local", [True, False])
@@ -43,3 +44,10 @@ def test_opencode_manifest_symlink(tmp_path):
         pytest.skip("symlinks unavailable")
     assert commands.main(["-C", str(tmp_path), "install", "opencode", "--local"]) == 1
     assert target.read_text() == "{}"
+
+
+def test_plugin_passes_shell_before_and_subagent_after():
+    plugin = render.render_all()["opencode"][runtimes.load("opencode")["artifacts"]["hooks"]]
+    sets = dict(re.findall(r"const (tools|after) = new Set\((\[.*?\])\);", plugin))
+    assert "shell" in json.loads(sets["tools"]) and "write" in json.loads(sets["tools"])
+    assert {"subagent", "write", "edit"} <= set(json.loads(sets["after"]))
