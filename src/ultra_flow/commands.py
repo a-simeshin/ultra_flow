@@ -19,6 +19,7 @@ from ultra_flow import (
     exec_tier,
     failures,
     formatting,
+    infra,
     init,
     install,
     knowledge_setup,
@@ -176,6 +177,7 @@ COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch 
 COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
 COMMANDS["install-route"] = ("print installation commands for the selected sources", lambda p: None, sources.run)
+COMMANDS["infra"] = ("report a plan and its blast radius", infra.add, infra.run)
 COMMANDS["profile"] = ("setup interview answers, and discipline profiles: detect, list, show <name>, for <file>", profile_cli.add, profile_cli.run)
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)

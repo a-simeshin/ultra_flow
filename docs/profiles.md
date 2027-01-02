@@ -58,3 +58,29 @@ with the command shown and "Prepare the command; the human runs it." The decisio
 This is best effort: a script, an alias or `sh -c "..."` runs past it, and writes through the shell stay outside the
 guarantees. The shell hook is part of every installed adapter (a plugin matcher cannot depend on the project) and does
 not fail closed; in a project without `deny_commands` it exits on the snapshot.
+
+## Infrastructure plan evidence
+
+Select `profile = "infra"` for Terraform, OpenTofu, shell scripts, Dockerfiles
+and Kubernetes manifests. The profile denies commands such as `terraform apply`,
+`tofu destroy`, `kubectl delete` and `helm upgrade`. Review the default checks
+for your stack. Run tests that provision resources only in an isolated account.
+
+For an existing change, have a human export a saved plan with
+`terraform show -json saved.plan > plan.json` and run
+`uf infra plan <change> --from plan.json`. Keep both files private because they
+can contain secrets. The change journal records resource addresses grouped
+by action and the paths of plan-only tests. The report lists destruction and
+replacement first, counting a replacement once in either action order.
+
+To let uf generate the plan, supply read-only credentials and explicitly set
+`infra.readonly_credentials = true` in the project or user config. This setting
+declares the grant. It cannot verify provider permissions. Run
+`uf -C <module> infra plan <change>` in an initialized module. uf uses OpenTofu
+for `.tofu` or `.tofu.json` modules or when only `tofu` is available. It saves
+the plan temporarily and reads it with `show -json`. Passing `--from` always
+skips both commands.
+
+The report flags test files where every run explicitly sets `command = plan`.
+An omitted command defaults to apply, so a file containing such a run does
+not receive the warning.
