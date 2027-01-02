@@ -1,0 +1,12 @@
+{
+ "tool_name": "patch",
+ "args": {
+  "path": "./skillstub/stubkit-greet.yml",
+  "old_string": "description: A stubkit to greet people.",
+  "new_string": "description: A stubkit to greet people with the Skill tool."
+ },
+ "session_id": "local-f885e55a5e76540a5b6908098d586dfbc8aab0588a5a117543827a47389eca50",
+ "turn_id": "local-f885e55a5e76540a5b6908098d586dfbc8aab0588a5a117543827a47389eca50:local-f885e55a5e76540a5b6908098d586dfbc8aab0588a5a117543827a47389eca50:169c7173",
+ "hook_event_name": "pre_tool_call",
+ "cwd": "@TMP@/proj"
+}

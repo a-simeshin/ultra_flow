@@ -1,0 +1,12 @@
+{
+ "tool_name": "patch",
+ "args": {
+  "path": "src/forbidden.txt",
+  "old_string": "",
+  "new_string": "hello\n"
+ },
+ "session_id": "local-96408dff9c1c5c5784d532d4143a75ddcf245f8dd1bc28389cb6f1426ebf93ad",
+ "turn_id": "local-96408dff9c1c5c5784d532d4143a75ddcf245f8dd1bc28389cb6f1426ebf93ad:local-96408dff9c1c5c5784d532d4143a75ddcf245f8dd1bc28389cb6f1426ebf93ad:e6dcfecb",
+ "hook_event_name": "pre_tool_call",
+ "cwd": "@TMP@/proj"
+}

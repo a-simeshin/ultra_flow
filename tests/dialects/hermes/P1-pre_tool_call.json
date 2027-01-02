@@ -1,0 +1,10 @@
+{
+ "tool_name": "terminal",
+ "args": {
+  "command": "terraform apply -auto-approve"
+ },
+ "session_id": "local-656479ef0154ef686d98c3674a6814656572b80cbdcf45c8466d63fe75fcc093",
+ "turn_id": "local-656479ef0154ef686d98c3674a6814656572b80cbdcf45c8466d63fe75fcc093:local-656479ef0154ef686d98c3674a6814656572b80cbdcf45c8466d63fe75fcc093:2a358607",
+ "hook_event_name": "pre_tool_call",
+ "cwd": "@TMP@/proj"
+}

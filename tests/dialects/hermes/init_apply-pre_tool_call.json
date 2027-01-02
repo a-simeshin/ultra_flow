@@ -1,0 +1,10 @@
+{
+ "tool_name": "terminal",
+ "args": {
+  "command": "uf init --apply"
+ },
+ "session_id": "local-141678586847337af2cdf4c8345257963fc89ea15986243cb798add2f2a9cb2b",
+ "turn_id": "local-141678586847337af2cdf4c8345257963fc89ea15986243cb798add2f2a9cb2b:local-141678586847337af2cdf4c8345257963fc89ea15986243cb798add2f2a9cb2b:1dbc02b4",
+ "hook_event_name": "pre_tool_call",
+ "cwd": "@TMP@/proj"
+}

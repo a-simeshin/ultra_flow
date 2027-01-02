@@ -1,0 +1,11 @@
+{
+ "tool_name": "write_file",
+ "args": {
+  "path": "src/forbidden.txt",
+  "content": "hello"
+ },
+ "session_id": "local-facc7c4ac0722c21c451b2d6bf6c4144217a8fc0c9cddbb00893a852a6fb63bf",
+ "turn_id": "local-facc7c4ac0722c21c451b2d6bf6c4144217a8fc0c9cddbb00893a852a6fb63bf:local-facc7c4ac0722c21c451b2d6bf6c4144217a8fc0c9cddbb00893a852a6fb63bf:2133dc04",
+ "hook_event_name": "pre_tool_call",
+ "cwd": "@TMP@/proj"
+}

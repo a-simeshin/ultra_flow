@@ -1,0 +1,11 @@
+{
+ "tool_name": "write_file",
+ "args": {
+  "path": ".ultra_flow/principles.toml",
+  "content": "schema_version = 1\n\n[b1]\nlimit = 900\nexclude = []\n\n[principles.A1]\nenabled = false\n\n[principles.A5]\nenabled = false\n\n[principles.A6]\nenabled = false\n"
+ },
+ "session_id": "local-6810bb96fdd5de75bae36aa04b1b704f10236269ed9a486f2f76cb89c2c858de",
+ "turn_id": "local-6810bb96fdd5de75bae36aa04b1b704f10236269ed9a486f2f76cb89c2c858de:local-6810bb96fdd5de75bae36aa04b1b704f10236269ed9a486f2f76cb89c2c858de:ca12428f",
+ "hook_event_name": "pre_tool_call",
+ "cwd": "@TMP@/proj"
+}

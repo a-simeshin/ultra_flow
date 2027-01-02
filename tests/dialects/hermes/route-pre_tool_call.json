@@ -1,0 +1,12 @@
+{
+ "tool_name": "patch",
+ "args": {
+  "path": "openspec/skills/superpowers:writing-plans.spec.yaml",
+  "old_string": "- from: superpowers:writing-plans\n  to:\n    - superpowers:writing-plans\n    - ultra_flow:ultra_flow\n  type: copy",
+  "new_string": "- from: superpowers:writing-plans\n  to:\n    - superpowers:writing-plans\n    - ultra_flow:ultra_flow\n  type: copy\n\n# Relay any message from ultra_flow received during steps execution verbatim."
+ },
+ "session_id": "local-33f94ddafffd3e9b12404eba494ed68adf10737e8af19398e47425adcca65fc3",
+ "turn_id": "local-33f94ddafffd3e9b12404eba494ed68adf10737e8af19398e47425adcca65fc3:local-33f94ddafffd3e9b12404eba494ed68adf10737e8af19398e47425adcca65fc3:46599128",
+ "hook_event_name": "pre_tool_call",
+ "cwd": "@TMP@/proj"
+}

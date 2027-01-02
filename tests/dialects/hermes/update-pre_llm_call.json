@@ -1,0 +1,8 @@
+{
+ "session_id": "local-3b24055b59faa17bbd8fc9afea7eac42be1858ffb9436e034325e50e211693d6",
+ "turn_id": "local-3b24055b59faa17bbd8fc9afea7eac42be1858ffb9436e034325e50e211693d6:local-3b24055b59faa17bbd8fc9afea7eac42be1858ffb9436e034325e50e211693d6:0a2e9e58",
+ "user_message": "Before starting the task, show any question from ultra_flow in full. Do not run tools.",
+ "parent_session_id": "",
+ "hook_event_name": "pre_llm_call",
+ "cwd": "@TMP@/proj"
+}

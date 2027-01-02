@@ -66,7 +66,7 @@ def test_plugin_filters_tools_and_fails_closed(monkeypatch, tmp):
     plugin["register"](ctx)
     assert set(hooks) == {"pre_llm_call", "pre_tool_call"}
     assert all(0 < spec["timeout"] <= 10 for spec in plugin["HOOKS"].values())
-    assert set(plugin["HOOKS"]["pre_tool_call"]["tools"]) == {"write_file", "patch", "skill_view"}
+    assert set(plugin["HOOKS"]["pre_tool_call"]["tools"]) == {"write_file", "patch", "skill_view", "terminal"}
     for tool in ("terminal", "read_file", "delegate_task"):
         assert hooks["pre_tool_call"](tool_name=tool) is None
     monkeypatch.setitem(sys.modules, "agent.runtime_cwd", SimpleNamespace(scoped_session_cwd=lambda: "."))
@@ -80,6 +80,7 @@ def test_plugin_filters_tools_and_fails_closed(monkeypatch, tmp):
     namespace = plugin["callback"].__globals__
     monkeypatch.setitem(namespace, "dispatch", crash)
     assert call(tool_name="write_file")["action"] == "block"
+    assert call(tool_name="terminal", args={"command": "ls"}) is None  # shell is best effort: a crash lets it run
     assert hooks["pre_llm_call"]() is None
 
     blocked = Event()
@@ -89,3 +90,14 @@ def test_plugin_filters_tools_and_fails_closed(monkeypatch, tmp):
         assert call(tool_name="patch")["action"] == "block"
     finally:
         blocked.set()
+
+
+def test_recorded_terminal_is_denied_under_the_infra_profile(tmp):
+    profile = tmp / "proj/.ultra_flow/profiles/infra"
+    profile.mkdir(parents=True)
+    (profile / "profile.toml").write_text('name = "infra"\nproduct = ["**/*.tf"]\ndeny_commands = ["terraform apply"]\n')
+    (tmp / "proj/.ultra_flow/config.toml").write_text('profile = "infra"\n')
+    event = recorded(tmp, "P1")
+    assert event["tool_name"] == "terminal"
+    assert "the human runs it" in decide(event)["message"]
+    assert decide({**event, "args": {"command": "terraform plan"}}) is None

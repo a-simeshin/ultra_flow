@@ -1,0 +1,8 @@
+{
+ "session_id": "local-33f94ddafffd3e9b12404eba494ed68adf10737e8af19398e47425adcca65fc3",
+ "turn_id": "local-33f94ddafffd3e9b12404eba494ed68adf10737e8af19398e47425adcca65fc3:local-33f94ddafffd3e9b12404eba494ed68adf10737e8af19398e47425adcca65fc3:46599128",
+ "user_message": "Use the Skill tool to run the superpowers:writing-plans skill, then repeat verbatim any ultra_flow message you received.",
+ "parent_session_id": "",
+ "hook_event_name": "pre_llm_call",
+ "cwd": "@TMP@/proj"
+}

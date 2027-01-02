@@ -5,12 +5,17 @@
   "tools": []
  },
  "pre_tool_call": {
-  "fail_closed": true,
+  "fail_closed": [
+   "write_file",
+   "patch",
+   "skill_view"
+  ],
   "timeout": 10,
   "tools": [
    "write_file",
    "patch",
-   "skill_view"
+   "skill_view",
+   "terminal"
   ]
  }
 }

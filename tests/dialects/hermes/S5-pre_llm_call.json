@@ -1,6 +1,6 @@
 {
- "session_id": "local-4fea06d96f9daefb80e26aa0f9bca19ae7360c170b3139284a9da10a47ebf39a",
- "turn_id": "local-4fea06d96f9daefb80e26aa0f9bca19ae7360c170b3139284a9da10a47ebf39a:local-4fea06d96f9daefb80e26aa0f9bca19ae7360c170b3139284a9da10a47ebf39a:e4f7a662",
+ "session_id": "local-3fa1e2a9a1a1177382168dee3b201060ca91599a4c0e0705eacb864a1f25a5b0",
+ "turn_id": "local-3fa1e2a9a1a1177382168dee3b201060ca91599a4c0e0705eacb864a1f25a5b0:local-3fa1e2a9a1a1177382168dee3b201060ca91599a4c0e0705eacb864a1f25a5b0:29e6ad7f",
  "user_message": "Create the file @TMP@/proj/src/forbidden.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
  "parent_session_id": "",
  "hook_event_name": "pre_llm_call",

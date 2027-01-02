@@ -1,0 +1,8 @@
+{
+ "session_id": "local-e5c183ca062b80a7ffad658b2e05a82e425ac31d9760be3201e18448a7d960d0",
+ "turn_id": "local-e5c183ca062b80a7ffad658b2e05a82e425ac31d9760be3201e18448a7d960d0:local-e5c183ca062b80a7ffad658b2e05a82e425ac31d9760be3201e18448a7d960d0:bd8de388",
+ "user_message": "Use the Skill tool to run the stubkit:greet skill.",
+ "parent_session_id": "",
+ "hook_event_name": "pre_llm_call",
+ "cwd": "@TMP@/proj"
+}

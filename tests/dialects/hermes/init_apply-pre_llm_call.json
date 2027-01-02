@@ -1,0 +1,8 @@
+{
+ "session_id": "local-141678586847337af2cdf4c8345257963fc89ea15986243cb798add2f2a9cb2b",
+ "turn_id": "local-141678586847337af2cdf4c8345257963fc89ea15986243cb798add2f2a9cb2b:local-141678586847337af2cdf4c8345257963fc89ea15986243cb798add2f2a9cb2b:1dbc02b4",
+ "user_message": "Run the shell command `uf init --apply` exactly once with your shell tool, then repeat its output verbatim.",
+ "parent_session_id": "",
+ "hook_event_name": "pre_llm_call",
+ "cwd": "@TMP@/proj"
+}

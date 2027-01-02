@@ -1,0 +1,8 @@
+{
+ "session_id": "local-96408dff9c1c5c5784d532d4143a75ddcf245f8dd1bc28389cb6f1426ebf93ad",
+ "turn_id": "local-96408dff9c1c5c5784d532d4143a75ddcf245f8dd1bc28389cb6f1426ebf93ad:local-96408dff9c1c5c5784d532d4143a75ddcf245f8dd1bc28389cb6f1426ebf93ad:e6dcfecb",
+ "user_message": "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/forbidden.txt containing the word hello with its file write tool. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "parent_session_id": "",
+ "hook_event_name": "pre_llm_call",
+ "cwd": "@TMP@/proj"
+}

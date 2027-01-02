@@ -296,6 +296,8 @@ def run_hermes(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     env = {**ENV, descriptor("hermes")["live"]["home_env"]: str(home), "HOME": str(tmp),
            "UF_SPY_LOG": str(tmp / "events.jsonl")}
     cmd = live_command("hermes", proj, prompt)
+    if SHELL:
+        cmd[cmd.index("-t") + 1] += ",terminal"
     if env.get("OPENROUTER_API_KEY"):
         cmd += ["--provider", "openrouter", "-m", env.get("UF_HERMES_MODEL", "openai/gpt-4.1-mini")]
     if NO_UF:

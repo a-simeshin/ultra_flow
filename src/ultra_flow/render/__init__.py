@@ -169,11 +169,16 @@ def opencode(runtime: dict, flow: dict) -> dict[str, str]:
 def hermes(runtime: dict, flow: dict) -> dict[str, str]:
     hooks = {}
     for h in flow["hooks"]:
-        if h["kind"] == "prompt" or (h["kind"] == "pre_tool" and h["fail_closed"]):
-            tools = matcher(runtime, h.get("tools", []))
-            hooks[native_event(runtime, h["kind"])] = {
-                "tools": tools.split("|") if tools else [], "timeout": h["timeout"], "fail_closed": h["fail_closed"],
-            }
+        if h["kind"] not in ("prompt", "pre_tool"):
+            continue
+        tools = [t for t in matcher(runtime, h.get("tools", [])).split("|") if t]
+        entry = hooks.setdefault(native_event(runtime, h["kind"]), {"tools": [], "timeout": 0, "fail_closed": []})
+        entry["tools"] += tools
+        entry["timeout"] = max(entry["timeout"], h["timeout"])
+        # fail_closed lists the tools a crash blocks; shell (profile deny_commands) is best effort
+        entry["fail_closed"] += tools if h["fail_closed"] else []
+    for entry in hooks.values():
+        entry["fail_closed"] = entry["fail_closed"] or False
     return {
         "__init__.py": (SHIMS / "hermes/__init__.py").read_text(encoding="utf-8"),
         "plugin.yaml": f"name: {PLUGIN}\nversion: {__version__}\ndescription: Ultra Flow gates for Hermes Agent\n",
