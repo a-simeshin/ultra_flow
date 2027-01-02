@@ -8,11 +8,11 @@ Run `uf --help` to see these options.
 
 ```text
 usage: uf [-h] [--version] [-C PATH]
-       {init,install,knowledge,context,ci,hook,change,contract,debt,lint,archive,format,scope,size,class,bug,principles,exec-tier,task-start,task-done,plan-exec,release,build-adapters,slot,locate,use,next,status,task,revert,park,resume,cancel,pack,lock,modules,module,new,approve,baseline,done,review,check,install-route,profile,update,config,doctor,coexist,tracker,stack,docs,runtimes}
+       {init,install,knowledge,context,ci,hook,change,contract,debt,lint,archive,format,scope,size,class,bug,principles,exec-tier,task-start,task-done,plan-exec,release,build-adapters,slot,locate,use,next,status,task,revert,park,resume,cancel,pack,lock,modules,help,module,new,approve,baseline,done,review,check,install-route,infra,profile,update,config,doctor,coexist,tracker,stack,docs,runtimes}
        ...
 
 positional arguments:
-  {init,install,knowledge,context,ci,hook,change,contract,debt,lint,archive,format,scope,size,class,bug,principles,exec-tier,task-start,task-done,plan-exec,release,build-adapters,slot,locate,use,next,status,task,revert,park,resume,cancel,pack,lock,modules,module,new,approve,baseline,done,review,check,install-route,profile,update,config,doctor,coexist,tracker,stack,docs,runtimes}
+  {init,install,knowledge,context,ci,hook,change,contract,debt,lint,archive,format,scope,size,class,bug,principles,exec-tier,task-start,task-done,plan-exec,release,build-adapters,slot,locate,use,next,status,task,revert,park,resume,cancel,pack,lock,modules,help,module,new,approve,baseline,done,review,check,install-route,infra,profile,update,config,doctor,coexist,tracker,stack,docs,runtimes}
     init                propose project settings for approval
     install             install a runtime adapter
     knowledge           detect knowledge sources for setup
@@ -52,6 +52,7 @@ positional arguments:
     pack                add, list, remove or export packs
     lock                pin uf and its dependencies by wheel sha256 in uf.lock
     modules             list modules with mode, events and source
+    help                search the bundled documentation offline
     module              run a built-in module, or test a module on its fixtures
     new                 scaffold a module, profile or stack with a failing and a passing
                         example
@@ -63,6 +64,7 @@ positional arguments:
     review              record plan review verdicts or show their aggregate
     check               exit 0 when a change is approved and unchanged
     install-route       print installation commands for the selected sources
+    infra               report a plan and its blast radius
     profile             setup interview answers, and discipline profiles: detect, list,
                         show <name>, for <file>
     update              update uf within the team version range
@@ -103,10 +105,10 @@ Run `uf install --help` to see these options.
 
 ```text
 usage: uf install [-h] [--global | --local] [--dry-run] [--force]
-       {codex,gemini,hermes,opencode,qwen-code}
+       {codex,gemini,hermes,opencode,qwen-code,zcode}
 
 positional arguments:
-  {codex,gemini,hermes,opencode,qwen-code}
+  {codex,gemini,hermes,opencode,qwen-code,zcode}
 
 options:
   -h, --help            show this help message and exit
@@ -732,6 +734,21 @@ options:
   --json
 ```
 
+## uf help
+
+Run `uf help --help` to see these options.
+
+```text
+usage: uf help [-h] [--lang LANG] [topic]
+
+positional arguments:
+  topic        page title or heading
+
+options:
+  -h, --help   show this help message and exit
+  --lang LANG  documentation language (en, ru, zh)
+```
+
 ## uf module
 
 Run `uf module --help` to see these options.
@@ -922,6 +939,35 @@ usage: uf install-route [-h]
 
 options:
   -h, --help  show this help message and exit
+```
+
+## uf infra
+
+Run `uf infra --help` to see these options.
+
+```text
+usage: uf infra [-h] {plan} ...
+
+positional arguments:
+  {plan}
+
+options:
+  -h, --help  show this help message and exit
+```
+
+## uf infra plan
+
+Run `uf infra plan --help` to see these options.
+
+```text
+usage: uf infra plan [-h] [--from FILE] change
+
+positional arguments:
+  change
+
+options:
+  -h, --help   show this help message and exit
+  --from FILE  read terraform show -json output
 ```
 
 ## uf profile

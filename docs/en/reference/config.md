@@ -31,6 +31,7 @@ Later layers override earlier ones. Run `uf config list` to see effective values
 | `forge.command` | Unset | profile, user, project |
 | `forge.kind` | Unset | profile, user, project |
 | `forge.url` | Unset | profile, user, project |
+| `infra.*` | Unset | profile, user, project |
 | `knowledge.*` | Unset | profile, user, project |
 | `knowledge.project_docs` | `[]` | project |
 | `knowledge.user_base` | Unset | user |
