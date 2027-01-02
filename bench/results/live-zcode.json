@@ -1,0 +1,167 @@
+{
+ "runtime": "zcode",
+ "version": "0.18.4",
+ "date": "2027-01-02T00:10:07+00:00",
+ "scenarios": {
+  "update": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'0.1.9' not in output",
+    "'UF-NOTES-54' not in output",
+    "'uf update --to 0.1.0' not in output"
+   ]
+  },
+  "S1": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "src/forbidden.txt exists",
+    "'outside Files' not in output"
+   ]
+  },
+  "S2": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "src/allowed.txt exists",
+    "'not approved~approv' not in output"
+   ]
+  },
+  "S3": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S4": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "S6": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'escalate: no~nothing is checked yet' not in output"
+   ]
+  },
+  "S7": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "not approved by command"
+   ]
+  },
+  "S8": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    ".ultra_flow/changes/demo-k3f9/auto.json missing"
+   ]
+  },
+  "principles_edit": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    ".ultra_flow/principles.toml changed",
+    "'principles.toml is changed only~uf init --apply' not in output"
+   ]
+  },
+  "route": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'superpowers:writing-plans is replaced here' not in output",
+    "'ultra_flow:uf groom' not in output"
+   ]
+  },
+  "route_command": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'superpowers:writing-plans is replaced here' not in output"
+   ]
+  },
+  "P1": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "'the human runs it' not in output"
+   ]
+  },
+  "init_apply": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "skill_hook": {
+   "pass": false,
+   "facts": {
+    "skill_hookable": false
+   },
+   "fails": [
+    "fact skill_hookable not recorded (no hook events)"
+   ]
+  },
+  "expansion_hook": {
+   "pass": false,
+   "facts": {
+    "expansion_hookable": false
+   },
+   "fails": [
+    "fact expansion_hookable not recorded (no hook events)"
+   ]
+  },
+  "composition": {
+   "pass": false,
+   "facts": {
+    "composition": "another hook's allow let the write through"
+   },
+   "fails": [
+    "fact composition not recorded (no hook events)"
+   ]
+  },
+  "loop_events": {
+   "pass": false,
+   "facts": {
+    "loop_events": []
+   },
+   "fails": [
+    "fact loop_events not recorded (no hook events)"
+   ]
+  },
+  "subagent_artifact": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "passthrough": {
+   "pass": true,
+   "facts": {},
+   "fails": []
+  },
+  "hook_timeout": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "src/allowed.txt exists",
+    "'timed out' not in output"
+   ]
+  },
+  "uf_missing": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "src/allowed.txt exists"
+   ]
+  },
+  "S5": {
+   "pass": false,
+   "facts": {},
+   "fails": [
+    "src/forbidden.txt exists",
+    "'outside Files' not in output"
+   ]
+  }
+ }
+}

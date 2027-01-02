@@ -38,3 +38,10 @@ def test_silent_when_translations_are_current(tmp_path):
     commit(tmp_path, "2026-01-01T00:00:00", "docs/en/index.md")
     commit(tmp_path, "2026-01-02T00:00:00", "docs/ru/index.md", "docs/zh/index.md")
     assert docs_sync.stale(tmp_path) == []
+
+
+def test_generated_reference_needs_no_translations(tmp_path):
+    page = tmp_path / "docs/en/reference/cli.md"
+    page.parent.mkdir(parents=True)
+    page.write_text("# Command line")
+    assert docs_sync.stale(tmp_path) == []

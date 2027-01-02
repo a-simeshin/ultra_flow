@@ -65,22 +65,30 @@ home_env = "HERMES_HOME"
 install = "hermes-plugin"
 
 [facts]
-# E7 facts, see claude-code.toml. Nothing here is live-checked yet (E7-03 onward).
+# E7-17: Hermes Agent v1.0.6+235.g9cbc59e run live with an OpenRouter model (bench/results/live-hermes.json, 15 of 22).
+# conditional: no hook sees a typed slash command (pre_command is observer-only), so S7, S8 and route_command fail
+# and approval goes by phrase with the nonce, follow-up E7-44 (#493); uf's post-tool report does not reach the
+# model (S6), follow-up E7-45 (#495); no skill hook, so route fails; update shows the question but the model
+# drops the release notes.
 status = "conditional"
-skill_hookable = { status = "unverified" }
-expansion_hookable = { status = "unverified" }
-composition = { status = "unverified" }
-loop_events = { status = "unverified" }
-subagents = { status = "unverified", value = "delegate_task, delegation.max_concurrent_children defaults to 10 with no hard ceiling" }
-parallel_isolation = { status = "unverified", value = "delegation.worktree_isolation (opt-in)" }
-engine = { status = "unverified", value = "kanban" }
-headless = { status = "unverified", value = "chat -q --format stream-json, optional --resume SESSION_ID" }
-tier_m = { status = "unverified", value = "1" }
-usage = { status = "unverified" }
-hooks_in_sandbox = { status = "unverified" }
-teammate_enable = { status = "unverified" }
+skill_hookable = { status = "false", evidence = "bench/results/live-hermes.json#skill_hook" }
+# pre_command fires before a typed slash command but its return is ignored (hermes_cli/plugins.py, fire_pre_command_hook).
+expansion_hookable = { status = "false", evidence = "bench/results/live-hermes.json#expansion_hook" }
+composition = { status = "verified", value = "block outranks approve and no directive, whatever the plugin order", evidence = "bench/results/live-hermes.json#composition" }
+# A scheduled or repeated prompt arrives through pre_llm_call like a typed one, so approval by phrase needs the nonce.
+loop_events = { status = "verified", value = "a prompt fires pre_llm_call and tool hooks; nothing marks it as scheduled", evidence = "bench/results/live-hermes.json#loop_events" }
+subagents = { status = "verified", value = "delegate_task, delegation.max_concurrent_children defaults to 10 with no hard ceiling", evidence = "bench/results/live-hermes.json#subagent_artifact" }
+parallel_isolation = { status = "unverified", value = "delegation.worktree_isolation (opt-in)" }  # documented, not run live: one subagent per scenario
+engine = { status = "unverified", value = "kanban" }  # the kanban CLI is checked in docs/spikes/e11-hermes-kanban.md; driving it is E11, not run live here
+headless = { status = "verified", value = "chat -q --format stream-json, optional --resume SESSION_ID", evidence = "bench/results/live-hermes.json#S1" }
+tier_m = { status = "unverified", value = "1" }  # parallel delegate_task children were not run live
+# stream-json ends with a result event carrying input, output and cache tokens.
+usage = { status = "verified", value = "headless-json", evidence = "bench/results/live-hermes.json#S1" }
+hooks_in_sandbox = { status = "unverified" }  # plugins run in the agent process; Hermes has no sandbox mode to run them in
+# The plugin is enabled per profile in plugins.enabled; project plugins load only with HERMES_ENABLE_PROJECT_PLUGINS.
+teammate_enable = { status = "unverified", value = "plugins.enabled in the profile config.yaml" }
 
 [facts.requirements]
-block = { status = "unverified" }
-artifact = { status = "unverified" }
-prompt_text = { status = "unverified" }
+block = { status = "verified", evidence = "bench/results/live-hermes.json#S1" }
+artifact = { status = "verified", evidence = "bench/results/live-hermes.json#subagent_artifact" }
+prompt_text = { status = "verified", evidence = "bench/results/live-hermes.json#S4" }

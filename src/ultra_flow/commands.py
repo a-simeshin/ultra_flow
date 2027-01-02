@@ -14,11 +14,14 @@ from ultra_flow import (
     coexist,
     config_cli,
     context,
+    docs,
     doctor,
     done,
     exec_tier,
     failures,
     formatting,
+    help_cli,
+    infra,
     init,
     install,
     knowledge_setup,
@@ -168,6 +171,7 @@ def _module(args: argparse.Namespace) -> int:
     return int(bool(problems))
 
 
+COMMANDS["help"] = ("search the bundled documentation offline", help_cli.add, help_cli.run)
 COMMANDS["module"] = ("run a built-in module, or test a module on its fixtures", _module_args, _module)
 COMMANDS["new"] = ("scaffold a module, profile or stack with a failing and a passing example", scaffold.add, scaffold.run)
 COMMANDS["approve"] = ("request or record approval of a change", approval_cli.add_approve, approval_cli.approve)
@@ -176,6 +180,7 @@ COMMANDS["done"] = ("mark a change done; with B9 on, only when CI on its branch 
 COMMANDS["review"] = ("record plan review verdicts or show their aggregate", review.add, review.run)
 COMMANDS["check"] = ("exit 0 when a change is approved and unchanged", approval_cli.add_check, approval_cli.check)
 COMMANDS["install-route"] = ("print installation commands for the selected sources", lambda p: None, sources.run)
+COMMANDS["infra"] = ("report a plan and its blast radius", infra.add, infra.run)
 COMMANDS["profile"] = ("setup interview answers, and discipline profiles: detect, list, show <name>, for <file>", profile_cli.add, profile_cli.run)
 COMMANDS["update"] = ("update uf within the team version range", update.add, update.run)
 COMMANDS["config"] = ("show layered settings and where each value comes from", config_cli.add, config_cli.run)
@@ -183,6 +188,7 @@ COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", do
 COMMANDS["coexist"] = ("validate coexistence descriptors or detect other frameworks", coexist.add, coexist.run)
 COMMANDS["tracker"] = ("detect the project issue tracker", _tracker_args, _tracker)
 COMMANDS["stack"] = ("detect stacks, resolve commands, validate manifests or print their reference", stacks.add, stacks.run)
+COMMANDS["docs"] = ("generate or check the reference documentation", docs.add, docs.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", _runtimes_args, _runtimes)
 
 
@@ -214,9 +220,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.command:
         parser().print_help()
         return 0
-    if args.command not in ("hook", "init", "install"):
+    if args.command not in ("help", "hook", "init", "install"):
         _recover_b3(Path(args.project))
-    if args.command not in ("update", "hook", "init", "doctor", "install-route", "install") and sys.stdin.isatty() and sys.stdout.isatty():
+    if args.command not in ("help", "update", "hook", "init", "doctor", "install-route", "install") and sys.stdin.isatty() and sys.stdout.isatty():
         update.check(Path(args.project))
     return COMMANDS[args.command][2](args)
 

@@ -44,7 +44,9 @@ def detect(project, fallback=None):
     """Scan once for profile roots, B1 exclusions and layer and test paths. Only setup needs a fallback."""
     root = project.root
     indicators = {}
-    for name in disciplines.names(project.state):
+    available = disciplines.names(project.state)
+    builtin_infra = available.get("infra") == disciplines.find(None, "infra")
+    for name in available:
         data, _ = disciplines.resolve(project.state, name)
         if "indicators" in data:
             indicators[name] = data["indicators"]
@@ -92,13 +94,11 @@ def detect(project, fallback=None):
             roots.add((folder, "architecture"))
         if suffixes & {".tsx", ".jsx", ".vue", ".svelte", ".astro"}:
             roots.add((folder, "ui"))
-        if ".tf" in suffixes or "Dockerfile" in names:
-            roots.add((folder, "infra"))
         for name in names:
             if name.endswith((".yaml", ".yml")):
                 body = _text(folder / name)
-                if re.search(r"(?m)^apiVersion:", body) and re.search(r"(?m)^kind:", body):
-                    roots.add((folder, "infra"))
+                if builtin_infra and re.search(r"(?m)^apiVersion:", body) and re.search(r"(?m)^kind:", body):
+                    matches.add((folder, "infra"))
                 if re.search(r"(?m)^hydra:", body):
                     roots.add((folder, "ml"))
         if names & {"dvc.yaml", "MLproject"} or "hydra" in dirs or dependencies & {

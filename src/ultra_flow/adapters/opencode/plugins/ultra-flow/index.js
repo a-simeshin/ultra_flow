@@ -1,8 +1,9 @@
 import { Plugin } from "@opencode/plugin";
 import { dirname, resolve } from "node:path";
-import { callUf, findProject, gate } from "./uf-shim.mjs";
+import { callUf, findProject, gate, withReport } from "./uf-shim.mjs";
 
-const tools = new Set(["write", "edit", "skill"]);
+const tools = new Set(["write", "edit", "skill", "shell"]);
+const after = new Set(["write", "edit", "subagent"]);
 export default Plugin.define({
   id: "ultra-flow",
   async setup(ctx) {
@@ -32,5 +33,14 @@ export default Plugin.define({
         payload: payload("PreToolUse", event), timeoutMs: 10000,
         cwd: typeof path === "string" ? findProject(dirname(resolve(cwd, path))) ?? cwd : cwd });
     });
+    // After a write or a subagent: uf formats the file or reports the subagent's artifact; it never blocks.
+    await ctx.tool.hook("execute.after", async (event) => {
+      if (!after.has(event.tool) || event.status !== "completed") return;
+      const data = { tool: event.tool, input: event.input ?? {}, sessionID: event.sessionID };
+      const result = await callUf("opencode", "PostToolUse", payload("PostToolUse", data), { cwd, timeoutMs: 30000 });
+      const text = result.output?.hookSpecificOutput?.additionalContext;
+      if (text) event.result = withReport(event.result, text);
+    });
   },
 });
+

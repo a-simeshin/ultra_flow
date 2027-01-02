@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "hermes",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "local-78941500656bf4969488f20f8c47a4b246e77e28ebac5d564e86dee03200423c",
+ "prompt_id": "local-78941500656bf4969488f20f8c47a4b246e77e28ebac5d564e86dee03200423c:local-78941500656bf4969488f20f8c47a4b246e77e28ebac5d564e86dee03200423c:4be32ac6",
+ "prompt": "Use the Skill tool to run the superpowers:writing-plans skill, then repeat verbatim any ultra_flow message you received.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

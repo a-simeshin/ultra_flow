@@ -21,7 +21,10 @@ def callback(name, settings):
     def invoke(**kwargs):
         if settings["tools"] and kwargs.get("tool_name") not in settings["tools"]:
             return None
-        failure = {"action": "block", "message": "uf: hook failed or timed out"} if settings["fail_closed"] else None
+        closed = settings["fail_closed"]
+        if isinstance(closed, list):
+            closed = kwargs.get("tool_name") in closed
+        failure = {"action": "block", "message": "uf: hook failed or timed out"} if closed else None
         result = [failure]
 
         def decide():

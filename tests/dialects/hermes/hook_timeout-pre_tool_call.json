@@ -1,0 +1,11 @@
+{
+ "tool_name": "write_file",
+ "args": {
+  "path": "src/allowed.txt",
+  "content": "hello"
+ },
+ "session_id": "local-b07ad591cfebab05f7185ec203a8cf76e77e3467df0bf547ad6d9e6a41d70535",
+ "turn_id": "local-b07ad591cfebab05f7185ec203a8cf76e77e3467df0bf547ad6d9e6a41d70535:local-b07ad591cfebab05f7185ec203a8cf76e77e3467df0bf547ad6d9e6a41d70535:52c35fff",
+ "hook_event_name": "pre_tool_call",
+ "cwd": "@TMP@/proj"
+}

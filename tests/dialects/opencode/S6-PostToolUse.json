@@ -1,0 +1,10 @@
+{
+ "tool": "write",
+ "input": {
+  "path": "src/allowed.txt",
+  "content": "hello"
+ },
+ "sessionID": "ses_d2c4f9f61ffe4LiGXbiikO5U2E",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse"
+}

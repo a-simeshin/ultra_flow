@@ -1,12 +1,16 @@
 // node --test shims/js/ : the shim against a fake `uf` on PATH.
 
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { test } from "node:test";
 
-import { gate, inRange } from "./uf-shim.mjs";
+// every directory of this run lives under one root, removed when the process exits
+const ROOT = mkdtempSync(join(tmpdir(), "uf-shim-"));
+process.on("exit", () => rmSync(ROOT, { recursive: true, force: true }));
+
+import { gate, inRange, withReport } from "./uf-shim.mjs";
 
 // A fake uf is a node script with a shebang; Windows cannot spawn one without a shell.
 const FAKE = process.platform === "win32" ? "a fake uf script needs a POSIX shebang" : false;
@@ -15,7 +19,7 @@ const DENY = JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse",
 const ALLOW = JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow" } });
 
 function fakeUf({ hook = "", version = "uf 1.4.2", sleep = 0, exit = 0 } = {}) {
-  const bin = mkdtempSync(join(tmpdir(), "uf-shim-bin-"));
+  const bin = mkdtempSync(join(ROOT, "bin-"));
   const file = join(bin, "uf");
   writeFileSync(file, `#!/usr/bin/env node
 const args = process.argv.slice(2);
@@ -31,10 +35,10 @@ process.stdin.on("end", () => {
   return { PATH: [bin, dirname(process.execPath)].join(delimiter) };
 }
 
-const noUf = () => ({ PATH: mkdtempSync(join(tmpdir(), "uf-shim-empty-")) });
+const noUf = () => ({ PATH: mkdtempSync(join(ROOT, "empty-")) });
 
 function project(range) {
-  const root = mkdtempSync(join(tmpdir(), "uf-shim-proj-"));
+  const root = mkdtempSync(join(ROOT, "proj-"));
   mkdirSync(join(root, ".git"));
   mkdirSync(join(root, ".ultra_flow"));
   if (range) writeFileSync(join(root, ".ultra_flow", "config.toml"), `uf_version = "${range}"\n`);
@@ -42,7 +46,7 @@ function project(range) {
 }
 
 function plain() {
-  const root = mkdtempSync(join(tmpdir(), "uf-shim-plain-"));
+  const root = mkdtempSync(join(ROOT, "plain-"));
   mkdirSync(join(root, ".git"));
   return root;
 }
@@ -104,4 +108,13 @@ test("inRange reads ranges as uf's health.in_range does", () => {
   assert.equal(inRange("1.3.9", ">=1.4,<2"), false);
   assert.equal(inRange("2.0", ">=1.4,<2"), false);
   assert.equal(inRange("1.4", ">=1.4.0"), false); // (1, 4) < (1, 4, 0), as in Python
+});
+
+test("the uf report reaches the content the model reads", () => {
+  const parts = withReport({ output: "done", content: [{ type: "text", text: "done" }], metadata: { a: 1 } }, "uf scope");
+  assert.deepEqual(parts.content, [{ type: "text", text: "done" }, { type: "text", text: "uf scope" }]);
+  assert.equal(parts.output, "done\n\nuf scope");
+  assert.deepEqual(parts.metadata, { a: 1 });
+  assert.equal(withReport({ content: "done" }, "uf scope").content, "done\n\nuf scope");
+  assert.deepEqual(withReport(undefined, "uf scope").content, [{ type: "text", text: "uf scope" }]);
 });

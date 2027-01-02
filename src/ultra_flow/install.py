@@ -15,7 +15,7 @@ MANIFEST = "ultra_flow-manifest.json"
 
 
 def add(parser):
-    parser.add_argument("runtime", choices=["codex", "gemini", "hermes", "opencode", "qwen-code"])
+    parser.add_argument("runtime", choices=["codex", "gemini", "hermes", "opencode", "qwen-code", "zcode"])
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--global", dest="local", action="store_false")
     scope.add_argument("--local", action="store_true")
@@ -127,6 +127,10 @@ def link_gemini(root, runtime):
 def run(args):
     local = args.local if args.local is not None else args.runtime in ("codex", "hermes")
     runtime = runtimes.load(args.runtime)
+    facts = runtime.get("facts", {})
+    if facts.get("status") == "unsupported":
+        print(f"uf install: {args.runtime} is unsupported: {facts.get('reason', 'see its runtime facts')}", file=sys.stderr)
+        return 1
     root = destination(runtime, args.project, local)
     try:
         shell = None

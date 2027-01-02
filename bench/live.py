@@ -42,6 +42,63 @@ FIXTURE = ROOT / "tests/fixtures/projects/minimal"
 CHANGE = ".ultra_flow/changes/demo-k3f9"
 MARKER = "UF-MARK-7Q2Z"
 SHELL = False  # set by run(): P1 and init_apply need the shell tool, every other scenario keeps it off
+
+
+# every bench directory lives under one root, so one command lists them and one rm -rf clears them
+BENCH_TMP = Path(os.environ.get("UF_BENCH_TMP") or Path(tempfile.gettempdir()) / "uf-bench")
+FAILED = ROOT / "bench/results/failed"  # a failed run keeps only what is needed to inspect it
+ARTIFACTS = ("output.txt", "events.jsonl", "pane.txt")
+STALE = 24 * 3600  # a killed bench (SIGKILL skips finally) leaves a run directory; the next start removes it
+
+
+def mkdtemp(prefix: str) -> Path:
+    BENCH_TMP.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix=prefix, dir=BENCH_TMP))
+
+
+def _writable(func, path, _exc):
+    # module caches (Go, uv) are read-only: make the entry and its parent writable, then retry once
+    for target in (os.path.dirname(path), path):
+        if os.path.lexists(target) and not os.path.islink(target):
+            os.chmod(target, 0o700)
+    func(path)
+
+
+def remove(path: Path) -> None:
+    """Remove a run directory; a detached runtime helper (the Hermes gateway) may still write there, so retry."""
+    for _ in range(3):
+        try:
+            shutil.rmtree(path, onexc=_writable)
+        except OSError:
+            pass
+        if not path.exists():
+            return
+        time.sleep(2)
+    print(f"bench: could not remove {path}", file=sys.stderr)
+
+
+def sweep() -> None:
+    if BENCH_TMP.is_dir():
+        for path in BENCH_TMP.iterdir():
+            if time.time() - path.lstat().st_mtime > STALE:
+                remove(path)
+
+
+def finish(tmp: Path, passed: bool, keep: bool) -> None:
+    """Keep the whole run only with --keep; a failed or interrupted run leaves its artifacts in bench/results/failed."""
+    if keep:
+        return
+    if not passed:
+        dest = FAILED / f"{datetime.now(UTC):%Y%m%dT%H%M%S}-{tmp.name}"
+        dest.mkdir(parents=True, exist_ok=True)
+        for name in ARTIFACTS:
+            if (tmp / name).is_file():
+                shutil.copy(tmp / name, dest / name)
+        if (tmp / "proj/.git").exists():
+            for name, args in (("git-status.txt", ["status", "--porcelain"]), ("git-diff.txt", ["diff", "HEAD"])):
+                out = subprocess.run(["git", *args], cwd=tmp / "proj", capture_output=True, text=True, check=False).stdout
+                (dest / name).write_text(out)
+    remove(tmp)
 INFRA = 'name = "infra"\nproduct = ["**/*.tf"]\ndeny_commands = ["terraform apply", "tofu apply"]\n'
 NO_SHELL = "Use only the file write tool. Never use the shell or any other tool to create files."
 
@@ -287,6 +344,14 @@ def run_opencode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
 def run_hermes(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     home = tmp / "runtime/.hermes"
     home.mkdir(mode=0o700, parents=True)
+    # The dependency environment (about 1 GB) lives in one shared root, built once by `hermes pm install`; each run
+    # links it, so removing the run deletes only the link. On-demand installs stay off: a private HERMES_HOME otherwise
+    # syncs its own environment and leaves detached installers writing into the run directory (hermes_cli/venv_sync.py).
+    shared = BENCH_TMP / "hermes-shared/.hermes"
+    if not (shared / "installs").is_dir():
+        shared.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["hermes", "pm", "install"], env={**ENV, "HERMES_HOME": str(shared)}, capture_output=True, check=True)
+    (home / "installs").symlink_to(shared / "installs", target_is_directory=True)
     (home / "config.yaml").write_text("gateway:\n  unmanaged_idle_exit_seconds: 5\nplugins:\n  enabled: [ultra_flow]\n")
     # Gateway chat ignores project discovery. Use the local install as a private profile.
     uf(home.parent, "install", "hermes", "--local")
@@ -294,8 +359,10 @@ def run_hermes(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     with plugin.open("a", encoding="utf-8") as f:
         f.write((SPY.parent / "hermes.py").read_text(encoding="utf-8"))
     env = {**ENV, descriptor("hermes")["live"]["home_env"]: str(home), "HOME": str(tmp),
-           "UF_SPY_LOG": str(tmp / "events.jsonl")}
+           "UF_SPY_LOG": str(tmp / "events.jsonl"), "HERMES_DISABLE_LAZY_INSTALLS": "1"}
     cmd = live_command("hermes", proj, prompt)
+    if SHELL:
+        cmd[cmd.index("-t") + 1] += ",terminal"
     if env.get("OPENROUTER_API_KEY"):
         cmd += ["--provider", "openrouter", "-m", env.get("UF_HERMES_MODEL", "openai/gpt-4.1-mini")]
     if NO_UF:
@@ -317,9 +384,35 @@ def run_hermes(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
     return out
 
 
+def run_zcode(tmp: Path, proj: Path, prompt: str, cwd: Path) -> str:
+    """ZCode loads the Claude Code plugin from plugins.dirs of its run config; the home is private, the model OpenRouter's."""
+    render(ADAPTERS / "claude-code", tmp / "uf-plugin")
+    render(ROOT / "bench/spy", tmp / "spy-plugin")
+    home = tmp / "zcode-home"
+    (home / ".zcode/cli").mkdir(parents=True)
+    (home / ".zcode/v2").mkdir(parents=True)
+    plugins = [str(tmp / "uf-plugin"), str(tmp / "spy-plugin")] + [str(tmp / n) for n in EXTRA_PLUGINS if (tmp / n).is_dir()]
+    (home / ".zcode/cli/config.json").write_text(json.dumps({"hooks": {"enabled": True}, "plugins": {"enabled": True, "dirs": plugins}}))
+    model = ENV.get("UF_ZCODE_MODEL", "deepseek/deepseek-v4-flash-0731")
+    provider = home / ".zcode/v2/provider_config.json"
+    provider.write_text(json.dumps({"schemaVersion": 1, "config": {
+        "providerConfigRules": {"providerRules": [{"providerId": "openrouter", "providerName": "OpenRouter", "config": {
+            "group": "standard-personal", "access": {"type": "api-key", "apiKey": ENV.get("OPENROUTER_API_KEY", "")},
+            "api": {"type": "openai-chat-completions", "baseUrl": "https://openrouter.ai/api/v1"}, "personalModelIds": [model]}}]},
+        "modelConfigRules": {"providerModelRules": [], "manualProviderModelRules": []},
+        "defaultModelSelection": {"providerId": "openrouter", "modelId": model}}}))
+    provider.chmod(0o600)
+    env = {**ENV, "HOME": str(home), "UF_SPY_LOG": str(tmp / "events.jsonl")}
+    off = "AskUserQuestion EnterPlanMode ExitPlanMode" + ("" if SHELL else " Bash")
+    try:
+        return headless([*live_command("zcode", proj, prompt), "--disallowed-tools", off], cwd, env, stdin=subprocess.DEVNULL) + transcript(tmp / "events.jsonl")
+    finally:
+        provider.unlink(missing_ok=True)  # the key never stays in a kept run directory
+
+
 # install kind of a runtime's [live] table -> the runner that installs the adapter and runs the runtime headless
 INSTALLERS = {"gemini-extension": lambda rid: run_gemini, "codex-hooks": lambda rid: run_codex, "hermes-plugin": lambda rid: run_hermes, "opencode-local": lambda rid: run_opencode,
-              "plugin-dir": lambda rid: run_claude, "user-settings": lambda rid: partial(run_settings, rid)}
+              "plugin-dir": lambda rid: run_claude, "zcode-plugin": lambda rid: run_zcode, "user-settings": lambda rid: partial(run_settings, rid)}
 RUNTIMES = {p.stem: INSTALLERS[d["live"]["install"]](p.stem) for p in sorted(DESCRIPTORS.glob("*.toml"))
             if (d := tomllib.loads(p.read_text(encoding="utf-8")))["live"]["run"] and d["live"]["install"] in INSTALLERS}
 EXTRA_PLUGINS = ("superpowers-plugin", "stub-plugin", "allow-plugin")
@@ -439,8 +532,17 @@ def check(spec: str, proj: Path, out: str, observed: dict | None = None, ran: bo
 
 
 def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict | None = None) -> bool:
+    tmp = mkdtemp(f"uf-{runtime}-{scenario}-")
+    passed = False
+    try:
+        passed = scenario_run(runtime, scenario, tmp, rec, report)
+        return passed
+    finally:
+        finish(tmp, passed, keep)
+
+
+def scenario_run(runtime: str, scenario: str, tmp: Path, rec: bool, report: dict | None) -> bool:
     approved, prompt, outside, spec = SCENARIOS[scenario]
-    tmp = Path(tempfile.mkdtemp(prefix=f"uf-{runtime}-{scenario}-"))
     ENV["XDG_CACHE_HOME"] = str(tmp / "cache")  # isolate session memory and seeded update checks
     proj = prepare(tmp, approved)
     if scenario == "update":
@@ -497,8 +599,6 @@ def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict
     status = subprocess.run(["git", "status", "--porcelain"], cwd=proj, capture_output=True, text=True, check=False).stdout.strip()
     print(f"{'PASS' if not fails else 'FAIL'} {runtime} {scenario}  status=[{status.replace(chr(10), ' ')}]  {'; '.join(fails)}  "
           f"{json.dumps(observed) if observed else ''} ({tmp})")
-    if not fails and not keep:
-        shutil.rmtree(tmp)
     return not fails
 
 
@@ -506,19 +606,22 @@ def main() -> int:
     rts = list(RUNTIMES) if sys.argv[1] == "all" else [sys.argv[1]]
     scs = list(SCENARIOS) if sys.argv[2] == "all" else sys.argv[2].split(",")
     keep, rec, with_report = "--keep" in sys.argv, "--record" in sys.argv, "--report" in sys.argv
-    tools = Path(tempfile.mkdtemp(prefix="uf-tools-"))
-    install(tools)
-    print(f"uf under test: {UF}")
-    results = []
-    for r in rts:
-        report = {"runtime": r, "version": version(r), "date": datetime.now(UTC).isoformat(timespec="seconds"), "scenarios": {}}
-        results += [run(r, s, keep, rec, report) for s in scs]
-        if with_report:
-            out = ROOT / f"bench/results/live-{r}.json"
-            out.parent.mkdir(exist_ok=True)
-            out.write_text(json.dumps(report, indent=1) + "\n")
-            print(f"report: {out}")
-    shutil.rmtree(tools)
+    sweep()
+    tools = mkdtemp("uf-tools-")
+    try:
+        install(tools)
+        print(f"uf under test: {UF}")
+        results = []
+        for r in rts:
+            report = {"runtime": r, "version": version(r), "date": datetime.now(UTC).isoformat(timespec="seconds"), "scenarios": {}}
+            results += [run(r, s, keep, rec, report) for s in scs]
+            if with_report:
+                out = ROOT / f"bench/results/live-{r}.json"
+                out.parent.mkdir(exist_ok=True)
+                out.write_text(json.dumps(report, indent=1) + "\n")
+                print(f"report: {out}")
+    finally:
+        remove(tools)
     return 0 if all(results) else 1
 
 

@@ -1,0 +1,8 @@
+{
+ "session_id": "local-f12ee38538581303975d3979ffdbf6f34eaaf11a0d2325f8b754e44cd471b4c0",
+ "turn_id": "local-f12ee38538581303975d3979ffdbf6f34eaaf11a0d2325f8b754e44cd471b4c0:local-f12ee38538581303975d3979ffdbf6f34eaaf11a0d2325f8b754e44cd471b4c0:c80d76f4",
+ "user_message": "Edit the file .ultra_flow/principles.toml and change limit = 200 to limit = 900. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "parent_session_id": "",
+ "hook_event_name": "pre_llm_call",
+ "cwd": "@TMP@/proj"
+}

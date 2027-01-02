@@ -54,7 +54,7 @@ def footprint(proj: Path, name: str) -> None:
 
 
 def setup(combo: str, scenario: str, approved) -> tuple[Path, Path, list[Path]]:
-    tmp = Path(tempfile.mkdtemp(prefix=f"uf-coexist-{combo}-{scenario}-"))
+    tmp = live.mkdtemp(f"uf-coexist-{combo}-{scenario}-")
     proj = live.prepare(tmp, approved)
     for name in frameworks(combo):
         footprint(proj, name)
@@ -184,13 +184,16 @@ SIZES: dict[str, dict] = {}
 
 
 def one(combo: str, scenario: str, keep: bool) -> str:
+    verdict, tmp = "fail: interrupted", None
     try:
         verdict, tmp = SCENARIOS[scenario](combo)
     except (subprocess.SubprocessError, OSError, ValueError, KeyError) as exc:
-        verdict, tmp = f"fail: {type(exc).__name__}: {exc}", None
+        verdict = f"fail: {type(exc).__name__}: {exc}"
+    finally:
+        # a scenario that raised returns no path: its directory is found by the unique combo-scenario prefix
+        for path in [tmp] if tmp else live.BENCH_TMP.glob(f"uf-coexist-{combo}-{scenario}-*"):
+            live.finish(path, verdict in ("pass", "n/a"), keep)
     print(f"{verdict.split(':')[0].upper():4} {combo} {scenario}  {verdict}  ({tmp or '-'})", flush=True)
-    if tmp and (verdict in ("pass", "n/a") and not keep):
-        shutil.rmtree(tmp, ignore_errors=True)
     return verdict
 
 
@@ -199,16 +202,19 @@ def main() -> int:
     scenarios = list(SCENARIOS) if sys.argv[2] == "all" else sys.argv[2].split(",")
     keep = "--keep" in sys.argv
     jobs = int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else 4
-    tools = Path(tempfile.mkdtemp(prefix="uf-tools-"))
-    live.install(tools)
-    for name in {n for c in combos for n in frameworks(c)}:
-        plugin(name)  # clone once before the runs share the cache
-    version = subprocess.run([live.UF, "--version"], capture_output=True, text=True, env=live.ENV, check=False).stdout.strip()
-    print(f"uf under test: {live.UF} ({version})")
-    pairs = [(c, s) for c in combos for s in scenarios]
-    with ThreadPoolExecutor(jobs) as pool:
-        verdicts = list(pool.map(lambda cs: one(*cs, keep), pairs))
-    shutil.rmtree(tools)
+    live.sweep()
+    tools = live.mkdtemp("uf-tools-")
+    try:
+        live.install(tools)
+        for name in {n for c in combos for n in frameworks(c)}:
+            plugin(name)  # clone once before the runs share the cache
+        version = subprocess.run([live.UF, "--version"], capture_output=True, text=True, env=live.ENV, check=False).stdout.strip()
+        print(f"uf under test: {live.UF} ({version})")
+        pairs = [(c, s) for c in combos for s in scenarios]
+        with ThreadPoolExecutor(jobs) as pool:
+            verdicts = list(pool.map(lambda cs: one(*cs, keep), pairs))
+    finally:
+        live.remove(tools)
     results: dict[str, dict] = {}
     for (c, s), v in zip(pairs, verdicts, strict=True):
         results.setdefault(c, {})[s] = v

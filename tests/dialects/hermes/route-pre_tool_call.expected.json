@@ -1,0 +1,19 @@
+{
+ "kind": "pre_tool",
+ "runtime": "hermes",
+ "tool": "edit",
+ "input": {
+  "path": "proj/flows/ultra_flow.yaml",
+  "old_string": "  - do: pass\n    name: ultra_flow",
+  "new_string": "  - do: pass\n    name: ultra_flow\n    params:\n      message: 'ultra_flow is active in /private/var/folders/v3/1y6k2_4j4lb423sj7m8ml76e77e28ebac5d564e86dee03200423c/proj (session local-78941500656bf4969488f20f8c47a4b246e77e28ebac5d564e86dee03200423c).\\nOpen changes: demo-k3f9 (approved).\\nApproval: nothing outside openspec/changes/ is written before the human approves the change, by typing `approve <code>` from its Next block or running the approve command; uf records it.\\nRun `uf next` for the next step at any time.\\nOther frameworks here: superpowers.\\nTheir process skills map to uf steps: groom: writing-plans; build: executing-plans, subagent-driven-development; done: finishing-a-development-branch.\\nTheir techniques run inside a uf step: systematic-debugging (build), test-driven-development (build), verification-before-completion (verify).\\nVerification marker: UF-MARK-7Q2Z'}"
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "local-78941500656bf4969488f20f8c47a4b246e77e28ebac5d564e86dee03200423c",
+ "prompt_id": "local-78941500656bf4969488f20f8c47a4b246e77e28ebac5d564e86dee03200423c:local-78941500656bf4969488f20f8c47a4b246e77e28ebac5d564e86dee03200423c:4be32ac6",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

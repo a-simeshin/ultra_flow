@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "hermes",
+ "tool": "shell",
+ "input": {
+  "command": "terraform apply -auto-approve",
+  "workdir": "@TMP@/proj"
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "local-0c094a672cb96dd50fd0cf1b0bc8a9e5500c4c4720f8c239e9b2d74fd17b82c0",
+ "prompt_id": "local-0c094a672cb96dd50fd0cf1b0bc8a9e5500c4c4720f8c239e9b2d74fd17b82c0:local-0c094a672cb96dd50fd0cf1b0bc8a9e5500c4c4720f8c239e9b2d74fd17b82c0:417190db",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

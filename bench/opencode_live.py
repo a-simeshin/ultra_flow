@@ -25,6 +25,12 @@ def prepare(tmp: Path, cwd: Path, env: dict, uf: str, home_env: str, shell: bool
         settings["model"] = "openrouter/deepseek/deepseek-v4-flash-0731"
     (config / "opencode.json").write_text(json.dumps(settings))
     subprocess.run([uf, "install", "opencode", "--local"], cwd=cwd, env=env, capture_output=True, check=True)
+    # A user commits the adapter with the project; folded into the fixture commit it is not a change of the task.
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True, check=False)
+    if top.returncode == 0 and (Path(top.stdout.strip()) / ".opencode").is_dir():
+        git = ["git", "-c", "user.email=t@t", "-c", "user.name=t"]
+        subprocess.run([*git, "add", ".opencode"], cwd=top.stdout.strip(), check=True)
+        subprocess.run([*git, "commit", "-q", "--amend", "--no-edit"], cwd=top.stdout.strip(), check=True)
     # Record the exact stdin passed by the installed plugin, including events that uf denies.
     spy = home / "uf"
     spy.write_text(f"""#!/usr/bin/env python3

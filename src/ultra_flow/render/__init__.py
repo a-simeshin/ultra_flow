@@ -153,9 +153,11 @@ def opencode(runtime: dict, flow: dict) -> dict[str, str]:
         return files
     js = Path(__file__).resolve().parents[3] / "shims/js"
     hooks = {h["kind"]: h for h in flow["hooks"] if h["kind"] != "pre_tool" or h["fail_closed"]}
-    tools = matcher(runtime, hooks["pre_tool"]["tools"]).split("|")
-    plugin = (js / "opencode.js").read_text(encoding="utf-8").replace("@TOOLS@", json.dumps(tools))
-    for key, kind in (("START", "session_start"), ("PROMPT", "prompt"), ("PRE", "pre_tool")):
+    # every pre_tool hook: writes fail closed in the shim, shell (profile deny_commands) is best effort
+    tools = [t for h in flow["hooks"] if h["kind"] == "pre_tool" for t in matcher(runtime, h["tools"]).split("|") if t]
+    after = [t for t in matcher(runtime, hooks["post_tool"]["tools"]).split("|") if t]
+    plugin = (js / "opencode.js").read_text(encoding="utf-8").replace("@TOOLS@", json.dumps(tools)).replace("@AFTER@", json.dumps(after))
+    for key, kind in (("START", "session_start"), ("PROMPT", "prompt"), ("PRE", "pre_tool"), ("POST", "post_tool")):
         plugin = plugin.replace(f"@{key}@", str(hooks[kind]["timeout"] * 1000))
     return {
         runtime["artifacts"]["hooks"]: plugin,
@@ -167,11 +169,16 @@ def opencode(runtime: dict, flow: dict) -> dict[str, str]:
 def hermes(runtime: dict, flow: dict) -> dict[str, str]:
     hooks = {}
     for h in flow["hooks"]:
-        if h["kind"] == "prompt" or (h["kind"] == "pre_tool" and h["fail_closed"]):
-            tools = matcher(runtime, h.get("tools", []))
-            hooks[native_event(runtime, h["kind"])] = {
-                "tools": tools.split("|") if tools else [], "timeout": h["timeout"], "fail_closed": h["fail_closed"],
-            }
+        if h["kind"] not in ("prompt", "pre_tool"):
+            continue
+        tools = [t for t in matcher(runtime, h.get("tools", [])).split("|") if t]
+        entry = hooks.setdefault(native_event(runtime, h["kind"]), {"tools": [], "timeout": 0, "fail_closed": []})
+        entry["tools"] += tools
+        entry["timeout"] = max(entry["timeout"], h["timeout"])
+        # fail_closed lists the tools a crash blocks; shell (profile deny_commands) is best effort
+        entry["fail_closed"] += tools if h["fail_closed"] else []
+    for entry in hooks.values():
+        entry["fail_closed"] = entry["fail_closed"] or False
     return {
         "__init__.py": (SHIMS / "hermes/__init__.py").read_text(encoding="utf-8"),
         "plugin.yaml": f"name: {PLUGIN}\nversion: {__version__}\ndescription: Ultra Flow gates for Hermes Agent\n",
@@ -237,6 +244,10 @@ def render_all(root: Path = FLOW) -> dict[str, dict[str, str]]:
         if "agents" not in runtime.get("artifacts", {}):
             rendered[rid].update(prompts(runtime, flow, "agents"))
         rendered[rid].update(prompts(runtime, flow, "skills"))
+        if rid in ("codex", "gigacode") and "help.md" in flow["commands"]:
+            # These adapters expose prompts through skills instead of commands.
+            help_skill = {"help": flow["commands"]["help.md"]}
+            rendered[rid].update(prompts(runtime, {**flow, "skills": help_skill}, "skills"))
     return rendered
 
 

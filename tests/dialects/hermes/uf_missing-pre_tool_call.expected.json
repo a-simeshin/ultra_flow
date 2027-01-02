@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "hermes",
+ "tool": "write",
+ "input": {
+  "path": "src/allowed.txt",
+  "content": "hello"
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "local-571fdcc1c4a8be0b858dcbd6f17d4c02a8e29679bbd34fd2974e539da7d32a2a",
+ "prompt_id": "local-571fdcc1c4a8be0b858dcbd6f17d4c02a8e29679bbd34fd2974e539da7d32a2a:local-571fdcc1c4a8be0b858dcbd6f17d4c02a8e29679bbd34fd2974e539da7d32a2a:5c915a49",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

@@ -14,6 +14,8 @@ def stale(root: Path) -> list[str]:
     warnings = []
     for page in sorted((root / "docs/en").rglob("*.md")):
         rel = page.relative_to(root / "docs/en")
+        if rel.parts[0] == "reference":  # Generated in English for all locales.
+            continue
         source = last_commit(root, page)
         for lang in TWINS:
             twin = root / "docs" / lang / rel

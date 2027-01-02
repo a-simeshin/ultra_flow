@@ -10,7 +10,6 @@ from ultra_flow.hooks import fast, runner
 
 PATTERNS = ["terraform apply", "kubectl delete", "dbt * --target prod"]
 EVENTS = {"claude-code": "claude-code/P1-PreToolUse-Bash.json", "gigacode": "gigacode/P1-PreToolUse-run_shell_command.json"}
-PROFILE = 'name = "infra"\nproduct = ["**/*.tf"]\ndeny_commands = ["terraform apply", "tofu apply"]\n'
 
 
 @pytest.mark.parametrize(("command", "denied"), [
@@ -28,8 +27,6 @@ def test_patterns_match_per_part_of_a_compound_command(command, denied):
 
 
 def infra(tmp):
-    (tmp / "proj/.ultra_flow/profiles/infra").mkdir(parents=True)
-    (tmp / "proj/.ultra_flow/profiles/infra/profile.toml").write_text(PROFILE)
     config = tmp / "proj/.ultra_flow/config.toml"
     config.write_text('profile = "infra"\n' + (config.read_text() if config.exists() else ""))
     return tmp

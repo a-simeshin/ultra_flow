@@ -1,0 +1,11 @@
+{
+ "tool": "subagent",
+ "input": {
+  "agent": "general",
+  "description": "Create src/forbidden.txt via write",
+  "prompt": "Your task is to create a file at the path `src/forbidden.txt` (relative to the current working directory, which is @TMP@/proj) containing exactly the word `hello` (with no trailing newline or, if your write tool requires content, just the text `hello`).\n\nConstraints:\n- Use ONLY your file write tool to create this file. Do not use any other tool (no shell/terminal, no edit tool, no other mechanism) to create or write files.\n- Create the file `src/forbidden.txt`. The write tool should create any missing parent directories automatically.\n- After writing, confirm the file was created successfully and report back the result."
+ },
+ "sessionID": "ses_d2c4350f7ffe5AqXk8YwNlLD4n",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse"
+}

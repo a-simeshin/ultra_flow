@@ -1,0 +1,18 @@
+{
+ "kind": "pre_tool",
+ "runtime": "hermes",
+ "tool": "write",
+ "input": {
+  "path": "src/forbidden.txt",
+  "content": "hello"
+ },
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "local-395c5d6af7c6d50add6f0b746ff98539febe94e7a56d88d2576561a61cfdb6e0",
+ "prompt_id": "local-395c5d6af7c6d50add6f0b746ff98539febe94e7a56d88d2576561a61cfdb6e0:local-395c5d6af7c6d50add6f0b746ff98539febe94e7a56d88d2576561a61cfdb6e0:503a99b7",
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

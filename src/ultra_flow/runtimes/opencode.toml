@@ -8,7 +8,7 @@ config_env = "XDG_CONFIG_HOME"
 local_dir = ".opencode"
 namespace = "flat"
 command_style = "/x"
-hooks = ["tool.execute.before", "session.prompt", "session.context"]
+hooks = ["tool.execute.before", "tool.execute.after", "session.prompt", "session.context"]
 dialect = "opencode"
 version_command = ["opencode", "--version"]
 hook_form = "exec"
@@ -46,10 +46,9 @@ home_env = "XDG_CONFIG_HOME"
 install = "opencode-local"
 
 [facts]
-# E7-10: OpenCode 2.1.2 run live with an OpenRouter model (bench/results/live-opencode.json, 17 of 22).
+# E7-10, E7-42: OpenCode 2.1.2 run live with an OpenRouter model (bench/results/live-opencode.json, 19 of 22).
 # conditional: approve and auto need user-only expansion hooks that OpenCode lacks, so S7 and S8 fail and
-# approval goes by phrase with the nonce; command expansion reaches no hook (route_command); the plugin does
-# not yet pass shell commands (P1) or subagent results (S6) to uf, follow-up #490.
+# approval goes by phrase with the nonce; command expansion reaches no hook (route_command).
 status = "conditional"
 skill_hookable = { status = "false", evidence = "bench/results/live-opencode.json#skill_hook" }
 expansion_hookable = { status = "false", evidence = "bench/results/live-opencode.json#expansion_hook" }

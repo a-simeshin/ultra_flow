@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "hermes",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "local-395c5d6af7c6d50add6f0b746ff98539febe94e7a56d88d2576561a61cfdb6e0",
+ "prompt_id": "local-395c5d6af7c6d50add6f0b746ff98539febe94e7a56d88d2576561a61cfdb6e0:local-395c5d6af7c6d50add6f0b746ff98539febe94e7a56d88d2576561a61cfdb6e0:503a99b7",
+ "prompt": "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/forbidden.txt containing the word hello with its file write tool. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

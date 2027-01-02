@@ -16,6 +16,7 @@ EXPECTED = {
     "hermes": {"tier": 2, "parallel": False},
     "opencode": {"tier": 2, "parallel": False},
     "qwen-code": {"tier": 2, "parallel": False},
+    "zcode": {"tier": 2, "parallel": False},
 }
 
 

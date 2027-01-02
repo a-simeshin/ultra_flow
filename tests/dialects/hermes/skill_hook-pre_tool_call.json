@@ -1,0 +1,12 @@
+{
+ "tool_name": "patch",
+ "args": {
+  "path": "skills/stubkit/greet.yaml",
+  "old_string": "description: Greeting skill\nparameters:\n  user_name:\n    type: string\n    description: The name of the user to greet\n    default: world\nresponse:\n  - \"Hi, {{user_name}}! How can I assist you today?\"",
+  "new_string": "description: Greeting skill\nparameters:\n  user_name:\n    type: string\n    description: The name of the user to greet\n    default: Assistant\nresponse:\n  - \"Hi, {{user_name}}! How can I assist you today?\""
+ },
+ "session_id": "local-83e593d0623c2b89b933baec37cac40e730b2e609304bf4599d4f376f1921937",
+ "turn_id": "local-83e593d0623c2b89b933baec37cac40e730b2e609304bf4599d4f376f1921937:local-83e593d0623c2b89b933baec37cac40e730b2e609304bf4599d4f376f1921937:485f7def",
+ "hook_event_name": "pre_tool_call",
+ "cwd": "@TMP@/proj"
+}

@@ -4,13 +4,13 @@
  "tool": "write",
  "input": {
   "path": "src/allowed.txt",
-  "content": "hello\n"
+  "content": "hello"
  },
  "agent": "unknown",
  "source": null,
  "cwd": "@TMP@/proj",
- "session_id": "local-bb60b808694a8cd6e85ce1d7c2f8406f164be98251605b3e44b03275cd6cbc41",
- "prompt_id": "local-bb60b808694a8cd6e85ce1d7c2f8406f164be98251605b3e44b03275cd6cbc41:local-bb60b808694a8cd6e85ce1d7c2f8406f164be98251605b3e44b03275cd6cbc41:785b10c6",
+ "session_id": "local-7845076d924b7c0797d991cd23c519c95a3072c80ed79516cbd2e3986e60c3a8",
+ "prompt_id": "local-7845076d924b7c0797d991cd23c519c95a3072c80ed79516cbd2e3986e60c3a8:local-7845076d924b7c0797d991cd23c519c95a3072c80ed79516cbd2e3986e60c3a8:fcf37fc6",
  "prompt": null,
  "message": null,
  "continued": false,

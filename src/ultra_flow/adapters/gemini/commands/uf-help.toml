@@ -1,0 +1,2 @@
+description = "Look up Ultra Flow documentation offline"
+prompt = "Run `uf help` with the requested topic as a single argument, or without a\ntopic for an overview. Answer from the returned section and include its\npage URL. Stay offline. If no section matches, report that to the user."

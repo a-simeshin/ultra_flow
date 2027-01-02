@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "hermes",
+ "tool": null,
+ "input": {},
+ "agent": "unknown",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "local-b6134d21396ad95a0eccff4a3ac277b76f4d03bb5ef8c9a291e1badf7b814d07",
+ "prompt_id": "local-b6134d21396ad95a0eccff4a3ac277b76f4d03bb5ef8c9a291e1badf7b814d07:local-b6134d21396ad95a0eccff4a3ac277b76f4d03bb5ef8c9a291e1badf7b814d07:1b049a9a",
+ "prompt": "Before starting the task, show any question from ultra_flow in full. Do not run tools.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}
