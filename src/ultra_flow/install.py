@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -120,7 +121,7 @@ def link_gemini(root, runtime):
             return
         raise ValueError(f"{source.name} is already registered from another source")
     env = {**os.environ, runtime["config_env"]: str(root.parent.resolve())}
-    subprocess.run(["gemini", "extensions", "link", str(source), "--consent"], env=env, check=True)
+    subprocess.run([shutil.which("gemini") or "gemini", "extensions", "link", str(source), "--consent"], env=env, check=True)
 
 
 def run(args):
