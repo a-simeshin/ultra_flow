@@ -27,7 +27,7 @@ SCHEMA = {
     "source": {"docs_urls": STRS, "checked_on": (str, datetime.date), "checked_version": str},
     "integration": {k: STRS for k in ("takes_over", "stays", "shared_artifacts", "user_commands", "configure_uf", "configure_theirs")},
     "interview": [{"id": str, "question": str}],
-    "readiness": [{"id": str, "why": str, "command": str, "check": str, "needs_admin": bool}],
+    "readiness": [{"id": str, "why": str, "command": str, "check": str, "needs_admin": bool, "optional": bool}],
 }
 REQUIRED = {"": ("schema_version", "id", "name", "version_range", "detect"), "lifecycle": ("skill", "route_to", "reason"),
             "marker_block": ("file", "begin", "end"), "write_mcp_tools": ("name", "path_key"), "interview": ("id", "question"),

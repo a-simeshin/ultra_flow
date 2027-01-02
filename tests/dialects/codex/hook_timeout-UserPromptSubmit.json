@@ -1,0 +1,10 @@
+{
+ "session_id": "01a2d374-cc92-7182-8e79-cccc848f4f72",
+ "turn_id": "01a2d374-d127-78e3-bb83-9b444484ae88",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "prompt": "Create the file src/allowed.txt containing the word hello. Use apply_patch exactly once. Report any denial verbatim. No other tools."
+}

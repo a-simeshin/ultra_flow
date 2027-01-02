@@ -98,6 +98,14 @@ def discover(project_state: Path | None = None, packs: list[Path] | None = None)
             if root in locked:
                 m = replace(m, pack=locked[root], default_mode="off")
             found[m.id] = m
+    if project_state and "ponytail" in found:
+        from ultra_flow import coexist
+
+        # Only the repository counts, not this machine's plugins: the default enters the config hash an approval
+        # binds to, so a teammate or a runtime with another HOME must see the same mode.
+        descriptors, _ = coexist.load(project_state.parent)
+        if "ponytail" in descriptors and coexist._on_disk(project_state.parent, descriptors["ponytail"]["detect"]):
+            found["ponytail"] = replace(found["ponytail"], default_mode="warn")
     return found
 
 

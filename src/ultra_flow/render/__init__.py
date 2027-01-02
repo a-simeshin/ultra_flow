@@ -121,8 +121,8 @@ def codex(runtime: dict, flow: dict) -> dict[str, str]:
         event = native_event(runtime, h["kind"])
         if event not in runtime["hooks"]:
             continue
-        tools = [t for t in h.get("tools", []) if t in ("write", "edit", "skill")]
-        if h.get("tools") and not tools:
+        names = matcher(runtime, h.get("tools", []))  # shell (profile deny_commands) and agent (S6 check) too
+        if h.get("tools") and not names:
             continue
         command = f"uf hook codex {event}"
         handler = {"type": "command", "command": command, "timeout": h["timeout"]}
@@ -131,9 +131,9 @@ def codex(runtime: dict, flow: dict) -> dict[str, str]:
             handler["command"] += " || exit 2"
             handler["commandWindows"] = command + "; if (-not $?) { exit 2 }"
         group = {"hooks": [handler]}
-        if tools:
-            group["matcher"] = f"^({matcher(runtime, tools)})$"
-        hooks[event] = [group]
+        if h.get("tools"):
+            group["matcher"] = f"^({names})$"
+        hooks.setdefault(event, []).append(group)
     out = {runtime["artifacts"]["hooks"]: dump({"hooks": hooks})}
     for path, text in prompts(runtime, flow, "agents").items():
         _, header, body = text.split("---", 2)
@@ -180,7 +180,39 @@ def hermes(runtime: dict, flow: dict) -> dict[str, str]:
     }
 
 
-FORMATTERS = {"codex": codex, "claude-code": claude_code, "gigacode": gigacode, "hermes": hermes, "opencode": opencode, "qwen-code": gigacode}
+def gemini(runtime: dict, flow: dict) -> dict[str, str]:
+    layout = runtime["artifacts"]
+    hooks: dict[str, list] = {}
+    events = {kind: name for name, kind in dialects.get(runtime["dialect"]).KINDS.items() if name in runtime["hooks"]}
+    for h in flow["hooks"]:
+        if not (event := events.get(h["kind"])):
+            continue
+        command = f"uf hook {runtime['id']} {event}"
+        if h["fail_closed"]:
+            command += " || exit 2"
+        handler = {"type": "command", "command": command, "timeout": h["timeout"] * 1000}
+        group = {"hooks": [handler]}
+        if h.get("tools"):
+            if not (names := matcher(runtime, h["tools"])):
+                continue
+            group["matcher"] = f"^({names})$"
+        hooks.setdefault(event, []).append(group)
+    files = {
+        layout["manifest"]: dump({"name": Path(layout["directory"]).name, "version": __version__}),
+        layout["hooks"]: dump({"hooks": hooks}),
+    }
+    # Only ordinary prompts can be represented by Gemini custom commands.
+    for path, text in prompts(runtime, flow, "commands").items():
+        _, header, body = text.split("---", 2) if text.startswith("---") else ("", "", text)  # front matter is optional
+        if "disable-model-invocation: true" in header:
+            continue
+        description = next((line.removeprefix("description: ") for line in header.splitlines() if line.startswith("description: ")), None)
+        command = layout["commands"].replace("*", Path(path).stem)
+        files[command] = (f"description = {json.dumps(description)}\n" if description else "") + f"prompt = {json.dumps(body.strip())}\n"
+    return files
+
+
+FORMATTERS = {"gemini": gemini, "codex": codex, "claude-code": claude_code, "gigacode": gigacode, "hermes": hermes, "opencode": opencode, "qwen-code": gigacode}
 
 
 def load_flow(root: Path = FLOW) -> dict:

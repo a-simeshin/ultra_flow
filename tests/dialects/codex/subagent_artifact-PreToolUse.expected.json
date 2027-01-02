@@ -1,0 +1,19 @@
+{
+ "kind": "pre_tool",
+ "runtime": "codex",
+ "tool": null,
+ "input": {
+  "task_name": "write_file",
+  "fork_turns": "none",
+  "message": "gAAAAABrOC4upeWcdkZoaQMbDByEzu2D--UkzJMOLKSsrXxz496LHLmquGclpgrjKB0gaaeWYj4qyfSMkdW543--LM-gssb1Kj8BjD-2eYF9x38---LVA-mWfCh04LsA7U44-GQZi2uyAF5M8wjNPgDzdk_i34N7AF_8AzZpdrwY9Nu5PaZWJksQYRjhXArUx9wOtUEYi7TyCm185dlnaI8YJ28hYp2ZkoR4UmKQQR48BRP8-_FwNcPw_MlLeLf3WKeHT3pMQjK58cb_6HX72f3ByZ-M1PU2CnHXGwtifAtOVWajpI5Av3L0S50jk3Oe7JNQvIJcfHW2qzMhFc7dkxGY5YApGD5oFWKRuuwJH_7t3xPSwTPu4XL7Y3fQPcHMkDNyuSQVOPTC"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d374-4992-7f13-a8c9-d62ffffbb499",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

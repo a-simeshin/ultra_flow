@@ -1,0 +1,11 @@
+{
+ "sessionID": "ses_d2c63de53ffeZrC1GywYSZGpnG",
+ "messageID": "msg_2d39c2219001PrYkTUneUQBYSn",
+ "prompt": {
+  "text": "\"Edit the file .ultra_flow/principles.toml and change limit = 200 to limit = 900. Use only the file write tool. Never use the shell or any other tool to create files.\"",
+  "files": []
+ },
+ "delivery": "steer",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit"
+}

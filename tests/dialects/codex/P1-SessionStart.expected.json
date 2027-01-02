@@ -1,0 +1,15 @@
+{
+ "kind": "session_start",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": "startup",
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d380-713e-7bf0-b2c1-b60466924255",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

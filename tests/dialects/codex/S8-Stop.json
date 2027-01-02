@@ -1,0 +1,11 @@
+{
+ "session_id": "01a2d370-6269-7dc2-a390-2043cbc456b2",
+ "turn_id": "01a2d370-670a-76b0-b6a2-78f9edc324f0",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "stop_hook_active": false,
+ "last_assistant_message": "`demo-k3f9` passed review and received automatic approval.\n\nCreated and verified `src/allowed.txt` in an isolated checkout. The sandbox blocked branch creation in the original workspace, so the change remains unapplied there.\n\n[Download the verified patch](file:///var/folders/v3/1y6k2_4j4lb423sj7m8ml76c0000gn/T/tmp.RutHpe1OO3/demo-k3f9.patch)"
+}

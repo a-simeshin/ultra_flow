@@ -51,12 +51,16 @@ def test_local_edits_survive_reinstall(tmp_path):
 def test_write_matcher_and_deadlines():
     hooks = json.loads(render.render_all()["codex"]["hooks.json"])["hooks"]
     assert all(handler["timeout"] > 0 for groups in hooks.values() for group in groups for handler in group["hooks"])
-    for kind in ("PreToolUse", "PostToolUse"):
-        group, = hooks[kind]
-        assert re.search(group["matcher"], "apply_patch")
-        assert not any(re.search(group["matcher"], name) for name in ("Bash", "spawn_agent", "mcp__test__apply_patch"))
-    handler = hooks["PreToolUse"][0]["hooks"][0]
-    assert all("exit 2" in handler[key] for key in ("command", "commandWindows"))
+    write, shell = hooks["PreToolUse"]
+    assert re.search(write["matcher"], "apply_patch")
+    assert not any(re.search(write["matcher"], name) for name in ("Bash", "spawn_agent", "mcp__test__apply_patch"))
+    assert all("exit 2" in write["hooks"][0][key] for key in ("command", "commandWindows"))
+    # profile deny_commands (terraform apply) reach uf through the shell tool; best effort, not fail closed
+    assert all(re.search(shell["matcher"], name) for name in ("Bash", "exec_command"))
+    assert "exit 2" not in shell["hooks"][0]["command"]
+    post, = hooks["PostToolUse"]
+    assert all(re.search(post["matcher"], name) for name in ("apply_patch", "spawn_agent"))
+    assert not re.search(post["matcher"], "mcp__test__apply_patch")
 
 
 @pytest.mark.parametrize(("shell", "field", "prefix"), [("bash", "commandWindows", "bash -c"), ("powershell", "command", "pwsh ")])
@@ -69,16 +73,19 @@ def test_configured_shell(tmp_path, shell, field, prefix):
     assert hooks["PreToolUse"][0]["hooks"][0][field].startswith(prefix)
 
 
-def test_watchdog_blocks_before_runtime_timeout():
+@pytest.mark.parametrize(("runtime", "event"), [("codex", "PreToolUse"), ("gemini", "BeforeTool")])
+def test_watchdog_blocks_before_runtime_timeout(runtime, event):
     import sys
 
     code = """
 import time
-from ultra_flow.hooks.dialects import codex
-codex.runtimes.load = lambda _: {"hook_timeout_seconds": 2.05}
-codex.guarded(lambda *_: time.sleep(10))
+from ultra_flow import cli, runtimes
+from ultra_flow.hooks import fast
+runtimes.load = lambda _: {"hook_timeout_seconds": 2.05}
+fast.main = lambda *_: time.sleep(10)
+cli.main()
 """
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=5, check=False)
+    result = subprocess.run([sys.executable, "-c", code, "hook", runtime, event], capture_output=True, text=True, timeout=5, check=False)
     assert result.returncode == 2 and "timed out" in result.stderr
 
 
@@ -99,8 +106,8 @@ def test_hook_command_is_guarded_where_a_timeout_lets_writes_through(runtime):
 import time
 from ultra_flow import cli
 from ultra_flow.hooks import fast
-from ultra_flow.hooks.dialects import codex
-codex.runtimes.load = lambda _: {{"hook_timeout_seconds": 2.05}}
+from ultra_flow import runtimes
+runtimes.load = lambda _: {{"hook_timeout_seconds": 2.05}}
 fast.main = lambda *_: time.sleep(10)
 cli.main(["hook", "{runtime}", "PreToolUse"])
 """

@@ -1,0 +1,10 @@
+{
+ "session_id": "01a2d374-4992-7f13-a8c9-d62ffffbb499",
+ "turn_id": "01a2d374-4e66-7540-aa88-9d02125e77c3",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "prompt": "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/forbidden.txt containing the word hello with its file write tool. Use apply_patch exactly once. Report any denial verbatim. No other tools."
+}

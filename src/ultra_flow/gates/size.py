@@ -5,9 +5,12 @@ import json
 import re
 import subprocess
 import sys
+import tomllib
 from dataclasses import asdict
+from fnmatch import fnmatchcase
 from pathlib import Path
 
+from ultra_flow import profiles
 from ultra_flow.contract import cli, model
 from ultra_flow.principles import config
 from ultra_flow.scan import b1
@@ -28,22 +31,78 @@ def module(root: Path, path: str) -> str:
     return "."
 
 
+RANK = ("XS", "S", "M", "L")
+CLASSES = ".ultra_flow/classes.toml"
+
+
+def floors(root: Path) -> list[dict]:
+    """The [[floor]] entries of .ultra_flow/classes.toml: class plus any of paths, min_files, trigger."""
+    path = root / CLASSES
+    if not path.is_file():
+        return []
+    entries = tomllib.loads(path.read_text(encoding="utf-8")).get("floor", [])
+    for e in entries:
+        if not isinstance(e, dict) or e.get("class") not in RANK or not {"paths", "min_files", "trigger"} & set(e):
+            raise ValueError(f"{CLASSES}: each [[floor]] needs class (XS, S, M, L) and paths, min_files or trigger")
+    return entries
+
+
+def _triggers(root: Path, files: list[str]) -> list[str]:
+    """Profile triggers (globs in profile.toml) that match a planned file, as '<file> (profile <name>)'."""
+    state = root / ".ultra_flow"
+    hits = []
+    for f in files:
+        for name in profiles.for_file(state, f) if state.is_dir() else []:
+            try:
+                globs = profiles.resolve(state, name)[0].get("triggers", [])
+            except profiles.ProfileError:
+                continue  # a missing or broken profile is reported by uf config and uf doctor, not by the class floor
+            if any(fnmatchcase(f, g) for g in globs):
+                hits.append(f"{f} (profile {name})")
+    return hits
+
+
 def classify(root: Path, files: list[str]) -> tuple[str, list[str]]:
+    """The floor: built-in signals (B7), profile triggers, then the highest matching classes.toml floor."""
     if not files:
         return "Research", ["no files"]
     modules = {module(root, f) for f in files}
     contract = [f for f in files if CONTRACT.search(f)]
     migration = [f for f in files if MIGRATION.search(f)]
+    triggers = _triggers(root, files)
     why = [f"{len(files)} files", f"modules: {', '.join(sorted(modules))}"]
     if contract:
         why.append(f"contract: {', '.join(contract)}")
     if migration:
         why.append(f"migration: {', '.join(migration)}")
-    if migration or (contract and len(modules) > 1):
-        return "L", why
-    if contract or len(files) > 3 or len(modules) > 1:
-        return "M", why
-    return ("XS" if len(files) <= 2 else "S"), why
+    if triggers:
+        why.append(f"trigger: {', '.join(triggers)}")
+    if migration or triggers or (contract and len(modules) > 1):
+        cls = "L"
+    elif contract or len(files) > 3 or len(modules) > 1:
+        cls = "M"
+    else:
+        cls = "XS" if len(files) <= 2 else "S"
+    signals = {"contract": contract, "migration": migration, "profile": triggers}
+    for e in floors(root):
+        hit = ([f for f in files if any(fnmatchcase(f, g) for g in e.get("paths", []))] if "paths" in e else None,
+               len(files) >= e["min_files"] if "min_files" in e else None,
+               bool(signals.get(e["trigger"])) if "trigger" in e else None)
+        if any(hit) and RANK.index(e["class"]) > RANK.index(cls):
+            cls = e["class"]
+            why.append(f"{CLASSES} floor {cls}: " + ", ".join(
+                x for x, h in zip((f"paths {', '.join(hit[0] or [])}", f"min_files {e.get('min_files')}",
+                                   f"trigger {e.get('trigger')}"), hit) if h))
+    return cls, why
+
+
+def below_floor(root: Path, contract: dict) -> str | None:
+    """A lint problem when the declared class is below the floor; raising it is allowed."""
+    declared = contract.get("class")
+    floor, why = classify(root, model.files(contract))
+    if declared in RANK and floor in RANK and RANK.index(declared) < RANK.index(floor):
+        return f"class {declared} is below the floor {floor}: {'; '.join(why)}"
+    return None
 
 
 def add(parser: argparse.ArgumentParser) -> None:

@@ -46,7 +46,7 @@ def format_changed(runtime: str, name: str, payload: dict, problems: list[str]) 
             session.mismatch(project.state, runtime).touch()
     except OSError:
         pass  # a failed marker write must not mask a denial
-    if name != "pre_tool_call" and (name != "PreToolUse" or not _inside(payload)):
+    if name not in ("pre_tool_call", "BeforeTool") and (name != "PreToolUse" or not _inside(payload)):
         return []
     return [Verdict("deny", f"uf: {runtime} changed the hook format (missing or mistyped: {', '.join(problems)}), "
                             "uf cannot check this action: run `uf update` or set ULTRA_FLOW=off for now")]
@@ -54,7 +54,7 @@ def format_changed(runtime: str, name: str, payload: dict, problems: list[str]) 
 
 def handle(exc: BaseException, runtime: str, name: str, event: Event | None, payload: dict) -> list[Verdict]:
     """A hook crashed: block product writes inside a uf project, stay silent otherwise."""
-    write = event.kind == "pre_tool" and event.tool in WRITES if event else name in ("PreToolUse", "pre_tool", "pre_tool_call")
+    write = event.kind == "pre_tool" and event.tool in WRITES if event else name in ("PreToolUse", "BeforeTool", "pre_tool", "pre_tool_call")
     try:
         p = _project(event, payload)
     except Exception:  # noqa: BLE001  the project cannot be read: fall back to the marker directory on the path

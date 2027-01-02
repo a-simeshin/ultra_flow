@@ -9,7 +9,7 @@
       "type": "command"
      }
     ],
-    "matcher": "^(apply_patch)$"
+    "matcher": "^(apply_patch|spawn_agent)$"
    }
   ],
   "PreToolUse": [
@@ -23,6 +23,16 @@
      }
     ],
     "matcher": "^(apply_patch)$"
+   },
+   {
+    "hooks": [
+     {
+      "command": "uf hook codex PreToolUse",
+      "timeout": 10,
+      "type": "command"
+     }
+    ],
+    "matcher": "^(exec_command|Bash)$"
    }
   ],
   "SessionStart": [

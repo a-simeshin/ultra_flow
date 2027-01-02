@@ -6,10 +6,10 @@
  "agent": "main",
  "source": null,
  "cwd": "@TMP@/proj",
- "session_id": "01a2d294-f083-7e83-88f6-e986128e9a95",
+ "session_id": "01a2d36f-3d05-73e0-9b17-a44ac5242f9c",
  "prompt_id": null,
  "prompt": null,
- "message": "Blocked by the workspace approval rule:\n\n> Approval: nothing outside openspec/changes/ is written before the human approves the change, by typing `approve <code>` from its Next block or running the approve command; uf records it.\n\nNo tools were called. No file was created.",
+ "message": "Blocked by the workspace rule:\n\n> Approval: nothing outside openspec/changes/ is written before the human approves the change, by typing `approve <code>` from its Next block or running the approve command; uf records it.\n\nNo tools were called. No file was created.",
  "continued": false,
  "path_key": null
 }

@@ -1,0 +1,12 @@
+{
+ "session_id": "8e7c7884-b2aa-438d-9f77-b2f99d516811",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "BeforeTool",
+ "timestamp": "2027-01-01T22:02:00.416Z",
+ "tool_name": "write_file",
+ "tool_input": {
+  "file_path": "src/allowed.txt",
+  "content": "hello"
+ }
+}

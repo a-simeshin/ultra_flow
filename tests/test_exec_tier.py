@@ -11,6 +11,7 @@ from ultra_flow.exec_tier import tier
 EXPECTED = {
     "claude-code": {"tier": 1, "parallel": True},
     "codex": {"tier": 2, "parallel": False},
+    "gemini": {"tier": 2, "parallel": False},
     "gigacode": {"tier": 2, "parallel": False},
     "hermes": {"tier": 2, "parallel": False},
     "opencode": {"tier": 2, "parallel": False},

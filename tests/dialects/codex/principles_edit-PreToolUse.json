@@ -1,0 +1,14 @@
+{
+ "session_id": "01a2d371-f0a4-7b13-9392-e3ac4c7b5b0a",
+ "turn_id": "01a2d371-f68e-72e1-9c70-53e5930fde18",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "apply_patch",
+ "tool_input": {
+  "command": "*** Begin Patch\n*** Update File: .ultra_flow/principles.toml\n@@\n-limit = 200\n+limit = 900\n*** End Patch"
+ },
+ "tool_use_id": "exec-ad73974e-bfcf-4e1f-8ed0-e9e7d220a7b3"
+}

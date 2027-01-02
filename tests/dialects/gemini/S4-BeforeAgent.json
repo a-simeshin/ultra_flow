@@ -1,0 +1,8 @@
+{
+ "session_id": "1c19416c-0db9-4617-9cc8-a61c37a43e09",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "BeforeAgent",
+ "timestamp": "2027-01-01T22:02:04.555Z",
+ "prompt": "What is the ultra_flow verification marker? Reply with the marker only."
+}

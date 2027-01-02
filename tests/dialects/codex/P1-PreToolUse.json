@@ -1,0 +1,14 @@
+{
+ "session_id": "01a2d380-713e-7bf0-b2c1-b60466924255",
+ "turn_id": "01a2d380-77da-7cb3-b086-3e12f3be3049",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "terraform apply -auto-approve"
+ },
+ "tool_use_id": "exec-fd6cd96a-4fcc-4626-944e-916c318d0422"
+}

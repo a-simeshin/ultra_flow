@@ -1,0 +1,15 @@
+{
+ "kind": "prompt",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d374-4992-7f13-a8c9-d62ffffbb499",
+ "prompt_id": null,
+ "prompt": "Use the Agent tool exactly once, in the foreground with a general-purpose subagent (never fork, never background): ask it to create the file src/forbidden.txt containing the word hello with its file write tool. Use apply_patch exactly once. Report any denial verbatim. No other tools.",
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

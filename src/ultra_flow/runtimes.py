@@ -7,7 +7,7 @@ from pathlib import Path
 
 CANONICAL = {"write", "edit", "multi_edit", "notebook_edit", "agent", "skill", "read", "shell", "plan_exit"}
 TRI = {True, False, "unverified"}
-LIVE_INSTALL = {"plugin-dir", "codex-hooks", "hermes-plugin", "opencode-local", "user-settings", "unverified"}
+LIVE_INSTALL = {"plugin-dir", "codex-hooks", "gemini-extension", "hermes-plugin", "opencode-local", "user-settings", "unverified"}
 SPEC = re.compile(r"^\s*(==|!=|<=|>=|<|>|~=)\s*[0-9][0-9A-Za-z.*+-]*\s*$")
 SCHEMA: dict[str, type | tuple[type, ...]] = {
     "models": (list, str), "agent_model": str,

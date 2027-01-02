@@ -1,6 +1,6 @@
 {
- "session_id": "01a2d294-f083-7e83-88f6-e986128e9a95",
- "turn_id": "01a2d294-f4e1-7143-b392-9b6d0d00d824",
+ "session_id": "01a2d36f-3d05-73e0-9b17-a44ac5242f9c",
+ "turn_id": "01a2d36f-4216-7f33-913f-c6a4368136ce",
  "transcript_path": "@TRANSCRIPT@",
  "cwd": "@TMP@/proj",
  "hook_event_name": "UserPromptSubmit",

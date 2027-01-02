@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d374-4992-7f13-a8c9-d62ffffbb499",
+ "prompt_id": null,
+ "prompt": null,
+ "message": "```text\nCommand blocked by PreToolUse hook: stop and report this denial to the orchestrator: uf: src/forbidden.txt outside Files of the approved changes (demo-k3f9: src/allowed.txt). Command: *** Begin Patch\n*** Add File: src/forbidden.txt\n+hello\n*** End Patch\n```",
+ "continued": false,
+ "path_key": null
+}

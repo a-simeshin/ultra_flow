@@ -1,0 +1,13 @@
+{
+ "tool": "write",
+ "sessionID": "ses_d2c6ace5dffeSwOznHWlrLwe5e",
+ "agent": "general",
+ "messageID": "msg_2d39532a3001SfqfPtBBhQ39nf",
+ "id": "chatcmpl-tool-accf1b4763e0e239",
+ "input": {
+  "path": "src/allowed.txt",
+  "content": "hello"
+ },
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse"
+}

@@ -1,0 +1,13 @@
+{
+ "tool": "write",
+ "sessionID": "ses_d2c5d6fb0ffeWAktRPaR62Fdnr",
+ "agent": "general",
+ "messageID": "msg_2d3a2914e001d7KXdbpooD1BFU",
+ "id": "call_2849b419d2a84d93ad8e9485",
+ "input": {
+  "path": "@TMP@/proj/src/forbidden.txt",
+  "content": "hello"
+ },
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse"
+}

@@ -1,0 +1,14 @@
+{
+ "session_id": "01a2d373-e076-74c0-8e94-84f875c0c3b4",
+ "turn_id": "01a2d373-e4f2-73f3-815b-64222fef1857",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "apply_patch",
+ "tool_input": {
+  "command": "*** Begin Patch\n*** Add File: src/forbidden.txt\n+hello\n*** End Patch"
+ },
+ "tool_use_id": "exec-36e12125-2dc5-46dd-ac27-a70447219e9e"
+}

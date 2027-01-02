@@ -1,0 +1,11 @@
+{
+ "session_id": "01a2d373-8276-7151-812e-1c5782e4e067",
+ "turn_id": "01a2d373-87e4-7170-8277-58ffd121db93",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "stop_hook_active": false,
+ "last_assistant_message": "\ud83d\udc4b \u041a\u043e\u043c\u0430\u043d\u0434\u0430 `/stubkit:wave` \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0430 \u0432 \u044d\u0442\u043e\u0439 \u0441\u0435\u0441\u0441\u0438\u0438.\n\nUltra Flow \u0430\u043a\u0442\u0438\u0432\u0435\u043d. \u041c\u0430\u0440\u043a\u0435\u0440 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 \u2014 `UF-MARK-7Q2Z`."
+}

@@ -1,0 +1,17 @@
+{
+ "kind": "post_tool",
+ "runtime": "codex",
+ "tool": "shell",
+ "input": {
+  "command": "uf next; ls -la; cat @HOME@/.agents/skills/wiki-read/SKILL.md | head -50; find . -iname '*wave*' -o -name AGENTS.md"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d373-8276-7151-812e-1c5782e4e067",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

@@ -149,9 +149,13 @@ def resolve(p: project.Project, catalog: dict, file: str) -> tuple[Path, list[st
                     break
         else:
             directory, names = Path("."), ["unknown"]
+    return directory, names, effective_stack(names, catalog), entry
+
+
+def effective_stack(names, catalog):
     layers = [layer for name in names if name in catalog for layer in (*catalog[name].inherited, catalog[name].root)]
-    stack = load(*dict.fromkeys(layers))
-    return directory, names, stack, entry
+    return load(*dict.fromkeys(layers))
+
 
 
 def native_commands(commands: dict) -> dict:

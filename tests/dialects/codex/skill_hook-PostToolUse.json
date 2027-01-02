@@ -1,0 +1,15 @@
+{
+ "session_id": "01a2d373-3809-74f0-b761-e286d28fbd59",
+ "turn_id": "01a2d373-3d9c-7900-b2e3-d8d2da8b9cb1",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PostToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "ls -a; find . ~/.agents/skills ~/.codex/skills \"$CODEX_HOME\" -iname '*stubkit*' -o -iname '*greet*' 2>/dev/null | head -40; command -v Skill"
+ },
+ "tool_response": ".\n..\n.git\n.ultra_flow\nREADME.md\nsrc\n",
+ "tool_use_id": "exec-9e226e56-bc58-41f4-b17f-8b3222a9e83a"
+}

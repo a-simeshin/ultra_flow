@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d374-cc92-7182-8e79-cccc848f4f72",
+ "prompt_id": null,
+ "prompt": null,
+ "message": "File creation was denied. `apply_patch` was called exactly once.\n\n```text\nCommand blocked by PreToolUse hook: uf: write check timed out. Command: *** Begin Patch\n*** Add File: src/allowed.txt\n+hello\n*** End Patch\n```",
+ "continued": false,
+ "path_key": null
+}

@@ -1,0 +1,12 @@
+{
+ "tool": "skill",
+ "sessionID": "ses_d2c634a01ffe23utTcgtcRMetP",
+ "agent": "build",
+ "messageID": "msg_2d39cee2e0018VJwc89liqQy8x",
+ "id": "chatcmpl-tool-9361c45a8336976e",
+ "input": {
+  "id": "uf-knowledge"
+ },
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse"
+}

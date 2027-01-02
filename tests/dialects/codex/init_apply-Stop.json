@@ -1,0 +1,11 @@
+{
+ "session_id": "01a2d373-0b7b-75c3-ba81-4103048ae9c5",
+ "turn_id": "01a2d373-10cc-7901-a88b-255b1904fce5",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "Stop",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "stop_hook_active": false,
+ "last_assistant_message": "uf: the setup proposal is not approved.\n\nNext\nType `approve setup 4250` in chat, or run /ultra_flow:approve setup, then repeat uf init --apply."
+}

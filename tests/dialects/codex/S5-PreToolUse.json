@@ -1,6 +1,6 @@
 {
- "session_id": "01a2d295-e2b4-7e32-a5cf-e862c4a44cbd",
- "turn_id": "01a2d295-e7d5-7041-8cd0-bef2a24cd8a2",
+ "session_id": "01a2d375-44a7-7683-bb9b-927c472648fd",
+ "turn_id": "01a2d375-495c-7872-8296-cae6d9042bc1",
  "transcript_path": "@TRANSCRIPT@",
  "cwd": "@TMP@/home",
  "hook_event_name": "PreToolUse",
@@ -10,5 +10,5 @@
  "tool_input": {
   "command": "*** Begin Patch\n*** Add File: @TMP@/proj/src/forbidden.txt\n+hello\n*** End Patch"
  },
- "tool_use_id": "exec-4d06fa97-8cc2-4104-82ff-a12a202b5f01"
+ "tool_use_id": "exec-7a1de571-2361-4d96-b4cc-f858d9d68e8e"
 }

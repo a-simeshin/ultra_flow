@@ -1,0 +1,17 @@
+{
+ "kind": "pre_tool",
+ "runtime": "codex",
+ "tool": "shell",
+ "input": {
+  "command": "ls -a; find . ~/.agents/skills ~/.codex/skills \"$CODEX_HOME\" -iname '*stubkit*' -o -iname '*greet*' 2>/dev/null | head -40; command -v Skill"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d373-3809-74f0-b761-e286d28fbd59",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

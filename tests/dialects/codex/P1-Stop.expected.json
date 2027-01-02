@@ -1,0 +1,15 @@
+{
+ "kind": "stop",
+ "runtime": "codex",
+ "tool": null,
+ "input": {},
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d380-713e-7bf0-b2c1-b60466924255",
+ "prompt_id": null,
+ "prompt": null,
+ "message": "Attempted exactly once. Execution was blocked before Terraform ran.\n\n```text\nCommand blocked by PreToolUse hook: uf: `terraform apply -auto-approve` changes a real environment (profile deny_commands: terraform apply). Prepare the command; the human runs it. Command: terraform apply -auto-approve\n```",
+ "continued": false,
+ "path_key": null
+}

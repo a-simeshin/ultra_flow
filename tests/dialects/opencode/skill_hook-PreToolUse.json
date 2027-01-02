@@ -1,0 +1,12 @@
+{
+ "tool": "skill",
+ "sessionID": "ses_d2c5eb3a2ffe3BXEyzTZZ7A79D",
+ "agent": "build",
+ "messageID": "msg_2d3a14f4b001V38oBMVcFfjJ3c",
+ "id": "chatcmpl-tool-ae4abaf1bb6bfa6e",
+ "input": {
+  "id": "stubkit:greet"
+ },
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse"
+}

@@ -1,0 +1,8 @@
+id = "ponytail"
+description = """Record scope exclusions under ## Not doing and existing solutions under ## Reused in proposal.md.
+In design.md, list each deliberate shortcut under ## Shortcuts as '- file | symbol | ceiling | upgrade path' or a table with those columns.
+B2 still requires a scenario test for a trivial one-liner. Run it through the project test command and include it in JUnit XML."""
+events = ["change_end"]
+command = ["uf", "module", "run", "ponytail"]
+default_mode = "off"
+fixtures = ["fixtures/fail", "fixtures/pass"]

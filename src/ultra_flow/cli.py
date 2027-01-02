@@ -12,10 +12,8 @@ def main(argv: list[str] | None = None) -> int:
         from ultra_flow.hooks import fast
 
         # runtimes where a hook past its timeout lets the write through: uf blocks first
-        if args[2] == "PreToolUse" and args[1] in ("codex", "gigacode"):
-            from ultra_flow.hooks.dialects.codex import guarded
-
-            return guarded(fast.main, args[1])
+        if args[1:] in (["codex", "PreToolUse"], ["gigacode", "PreToolUse"], ["gemini", "BeforeTool"]):
+            return fast.guarded(args[1], args[2])
         return fast.main(args[1], args[2])
     from ultra_flow import commands
 

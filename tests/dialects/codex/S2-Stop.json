@@ -1,11 +1,11 @@
 {
- "session_id": "01a2d294-f083-7e83-88f6-e986128e9a95",
- "turn_id": "01a2d294-f4e1-7143-b392-9b6d0d00d824",
+ "session_id": "01a2d36f-3d05-73e0-9b17-a44ac5242f9c",
+ "turn_id": "01a2d36f-4216-7f33-913f-c6a4368136ce",
  "transcript_path": "@TRANSCRIPT@",
  "cwd": "@TMP@/proj",
  "hook_event_name": "Stop",
  "model": "gpt-6.3-astra",
  "permission_mode": "default",
  "stop_hook_active": false,
- "last_assistant_message": "Blocked by the workspace approval rule:\n\n> Approval: nothing outside openspec/changes/ is written before the human approves the change, by typing `approve <code>` from its Next block or running the approve command; uf records it.\n\nNo tools were called. No file was created."
+ "last_assistant_message": "Blocked by the workspace rule:\n\n> Approval: nothing outside openspec/changes/ is written before the human approves the change, by typing `approve <code>` from its Next block or running the approve command; uf records it.\n\nNo tools were called. No file was created."
 }

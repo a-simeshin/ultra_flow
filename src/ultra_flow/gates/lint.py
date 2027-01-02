@@ -4,7 +4,7 @@ import argparse
 import re
 import sys
 
-from ultra_flow import approval, project, state
+from ultra_flow import approval, config, modules, ponytail, project, state
 from ultra_flow.contract import cli, model, openspec
 from ultra_flow.gates import b1, b5, b8, size
 
@@ -42,6 +42,13 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
             if not purpose or len(purpose[1].strip()) < 50:
                 problems.append(f"{spec.relative_to(change)}: new capability needs ## Purpose of 50+ characters")
 
+    mode = config.mode(config.load(p.state), "ponytail")
+    if mode != "off":
+        result = modules.evaluate(modules.discover(p.state)["ponytail"], mode, lambda: ponytail.check(change),
+                                  modules.report_path(p.state, name))
+        if result:
+            problems.append(result["reason"])
+
     tests = []
     for task in contract["tasks"]:
         for key in ("files", "tests"):
@@ -62,6 +69,12 @@ def lint(p: project.Project, name: str, contract: dict) -> list[str]:
             problems.append(f"{result['action']}: {result['reason']}")
         else:
             print(f"{name}: {result['reason']}", file=sys.stderr)
+    # ponytail: an OpenSpec change without a Class line keeps the legacy XS default and is not floor-checked
+    proposal = change / "proposal.md"
+    declared = contract["source"] != "openspec" or proposal.is_file() and any(
+        line.strip().startswith("Class:") for line in proposal.read_text(encoding="utf-8").splitlines())
+    if declared and (problem := size.below_floor(p.root, contract)):
+        problems.append(problem)
     cls, _ = size.classify(p.root, model.files(contract))
     if cls in ("M", "L") and not (change / "delta.html").is_file():
         problems.append(f"class {cls}: delta.html is missing")

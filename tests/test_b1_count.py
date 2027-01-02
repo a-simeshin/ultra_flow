@@ -142,3 +142,39 @@ def test_untracked_files_count_in_the_working_tree(repo):
     write(repo, "tests/test_new.py", "assert True\n")
     report = count(repo, base, None, {})
     assert report.counted == {"new.py": 2} and report.binary == ["blob.bin"] and "tests/test_new.py" in report.excluded
+
+
+def test_each_path_counts_under_its_own_profile(repo):
+    commit(repo)
+    write(repo, ".ultra_flow/config.toml", 'profile = "software"\n[[paths]]\npath = "handbook"\nprofile = "docs"\n')
+    write(repo, ".ultra_flow/profiles/software/profile.toml", 'product = "software"\n')
+    write(repo, ".ultra_flow/profiles/docs/profile.toml", 'product = "docs"\n')
+    commit(repo)
+    write(repo, "README.md", "# Readme\n\nText\n")
+    write(repo, "handbook/guide.md", "# Guide\n\nText\n")
+    commit(repo)
+    report = count(repo, "HEAD~", "HEAD", {})
+    assert report.counted == {"handbook/guide.md": 2}
+    assert report.excluded["README.md"] == "documentation"
+
+
+def notebook(*cells):
+    return json.dumps({"cells": [{"cell_type": kind, "source": source, "metadata": {}} for kind, source in cells]})
+
+
+def test_notebook_counts_code_cells_only(repo):
+    write(repo, "a.ipynb", notebook(("markdown", ["# Title\n"]), ("code", ["x = 1\n"])))
+    commit(repo)
+    write(repo, "a.ipynb", notebook(("markdown", ["# Title\n", "More prose\n", "And more\n"]), ("code", ["x = 1\n"])))
+    commit(repo)
+    assert count(repo, "HEAD~", "HEAD", {}).counted == {"a.ipynb": 0}
+    write(repo, "a.ipynb", notebook(("markdown", ["# Title\n"]), ("code", ["x = 1\n", "y = 2\n", "z = 3\n"])))
+    assert count(repo, "HEAD", None, {}).counted == {"a.ipynb": 2}
+
+
+def test_count_tests(repo):
+    commit(repo)
+    write(repo, "tests/test_a.py", "def test_a():\n    assert True\n")
+    commit(repo)
+    assert count(repo, "HEAD~", "HEAD", {}).excluded == {"tests/test_a.py": "test"}
+    assert count(repo, "HEAD~", "HEAD", {"b1": {"count_tests": True}}).counted == {"tests/test_a.py": 2}

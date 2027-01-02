@@ -1,0 +1,14 @@
+{
+ "session_id": "01a2d373-0b7b-75c3-ba81-4103048ae9c5",
+ "turn_id": "01a2d373-10cc-7901-a88b-255b1904fce5",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "uf init --apply"
+ },
+ "tool_use_id": "exec-1d4721eb-cf00-4dba-ac33-d61c49d99f80"
+}

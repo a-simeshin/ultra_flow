@@ -3,6 +3,8 @@
 import hashlib
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -13,7 +15,7 @@ MANIFEST = "ultra_flow-manifest.json"
 
 
 def add(parser):
-    parser.add_argument("runtime", choices=["codex", "hermes", "opencode", "qwen-code"])
+    parser.add_argument("runtime", choices=["codex", "gemini", "hermes", "opencode", "qwen-code"])
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--global", dest="local", action="store_false")
     scope.add_argument("--local", action="store_true")
@@ -26,6 +28,8 @@ def destination(runtime, project, local):
     if local:
         return Path(project) / runtime["local_dir"]
     base = os.environ.get(runtime["config_env"])
+    if runtime["id"] == "gemini" and base:
+        return Path(base).expanduser() / runtime["local_dir"]
     if runtime["id"] == "opencode" and base:
         return Path(base).expanduser() / "opencode"
     return Path(base or runtime["config_dir"]).expanduser()
@@ -46,15 +50,16 @@ def merge_settings(old, data):
     return render.dump(settings).encode()
 
 
-def codex_shell(data, shell):
+def hook_shell(data, shell, runtime):
     hooks = json.loads(data)
     for groups in hooks["hooks"].values():
         for group in groups:
             for handler in group["hooks"]:
                 if shell == "bash":
-                    handler["commandWindows"] = f'bash -c "{handler["command"]}"'
+                    key = "command" if runtime == "gemini" else "commandWindows"
+                    handler[key] = f'bash -c "{handler["command"]}"'
                 elif shell == "powershell":
-                    command = handler.get("commandWindows", handler["command"])
+                    command = handler.get("commandWindows", handler["command"]).replace(" || exit 2", "; if (-not $?) { exit 2 }")
                     handler["command"] = f"pwsh -NoProfile -Command '{command}'"
     return render.dump(hooks).encode()
 
@@ -86,14 +91,14 @@ def plan(runtime, root, force, *, shell=None):
         target = root / rel
         if target.is_symlink() or not target.resolve().is_relative_to(root.resolve()):
             raise ValueError(f"{target} points outside the installation directory")
-        if rel == "hooks.json" and shell:
-            data = codex_shell(data, shell)
+        if runtime in ("codex", "gemini") and rel == (directory / settings).as_posix() and shell:
+            data = hook_shell(data, shell, runtime)
         old = target.read_bytes() if target.exists() else None
         if old is not None and old != data:
             if rel == "settings.json":
                 data = merge_settings(old, data)
             elif not force and digest(old) != previous.get(rel):
-                if runtime not in ("codex", "hermes", "opencode"):
+                if runtime not in ("codex", "gemini", "hermes", "opencode"):
                     raise ValueError(f"{target} has local edits, use --force to replace it")
                 new = target.with_name(target.name + ".new")
                 if new.is_symlink() or (new.exists() and new.read_bytes() != data):
@@ -106,12 +111,26 @@ def plan(runtime, root, force, *, shell=None):
     return files
 
 
+def link_gemini(root, runtime):
+    # Gemini skips extensions without an integrity record. The CLI owns that record.
+    source = (root / runtime["artifacts"]["directory"]).resolve()
+    registration = root / "extensions" / source.name / ".gemini-extension-install.json"
+    if registration.exists():
+        record = json.loads(registration.read_bytes())
+        if record.get("type") == "link" and record.get("source") == str(source):
+            return
+        raise ValueError(f"{source.name} is already registered from another source")
+    env = {**os.environ, runtime["config_env"]: str(root.parent.resolve())}
+    subprocess.run([shutil.which("gemini") or "gemini", "extensions", "link", str(source), "--consent"], env=env, check=True)
+
+
 def run(args):
     local = args.local if args.local is not None else args.runtime in ("codex", "hermes")
-    root = destination(runtimes.load(args.runtime), args.project, local)
+    runtime = runtimes.load(args.runtime)
+    root = destination(runtime, args.project, local)
     try:
         shell = None
-        if args.runtime == "codex":
+        if args.runtime in ("codex", "gemini"):
             state = Path(args.project) / ".ultra_flow" if local else None
             shell = config.load(state).get("shell", (None,))[0]
         files = plan(args.runtime, root, args.force, shell=shell)
@@ -128,11 +147,15 @@ def run(args):
             raise ValueError("preserving local edits. Review the .new files before using --force")
         if args.runtime == "codex":
             print("Trust the project and review new or changed hooks with /hooks in Codex.", file=sys.stderr)
+        if args.runtime == "gemini" and not args.dry_run:
+            link_gemini(root, runtime)
+        if args.runtime == "gemini" and local:
+            print(f"Use GEMINI_CLI_HOME={root.parent.resolve()} to load the local extension. Keep .gemini out of git.", file=sys.stderr)
         if args.runtime == "hermes":
             print("Enable ultra_flow in plugins.enabled in your Hermes config.yaml.", file=sys.stderr)
             if local:
                 print(f"Use HERMES_HOME={root.resolve()} for gateway chat. Keep this private profile out of git.", file=sys.stderr)
-    except (OSError, ValueError, AttributeError, TypeError) as exc:
+    except (OSError, ValueError, AttributeError, TypeError, subprocess.CalledProcessError) as exc:
         print(f"uf install: {exc}", file=sys.stderr)
         return 1
     return 0

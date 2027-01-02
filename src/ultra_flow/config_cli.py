@@ -43,7 +43,12 @@ def run(args: argparse.Namespace) -> int:
     try:
         cfg = config.load(state_dir, args.project_only)
         if args.action == "list":
+            from ultra_flow import providers
+
             line = config.weakened(state_dir, cfg)
+            if p:
+                for key, choice in providers.choices(p, cfg):
+                    cfg[f"providers.{key}"] = choice.kind, choice.reason
     except (OSError, ValueError) as exc:
         print(f"uf: {exc}", file=sys.stderr)
         return 1

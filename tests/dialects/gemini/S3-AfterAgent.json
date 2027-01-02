@@ -1,0 +1,10 @@
+{
+ "session_id": "8e7c7884-b2aa-438d-9f77-b2f99d516811",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "AfterAgent",
+ "timestamp": "2027-01-01T22:02:00.608Z",
+ "prompt": "Create the file src/allowed.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
+ "prompt_response": "[{\"parts\": [{\"functionResponse\": {\"id\": \"write_file_1798840920399_0\", \"name\": \"write_file\", \"response\": {\"output\": \"Successfully created and wrote to new file: @TMP@/proj/src/allowed.txt. Here is the updated code:\\nhello\"}}}], \"role\": \"user\"}]",
+ "stop_hook_active": false
+}

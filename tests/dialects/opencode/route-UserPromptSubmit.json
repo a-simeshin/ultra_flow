@@ -1,0 +1,11 @@
+{
+ "sessionID": "ses_d2c635ff0ffejGqO0Jfba1eEQO",
+ "messageID": "msg_2d39ca078001oy75HimWAb2456",
+ "prompt": {
+  "text": "\"Use the Skill tool to run the superpowers:writing-plans skill, then repeat verbatim any ultra_flow message you received.\"",
+  "files": []
+ },
+ "delivery": "steer",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit"
+}

@@ -1,8 +1,8 @@
 {
  "approver": "fixture",
  "by": "command",
- "config_hash": "e0f6975b69d082146cb3812042691e6fd307b570cf8385c550027c26fdd1fa56",
- "hash": "34655eb6c99fc8e41e1721b8f32ac6a83ae4e219fb1d2a3bf50f38d1a26e5ee4",
+ "config_hash": "f9c520aa5573bd82e0a7152a71ee3345803a1f43262180ef4afd360dca388e6b",
+ "hash": "023b6ee024678a721991a5008fa37dfc8ccba08080a7707ecb771ec6b10a0719",
  "schema_version": 1,
  "status": "approved"
 }

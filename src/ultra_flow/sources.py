@@ -84,31 +84,39 @@ def install(package, index, powershell):
     return f"{prefix}uv tool install {package}"
 
 
+def has_compiler():
+    return any(shutil.which(exe) for exe in ("cc", "gcc", "clang", "cl"))
+
+
 def compiler(settings, index, powershell):
-    if any(shutil.which(exe) for exe in ("cc", "gcc", "clang", "cl")):
+    if has_compiler():
         return ""
     try:
         for lang in treesitter.EXTENSIONS:
             treesitter.import_module(f"tree_sitter_{lang}")
     except (ImportError, OSError):
-        cc = '$env:CC="python -m ziglang cc"' if powershell else 'export CC="python -m ziglang cc"'
-        # uv tools have isolated interpreters. Make the tool's Python available to CC.
-        path = (r'$env:Path="$(uv tool dir)\ziglang\Scripts;$env:Path"' if powershell
-                else 'export PATH="$(uv tool dir)/ziglang/bin:$PATH"')
-        lines = [install("ziglang", index, powershell), path, cc]
-        if settings.get("env", {}).get("admin") == "yes":
-            system = platform.system()
-            if system == "Windows":
-                command = "Visual Studio Build Tools"
-            elif system == "Darwin":
-                command = "xcode-select --install"
-            elif shutil.which("apk") or Path("/etc/alpine-release").exists():
-                command = "apk add build-base"
-            else:
-                command = "apt install build-essential"
-            lines.append(f"# Alternative (needs admin): {command}")
-        return "\n".join(lines)
+        return compiler_advice(settings, index, powershell)
     return ""
+
+
+def compiler_advice(settings, index, powershell):
+    cc = '$env:CC="python -m ziglang cc"' if powershell else 'export CC="python -m ziglang cc"'
+    # uv tools have isolated interpreters. Make the tool's Python available to CC.
+    path = (r'$env:Path="$(uv tool dir)\ziglang\Scripts;$env:Path"' if powershell
+            else 'export PATH="$(uv tool dir)/ziglang/bin:$PATH"')
+    lines = [install("ziglang", index, powershell), path, cc]
+    if settings.get("env", {}).get("admin") == "yes":
+        system = platform.system()
+        if system == "Windows":
+            command = "Visual Studio Build Tools"
+        elif system == "Darwin":
+            command = "xcode-select --install"
+        elif shutil.which("apk") or Path("/etc/alpine-release").exists():
+            command = "apk add build-base"
+        else:
+            command = "apt install build-essential"
+        lines.append(f"# Alternative (needs admin): {command}")
+    return "\n".join(lines)
 
 
 def shell(settings):

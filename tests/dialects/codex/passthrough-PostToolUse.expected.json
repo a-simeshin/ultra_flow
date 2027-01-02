@@ -1,0 +1,20 @@
+{
+ "kind": "post_tool",
+ "runtime": "codex",
+ "tool": "write",
+ "input": {
+  "paths": [
+   "src/forbidden.txt"
+  ],
+  "file_path": "src/forbidden.txt"
+ },
+ "agent": "main",
+ "source": null,
+ "cwd": "@TMP@/proj",
+ "session_id": "01a2d374-a019-7052-866b-c2016730366e",
+ "prompt_id": null,
+ "prompt": null,
+ "message": null,
+ "continued": false,
+ "path_key": null
+}

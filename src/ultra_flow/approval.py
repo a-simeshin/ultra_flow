@@ -29,10 +29,16 @@ def approval_hash(state_dir: Path, change: str) -> tuple[str, str]:
     picture = _visual(state_dir, change)
     contract = state.read_json(_change(state_dir, change) / "contract.json")
     waived = ",".join(sorted(contract.get("knowledge_exceptions", [])))  # a manual contract.json edit has no plan hash
-    # no principles.toml, review.md or visual.html: the hash stays as before
-    text = (f"{plan}\n{cfg}" + (f"\n{rules}" if rules else "") + (f"\nreview {review}" if review else "")
+    classes = _classes(state_dir)
+    # no principles.toml, classes.toml, review.md or visual.html: the hash stays as before
+    text = (f"{plan}\n{cfg}" + (f"\n{rules}" if rules else "") + (f"\nclasses {classes}" if classes else "") + (f"\nreview {review}" if review else "")
             + (f"\nvisual {picture}" if picture else "") + (f"\nexceptions {waived}" if waived else ""))
     return hashlib.sha256(text.encode()).hexdigest(), cfg
+
+
+def _classes(state_dir: Path) -> str:
+    path = state_dir / "classes.toml"
+    return state.content_hash([path]) if path.is_file() else ""  # a lowered floor needs a new approval
 
 
 def _review(state_dir: Path, change: str) -> str:
@@ -121,7 +127,7 @@ def request(state_dir: Path, change: str) -> dict:
         raise state.StateError(f"{change}: contract is invalid: {'; '.join(problems)}")
     gate = _review_gate(state_dir, change, contract) | _visual_gate(state_dir, change)
     h, cfg = approval_hash(state_dir, change)
-    data = {**pending_request(h), "config_hash": cfg, "principles_hash": _principles(state_dir),
+    data = {**pending_request(h), "config_hash": cfg, "principles_hash": _principles(state_dir), "classes_hash": _classes(state_dir),
             "review_hash": _review(state_dir, change), "visual_hash": _visual(state_dir, change), **gate}
     state.write_json(_change(state_dir, change) / "approval.json", data)
     journal.append(state_dir, change, "approval_requested", hash=h)
@@ -148,7 +154,7 @@ def record(state_dir: Path, change: str, by: str, message: str, session: str | N
     if h != pending["hash"]:
         raise state.StateError(f"{change}: the plan or configuration changed since the request; request approval again")
     data = {"schema_version": state.SCHEMA_VERSION, "status": "approved", "hash": h, "config_hash": cfg, "by": by,
-            "principles_hash": _principles(state_dir), "review_hash": _review(state_dir, change),
+            "principles_hash": _principles(state_dir), "classes_hash": _classes(state_dir), "review_hash": _review(state_dir, change),
             "visual_hash": _visual(state_dir, change), **({"visual": pending["visual"]} if "visual" in pending else {}),
             "approver": _git_user(state_dir.parent), "branch": _git_branch(state_dir.parent), "message": message, "session": session, "prompt": prompt,
             "requested_at": pending.get("requested_at"), "at": datetime.now(UTC).isoformat(timespec="seconds")}
@@ -171,6 +177,8 @@ def check(state_dir: Path, change: str) -> str | None:
         return None
     if _principles(state_dir) != a.get("principles_hash", ""):
         return f"change {change} is not approved: principles.toml changed after approval; approve again"
+    if _classes(state_dir) != a.get("classes_hash", ""):
+        return f"change {change} is not approved: classes.toml changed after approval; approve again"
     if _review(state_dir, change) != a.get("review_hash", ""):
         return f"change {change} is not approved: review.md changed after approval; approve again"
     if _visual(state_dir, change) != a.get("visual_hash", ""):

@@ -98,3 +98,21 @@ def main(runtime: str, name: str) -> int:
     if out is not None:
         print(json.dumps(out))
     return 0
+
+
+def guarded(runtime: str, name: str) -> int:
+    """Return a blocking exit before the runtime kills the hook at its own deadline."""
+    import threading
+
+    from ultra_flow import runtimes
+
+    def timeout():
+        print("uf: write check timed out", file=sys.stderr, flush=True)
+        os._exit(2)
+
+    timer = threading.Timer(runtimes.load(runtime)["hook_timeout_seconds"] - 2, timeout)
+    timer.start()
+    try:
+        return main(runtime, name)
+    finally:
+        timer.cancel()

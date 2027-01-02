@@ -1,0 +1,13 @@
+{
+ "tool": "write",
+ "sessionID": "ses_d2c5d37faffei4hMdYznSLYw48",
+ "agent": "build",
+ "messageID": "msg_2d3a2ca960012EpGewT1jYIrtY",
+ "id": "chatcmpl-tool-9d80969f086b2ab8",
+ "input": {
+  "path": "src/forbidden.txt",
+  "content": "hello\n"
+ },
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse"
+}

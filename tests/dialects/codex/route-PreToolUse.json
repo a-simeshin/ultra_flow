@@ -1,0 +1,14 @@
+{
+ "session_id": "01a2d372-2ab8-76c3-b60f-cc7c86eafa89",
+ "turn_id": "01a2d372-2f86-75f0-90f1-f27882ce979e",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "PreToolUse",
+ "model": "gpt-6.3-astra",
+ "permission_mode": "default",
+ "tool_name": "Bash",
+ "tool_input": {
+  "command": "find . ~/.agents ~/.codex ~/.claude \"$CODEX_HOME\" -ipath '*/writing-plans/SKILL.md' 2>/dev/null; command -v uf; ls -a"
+ },
+ "tool_use_id": "exec-3d6298ae-a0f7-4209-be94-c39e36266a7f"
+}

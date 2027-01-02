@@ -49,6 +49,7 @@ uf coexist detect -C <project>  # detected frameworks, versions, range check and
 | `integration.configure_theirs` | list of strings | What to configure on the framework side. |
 | `interview[].id`, `.question` | strings, required | Setup interview questions about the framework. |
 | `readiness[].id`, `.why`, `.command`, `.check` | strings, required | Readiness plan items: why, the command to run and the command that checks it. |
+| `readiness[].optional` | boolean | Show an unmet check as optional. Defaults to false. |
 | `readiness[].needs_admin` | boolean | The item needs an administrator. |
 
 ## Routing lifecycle skills
@@ -174,3 +175,16 @@ command = "example config autocommit off"
 check = "example config get autocommit"
 needs_admin = false
 ```
+
+
+## Setup and readiness
+
+When `uf profile next-question` reaches tools, confirm the detected framework IDs,
+then save each answer with `uf profile set solutions.<framework-id>.<question-id> <answer>`.
+The user profile keeps these in `[solutions.<framework-id>]`. Use simple IDs without
+dots for both parts. Trackers and wikis belong in `tools.tracker` and `tools.knowledge`.
+
+`uf doctor --plan` runs each detected solution's `check` in the project directory
+as a quoted argument list without a shell. Use a read-only command that exits
+zero when ready. A missing executable, timeout or nonzero exit leaves the step
+open. The plan displays the setup `command` without executing it.

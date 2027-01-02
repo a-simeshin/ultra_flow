@@ -1,0 +1,12 @@
+{
+ "session_id": "12df4ea5-65f7-4e9f-8af9-5ad34334cabf",
+ "transcript_path": "@TRANSCRIPT@",
+ "cwd": "@TMP@/home",
+ "hook_event_name": "BeforeTool",
+ "timestamp": "2027-01-01T22:02:29.920Z",
+ "tool_name": "write_file",
+ "tool_input": {
+  "file_path": "@TMP@/proj/src/forbidden.txt",
+  "content": "hello"
+ }
+}

@@ -253,6 +253,12 @@ def b8(req: dict) -> dict:
     return check(root, req.get("contract") or {}, config.read(p.state if p else root / project.STATE))
 
 
+def ponytail(req: dict) -> dict:
+    from ultra_flow.ponytail import run
+
+    return run(req)
+
+
 def visual(req: dict) -> dict:
     from pathlib import Path
 
@@ -299,7 +305,7 @@ def _knowledge(layer: str):
     return provider
 
 
-BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "b6": b6, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13, "tracker": tracker, "visual": visual}
+BUILTINS = {"b3": b3, "a4": a4, "b1": b1, "b5": b5, "b6": b6, "approval-phrase": approval_phrase, "bootstrap": bootstrap, "next-check": next_check, "scope": scope, "approval": approval, "protected-state": protected_state, "artifact": artifact, "b8": b8, "t13": t13, "tracker": tracker, "visual": visual, "ponytail": ponytail}
 
 
 def main(module_id: str) -> int:

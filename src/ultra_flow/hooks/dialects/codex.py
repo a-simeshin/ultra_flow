@@ -1,12 +1,8 @@
 """Codex sends apply_patch text instead of a single file path."""
 
-import os
 import re
-import sys
-import threading
 from dataclasses import replace
 
-from ultra_flow import runtimes
 from ultra_flow.hooks.dialects import claude_code
 
 KINDS = claude_code.KINDS
@@ -31,17 +27,3 @@ def expand(event):
     if paths:
         return [replace(event, input={"file_path": path}) for path in paths]
     return [event]
-
-
-def guarded(run, runtime: str = "codex"):
-    """Return a blocking exit before the runtime kills the hook at its own deadline (a killed hook lets the write through)."""
-    def timeout():
-        print("uf: write check timed out", file=sys.stderr, flush=True)
-        os._exit(2)
-
-    timer = threading.Timer(runtimes.load(runtime)["hook_timeout_seconds"] - 2, timeout)
-    timer.start()
-    try:
-        return run(runtime, "PreToolUse")
-    finally:
-        timer.cancel()

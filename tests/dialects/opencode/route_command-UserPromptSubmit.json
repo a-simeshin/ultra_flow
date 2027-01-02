@@ -1,0 +1,11 @@
+{
+ "sessionID": "ses_d2c634a01ffe23utTcgtcRMetP",
+ "messageID": "msg_2d39cb6670012kgJ0RrGvoWQPC",
+ "prompt": {
+  "text": "/superpowers:writing-plans",
+  "files": []
+ },
+ "delivery": "steer",
+ "cwd": "@TMP@/proj",
+ "hook_event_name": "UserPromptSubmit"
+}
