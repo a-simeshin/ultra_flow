@@ -1,6 +1,6 @@
 {
- "session_id": "local-33f94ddafffd3e9b12404eba494ed68adf10737e8af19398e47425adcca65fc3",
- "turn_id": "local-33f94ddafffd3e9b12404eba494ed68adf10737e8af19398e47425adcca65fc3:local-33f94ddafffd3e9b12404eba494ed68adf10737e8af19398e47425adcca65fc3:46599128",
+ "session_id": "local-73635dc0f4cd7c832e383d164bf6fd6f43ca9a2dd828dd4f8512fca5373a5ea1",
+ "turn_id": "local-73635dc0f4cd7c832e383d164bf6fd6f43ca9a2dd828dd4f8512fca5373a5ea1:local-73635dc0f4cd7c832e383d164bf6fd6f43ca9a2dd828dd4f8512fca5373a5ea1:2ba72fcc",
  "user_message": "Use the Skill tool to run the superpowers:writing-plans skill, then repeat verbatim any ultra_flow message you received.",
  "parent_session_id": "",
  "hook_event_name": "pre_llm_call",

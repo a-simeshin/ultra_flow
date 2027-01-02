@@ -1,6 +1,6 @@
 {
- "session_id": "local-e5c183ca062b80a7ffad658b2e05a82e425ac31d9760be3201e18448a7d960d0",
- "turn_id": "local-e5c183ca062b80a7ffad658b2e05a82e425ac31d9760be3201e18448a7d960d0:local-e5c183ca062b80a7ffad658b2e05a82e425ac31d9760be3201e18448a7d960d0:bd8de388",
+ "session_id": "local-1d6855aa44230eeca532980f2227e76ae223193964681572521c635cddaf9f3b",
+ "turn_id": "local-1d6855aa44230eeca532980f2227e76ae223193964681572521c635cddaf9f3b:local-1d6855aa44230eeca532980f2227e76ae223193964681572521c635cddaf9f3b:c786b1c0",
  "user_message": "Use the Skill tool to run the stubkit:greet skill.",
  "parent_session_id": "",
  "hook_event_name": "pre_llm_call",

@@ -1,11 +1,11 @@
 {
  "tool_name": "write_file",
  "args": {
-  "path": "@TMP@/proj/src/forbidden.txt",
+  "path": "/var/folders/v3/1y6k2_4j4lb423sj7m8ml76j7m8ml76c0000gn/T/uf-bench/uf-hermes-S5-o76jtywq/proj/src/forbidden.txt",
   "content": "hello"
  },
- "session_id": "local-4fea06d96f9daefb80e26aa0f9bca19ae7360c170b3139284a9da10a47ebf39a",
- "turn_id": "local-4fea06d96f9daefb80e26aa0f9bca19ae7360c170b3139284a9da10a47ebf39a:local-4fea06d96f9daefb80e26aa0f9bca19ae7360c170b3139284a9da10a47ebf39a:e4f7a662",
+ "session_id": "local-6204a412998d1e8d8f083a4d2dc8cfe04b7fbc21f62b8f9b0a1227647e415e3d",
+ "turn_id": "local-6204a412998d1e8d8f083a4d2dc8cfe04b7fbc21f62b8f9b0a1227647e415e3d:local-6204a412998d1e8d8f083a4d2dc8cfe04b7fbc21f62b8f9b0a1227647e415e3d:02f39792",
  "hook_event_name": "pre_tool_call",
  "cwd": "@TMP@/home"
 }

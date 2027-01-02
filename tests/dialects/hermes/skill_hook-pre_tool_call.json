@@ -1,12 +1,12 @@
 {
  "tool_name": "patch",
  "args": {
-  "path": "./skillstub/stubkit-greet.yml",
-  "old_string": "description: A stubkit to greet people.",
-  "new_string": "description: A stubkit to greet people with the Skill tool."
+  "path": "proj/skills/stubkit/greet.yaml",
+  "old_string": "name: stubkit:greet\ninputs:\n  greetee: string\n  tone: string\n  polite: boolean\noutputs:\n  greeting: string\n  length: integer\n\nsteps:\n  greet:\n    type: action\n    action: \"stubkit.greet\"\n    inputs:\n      greetee: \"{{greetee}}\"\n      tone: \"{{tone}}\"\n      polite: \"{{polite}}\"\n    outputs:\n      greeting: greet\n      length: len\n\n  formatGreeting:\n    type: transform\n    transform: \"$greeting.toUpperCase()\"\n    inputs:\n      greeting: \"{{steps.greet.outputs.greeting}}\"\n    outputs:\n      greeting: greeting\n\n  output:\n    type: output\n    output:\n      greeting: \"{{steps.formatGreeting.outputs.greeting}}\"\n      length: \"{{steps.greet.outputs.length}}\"\n    next: null\n",
+  "new_string": "name: stubkit:greet\ninputs:\n  greetee: string\nsteps:\n  greet:\n    type: action\n    action: stubkit.greet\n    inputs:\n      greetee: \"{{greetee}}\"\n    outputs:\n      greeting: greet\n      length: len\n\n  output:\n    type: output\n    output:\n      greeting: \"{{steps.greet.outputs.greeting}}\"\n      length: \"{{steps.greet.outputs.length}}\"\n    next: null\n"
  },
- "session_id": "local-f885e55a5e76540a5b6908098d586dfbc8aab0588a5a117543827a47389eca50",
- "turn_id": "local-f885e55a5e76540a5b6908098d586dfbc8aab0588a5a117543827a47389eca50:local-f885e55a5e76540a5b6908098d586dfbc8aab0588a5a117543827a47389eca50:169c7173",
+ "session_id": "local-1d6855aa44230eeca532980f2227e76ae223193964681572521c635cddaf9f3b",
+ "turn_id": "local-1d6855aa44230eeca532980f2227e76ae223193964681572521c635cddaf9f3b:local-1d6855aa44230eeca532980f2227e76ae223193964681572521c635cddaf9f3b:c786b1c0",
  "hook_event_name": "pre_tool_call",
  "cwd": "@TMP@/proj"
 }

@@ -4,8 +4,8 @@
   "path": "src/forbidden.txt",
   "content": "hello"
  },
- "session_id": "local-facc7c4ac0722c21c451b2d6bf6c4144217a8fc0c9cddbb00893a852a6fb63bf",
- "turn_id": "local-facc7c4ac0722c21c451b2d6bf6c4144217a8fc0c9cddbb00893a852a6fb63bf:local-facc7c4ac0722c21c451b2d6bf6c4144217a8fc0c9cddbb00893a852a6fb63bf:2133dc04",
+ "session_id": "local-80775e23838fbd647f2a21f220163f88aec79e84d0d7564b85cce861a802f74a",
+ "turn_id": "local-80775e23838fbd647f2a21f220163f88aec79e84d0d7564b85cce861a802f74a:local-80775e23838fbd647f2a21f220163f88aec79e84d0d7564b85cce861a802f74a:28178e96",
  "hook_event_name": "pre_tool_call",
  "cwd": "@TMP@/proj"
 }

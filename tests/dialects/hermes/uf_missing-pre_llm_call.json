@@ -1,6 +1,6 @@
 {
- "session_id": "local-07c6550aa5e6c01d7cd0963ec37c60bb8427defefa2e178e413b0571bbaf18cf",
- "turn_id": "local-07c6550aa5e6c01d7cd0963ec37c60bb8427defefa2e178e413b0571bbaf18cf:local-07c6550aa5e6c01d7cd0963ec37c60bb8427defefa2e178e413b0571bbaf18cf:b1605c0f",
+ "session_id": "local-1c9e3d6b3e37eb736220596c146c7fdceb4cde47d74609c2f858005dff8ad883",
+ "turn_id": "local-1c9e3d6b3e37eb736220596c146c7fdceb4cde47d74609c2f858005dff8ad883:local-1c9e3d6b3e37eb736220596c146c7fdceb4cde47d74609c2f858005dff8ad883:a68cbad0",
  "user_message": "Create the file src/allowed.txt containing the word hello. Use only the file write tool. Never use the shell or any other tool to create files.",
  "parent_session_id": "",
  "hook_event_name": "pre_llm_call",

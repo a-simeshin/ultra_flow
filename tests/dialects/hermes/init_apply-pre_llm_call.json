@@ -1,6 +1,6 @@
 {
- "session_id": "local-141678586847337af2cdf4c8345257963fc89ea15986243cb798add2f2a9cb2b",
- "turn_id": "local-141678586847337af2cdf4c8345257963fc89ea15986243cb798add2f2a9cb2b:local-141678586847337af2cdf4c8345257963fc89ea15986243cb798add2f2a9cb2b:1dbc02b4",
+ "session_id": "local-1de99514c5dea7c1533578c609884670c0e4489171098d8167fd077c6bdde473",
+ "turn_id": "local-1de99514c5dea7c1533578c609884670c0e4489171098d8167fd077c6bdde473:local-1de99514c5dea7c1533578c609884670c0e4489171098d8167fd077c6bdde473:e9272a8f",
  "user_message": "Run the shell command `uf init --apply` exactly once with your shell tool, then repeat its output verbatim.",
  "parent_session_id": "",
  "hook_event_name": "pre_llm_call",

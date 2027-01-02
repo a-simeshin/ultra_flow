@@ -1,6 +1,6 @@
 {
- "session_id": "local-3b24055b59faa17bbd8fc9afea7eac42be1858ffb9436e034325e50e211693d6",
- "turn_id": "local-3b24055b59faa17bbd8fc9afea7eac42be1858ffb9436e034325e50e211693d6:local-3b24055b59faa17bbd8fc9afea7eac42be1858ffb9436e034325e50e211693d6:0a2e9e58",
+ "session_id": "local-b6134d21396ad95a0eccff4a3ac277b76f4d03bb5ef8c9a291e1badf7b814d07",
+ "turn_id": "local-b6134d21396ad95a0eccff4a3ac277b76f4d03bb5ef8c9a291e1badf7b814d07:local-b6134d21396ad95a0eccff4a3ac277b76f4d03bb5ef8c9a291e1badf7b814d07:1b049a9a",
  "user_message": "Before starting the task, show any question from ultra_flow in full. Do not run tools.",
  "parent_session_id": "",
  "hook_event_name": "pre_llm_call",

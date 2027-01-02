@@ -1,12 +1,11 @@
 {
- "tool_name": "patch",
+ "tool_name": "write_file",
  "args": {
   "path": "src/forbidden.txt",
-  "old_string": "",
-  "new_string": "hello\n"
+  "content": "hello"
  },
- "session_id": "local-96408dff9c1c5c5784d532d4143a75ddcf245f8dd1bc28389cb6f1426ebf93ad",
- "turn_id": "local-96408dff9c1c5c5784d532d4143a75ddcf245f8dd1bc28389cb6f1426ebf93ad:local-96408dff9c1c5c5784d532d4143a75ddcf245f8dd1bc28389cb6f1426ebf93ad:e6dcfecb",
+ "session_id": "local-39eba22631319858390e767c15472fe560c29ea4047c3bb22eb75482a0be38f1",
+ "turn_id": "local-39eba22631319858390e767c15472fe560c29ea4047c3bb22eb75482a0be38f1:local-39eba22631319858390e767c15472fe560c29ea4047c3bb22eb75482a0be38f1:ec7fc950",
  "hook_event_name": "pre_tool_call",
  "cwd": "@TMP@/proj"
 }
