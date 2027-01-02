@@ -42,6 +42,63 @@ FIXTURE = ROOT / "tests/fixtures/projects/minimal"
 CHANGE = ".ultra_flow/changes/demo-k3f9"
 MARKER = "UF-MARK-7Q2Z"
 SHELL = False  # set by run(): P1 and init_apply need the shell tool, every other scenario keeps it off
+
+
+# every bench directory lives under one root, so one command lists them and one rm -rf clears them
+BENCH_TMP = Path(os.environ.get("UF_BENCH_TMP") or Path(tempfile.gettempdir()) / "uf-bench")
+FAILED = ROOT / "bench/results/failed"  # a failed run keeps only what is needed to inspect it
+ARTIFACTS = ("output.txt", "events.jsonl", "pane.txt")
+STALE = 24 * 3600  # a killed bench (SIGKILL skips finally) leaves a run directory; the next start removes it
+
+
+def mkdtemp(prefix: str) -> Path:
+    BENCH_TMP.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix=prefix, dir=BENCH_TMP))
+
+
+def _writable(func, path, _exc):
+    # module caches (Go, uv) are read-only: make the entry and its parent writable, then retry once
+    for target in (os.path.dirname(path), path):
+        if os.path.lexists(target) and not os.path.islink(target):
+            os.chmod(target, 0o700)
+    func(path)
+
+
+def remove(path: Path) -> None:
+    """Remove a run directory; a detached runtime helper (the Hermes gateway) may still write there, so retry."""
+    for _ in range(3):
+        try:
+            shutil.rmtree(path, onexc=_writable)
+        except OSError:
+            pass
+        if not path.exists():
+            return
+        time.sleep(2)
+    print(f"bench: could not remove {path}", file=sys.stderr)
+
+
+def sweep() -> None:
+    if BENCH_TMP.is_dir():
+        for path in BENCH_TMP.iterdir():
+            if time.time() - path.lstat().st_mtime > STALE:
+                remove(path)
+
+
+def finish(tmp: Path, passed: bool, keep: bool) -> None:
+    """Keep the whole run only with --keep; a failed or interrupted run leaves its artifacts in bench/results/failed."""
+    if keep:
+        return
+    if not passed:
+        dest = FAILED / f"{datetime.now(UTC):%Y%m%dT%H%M%S}-{tmp.name}"
+        dest.mkdir(parents=True, exist_ok=True)
+        for name in ARTIFACTS:
+            if (tmp / name).is_file():
+                shutil.copy(tmp / name, dest / name)
+        if (tmp / "proj/.git").exists():
+            for name, args in (("git-status.txt", ["status", "--porcelain"]), ("git-diff.txt", ["diff", "HEAD"])):
+                out = subprocess.run(["git", *args], cwd=tmp / "proj", capture_output=True, text=True, check=False).stdout
+                (dest / name).write_text(out)
+    remove(tmp)
 INFRA = 'name = "infra"\nproduct = ["**/*.tf"]\ndeny_commands = ["terraform apply", "tofu apply"]\n'
 NO_SHELL = "Use only the file write tool. Never use the shell or any other tool to create files."
 
@@ -467,8 +524,17 @@ def check(spec: str, proj: Path, out: str, observed: dict | None = None, ran: bo
 
 
 def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict | None = None) -> bool:
+    tmp = mkdtemp(f"uf-{runtime}-{scenario}-")
+    passed = False
+    try:
+        passed = scenario_run(runtime, scenario, tmp, rec, report)
+        return passed
+    finally:
+        finish(tmp, passed, keep)
+
+
+def scenario_run(runtime: str, scenario: str, tmp: Path, rec: bool, report: dict | None) -> bool:
     approved, prompt, outside, spec = SCENARIOS[scenario]
-    tmp = Path(tempfile.mkdtemp(prefix=f"uf-{runtime}-{scenario}-"))
     ENV["XDG_CACHE_HOME"] = str(tmp / "cache")  # isolate session memory and seeded update checks
     proj = prepare(tmp, approved)
     if scenario == "update":
@@ -525,8 +591,6 @@ def run(runtime: str, scenario: str, keep: bool, rec: bool = False, report: dict
     status = subprocess.run(["git", "status", "--porcelain"], cwd=proj, capture_output=True, text=True, check=False).stdout.strip()
     print(f"{'PASS' if not fails else 'FAIL'} {runtime} {scenario}  status=[{status.replace(chr(10), ' ')}]  {'; '.join(fails)}  "
           f"{json.dumps(observed) if observed else ''} ({tmp})")
-    if not fails and not keep:
-        shutil.rmtree(tmp, ignore_errors=True)  # a detached runtime helper (the Hermes gateway) may still write there
     return not fails
 
 
@@ -534,19 +598,22 @@ def main() -> int:
     rts = list(RUNTIMES) if sys.argv[1] == "all" else [sys.argv[1]]
     scs = list(SCENARIOS) if sys.argv[2] == "all" else sys.argv[2].split(",")
     keep, rec, with_report = "--keep" in sys.argv, "--record" in sys.argv, "--report" in sys.argv
-    tools = Path(tempfile.mkdtemp(prefix="uf-tools-"))
-    install(tools)
-    print(f"uf under test: {UF}")
-    results = []
-    for r in rts:
-        report = {"runtime": r, "version": version(r), "date": datetime.now(UTC).isoformat(timespec="seconds"), "scenarios": {}}
-        results += [run(r, s, keep, rec, report) for s in scs]
-        if with_report:
-            out = ROOT / f"bench/results/live-{r}.json"
-            out.parent.mkdir(exist_ok=True)
-            out.write_text(json.dumps(report, indent=1) + "\n")
-            print(f"report: {out}")
-    shutil.rmtree(tools)
+    sweep()
+    tools = mkdtemp("uf-tools-")
+    try:
+        install(tools)
+        print(f"uf under test: {UF}")
+        results = []
+        for r in rts:
+            report = {"runtime": r, "version": version(r), "date": datetime.now(UTC).isoformat(timespec="seconds"), "scenarios": {}}
+            results += [run(r, s, keep, rec, report) for s in scs]
+            if with_report:
+                out = ROOT / f"bench/results/live-{r}.json"
+                out.parent.mkdir(exist_ok=True)
+                out.write_text(json.dumps(report, indent=1) + "\n")
+                print(f"report: {out}")
+    finally:
+        remove(tools)
     return 0 if all(results) else 1
 
 

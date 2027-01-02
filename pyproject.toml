@@ -29,5 +29,7 @@ requires = ["uv_build>=0.9,<0.10"]
 build-backend = "uv_build"
 
 [tool.pytest.ini_options]
+# keep the temporary directories of failed tests only: large fixtures made pytest-of-<user> weigh gigabytes
+tmp_path_retention_policy = "failed"
 # T9: a hanging test fails with its name instead of holding the CI job; the slowest pack tests take a cold Gradle start.
 timeout = 900

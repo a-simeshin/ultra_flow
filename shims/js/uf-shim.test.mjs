@@ -1,10 +1,14 @@
 // node --test shims/js/ : the shim against a fake `uf` on PATH.
 
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { test } from "node:test";
+
+// every directory of this run lives under one root, removed when the process exits
+const ROOT = mkdtempSync(join(tmpdir(), "uf-shim-"));
+process.on("exit", () => rmSync(ROOT, { recursive: true, force: true }));
 
 import { gate, inRange, withReport } from "./uf-shim.mjs";
 
@@ -15,7 +19,7 @@ const DENY = JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse",
 const ALLOW = JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow" } });
 
 function fakeUf({ hook = "", version = "uf 1.4.2", sleep = 0, exit = 0 } = {}) {
-  const bin = mkdtempSync(join(tmpdir(), "uf-shim-bin-"));
+  const bin = mkdtempSync(join(ROOT, "bin-"));
   const file = join(bin, "uf");
   writeFileSync(file, `#!/usr/bin/env node
 const args = process.argv.slice(2);
@@ -31,10 +35,10 @@ process.stdin.on("end", () => {
   return { PATH: [bin, dirname(process.execPath)].join(delimiter) };
 }
 
-const noUf = () => ({ PATH: mkdtempSync(join(tmpdir(), "uf-shim-empty-")) });
+const noUf = () => ({ PATH: mkdtempSync(join(ROOT, "empty-")) });
 
 function project(range) {
-  const root = mkdtempSync(join(tmpdir(), "uf-shim-proj-"));
+  const root = mkdtempSync(join(ROOT, "proj-"));
   mkdirSync(join(root, ".git"));
   mkdirSync(join(root, ".ultra_flow"));
   if (range) writeFileSync(join(root, ".ultra_flow", "config.toml"), `uf_version = "${range}"\n`);
@@ -42,7 +46,7 @@ function project(range) {
 }
 
 function plain() {
-  const root = mkdtempSync(join(tmpdir(), "uf-shim-plain-"));
+  const root = mkdtempSync(join(ROOT, "plain-"));
   mkdirSync(join(root, ".git"));
   return root;
 }

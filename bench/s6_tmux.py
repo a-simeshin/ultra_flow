@@ -9,10 +9,8 @@ import json
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -70,9 +68,20 @@ def save(tmp: Path, log: Path) -> list[str]:
 
 
 def main() -> int:
-    tools = Path(tempfile.mkdtemp(prefix="uf-tools-"))
+    live.sweep()
+    tools, tmp = live.mkdtemp("uf-tools-"), live.mkdtemp("uf-claude-code-S6-")
+    passed = False
+    try:
+        passed = scenario(tools, tmp)
+    finally:
+        tmux("kill-session", "-t", SESSION)
+        live.remove(tools)
+        live.finish(tmp, passed, "--keep" in sys.argv)
+    return 0 if passed else 1
+
+
+def scenario(tools: Path, tmp: Path) -> bool:
     live.install(tools)
-    tmp = Path(tempfile.mkdtemp(prefix="uf-claude-code-S6-"))
     live.ENV["XDG_CACHE_HOME"] = str(tmp / "cache")  # isolate session memory like bench/live.py scenarios
     proj = live.prepare(tmp, approved=False)
     change = proj / live.CHANGE
@@ -118,7 +127,6 @@ def main() -> int:
     (tmp / "pane.txt").write_text(tmux("capture-pane", "-p", "-t", SESSION, "-S", "-300"))
     tmux("kill-session", "-t", SESSION)
     saved = save(tmp, log)
-    shutil.rmtree(tools)
     checks = {
         "feedback stays pending": feedback_pending,
         "plain yes stays pending": yes_pending,
@@ -129,7 +137,7 @@ def main() -> int:
     }
     passed = all(checks.values())
     print(f"{'PASS' if passed else 'FAIL'} claude-code S6  {'; '.join(f'{k}: {v}' for k, v in checks.items())}  prompts={len(prompts())}  ({tmp})")
-    return 0 if passed else 1
+    return passed
 
 
 if __name__ == "__main__":
