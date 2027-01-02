@@ -11,7 +11,7 @@ from ultra_flow import modules
 from ultra_flow.modules import testing
 
 RANK = {"off": 0, "warn": 1, "block": 2}
-TABLES = {"review", "approval", "stuck", "locate", "language", "wait", "update", "forge", "b6", "b9", "sources", "env", "network", "preset", "team", "knowledge", "worktrees", "check", "tests", "done", "visual"}
+TABLES = {"review", "approval", "stuck", "locate", "language", "wait", "update", "forge", "b6", "b9", "sources", "env", "network", "preset", "team", "knowledge", "worktrees", "check", "tests", "done", "visual", "infra"}
 SCALARS = {"profile", "uf_version", "okf_path", "shell", "bootstrap"}
 
 

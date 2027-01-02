@@ -1,0 +1,15 @@
+name = "infra"
+product = ["*.tf", "*.tf.json", "*.tofu", "*.tofu.json", "*.tfvars", "*.sh", "*.bash", "Dockerfile", "*/Dockerfile", "*.yaml", "*.yml"]
+exclude = ["**/.terraform/**", ".terraform/**", "*.tftest.*", "*.tofutest.*", "*.bats"]
+deny_commands = [
+    "terraform apply", "terraform destroy", "tofu apply", "tofu destroy",
+    "kubectl apply", "kubectl delete", "kubectl create", "kubectl replace", "kubectl patch",
+    "helm install", "helm upgrade", "helm uninstall", "helm rollback", "deploy",
+]
+
+[indicators]
+globs = ["*.tf", "*.tf.json", "*.tofu", "*.tofu.json", ".terraform.lock.hcl", "*.sh", "*.bash", "Dockerfile"]
+
+[checks]
+fast = "terraform fmt -check -recursive && terraform validate && tflint --recursive"
+full = "terraform fmt -check -recursive && terraform validate && tflint --recursive && trivy config --exit-code 1 . && terraform test && shellcheck *.sh && bats tests"
