@@ -237,6 +237,10 @@ def render_all(root: Path = FLOW) -> dict[str, dict[str, str]]:
         if "agents" not in runtime.get("artifacts", {}):
             rendered[rid].update(prompts(runtime, flow, "agents"))
         rendered[rid].update(prompts(runtime, flow, "skills"))
+        if rid in ("codex", "gigacode") and "help.md" in flow["commands"]:
+            # These adapters expose prompts through skills instead of commands.
+            help_skill = {"help": flow["commands"]["help.md"]}
+            rendered[rid].update(prompts(runtime, {**flow, "skills": help_skill}, "skills"))
     return rendered
 
 
