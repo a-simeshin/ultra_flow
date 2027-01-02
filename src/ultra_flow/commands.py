@@ -14,6 +14,7 @@ from ultra_flow import (
     coexist,
     config_cli,
     context,
+    docs,
     doctor,
     done,
     exec_tier,
@@ -185,6 +186,7 @@ COMMANDS["doctor"] = ("check project readiness or diagnose hook performance", do
 COMMANDS["coexist"] = ("validate coexistence descriptors or detect other frameworks", coexist.add, coexist.run)
 COMMANDS["tracker"] = ("detect the project issue tracker", _tracker_args, _tracker)
 COMMANDS["stack"] = ("detect stacks, resolve commands, validate manifests or print their reference", stacks.add, stacks.run)
+COMMANDS["docs"] = ("generate or check the reference documentation", docs.add, docs.run)
 COMMANDS["runtimes"] = ("list runtime descriptors", _runtimes_args, _runtimes)
 
 

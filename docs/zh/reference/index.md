@@ -1,3 +1,3 @@
-# 操作指南
+# Reference
 
-按角色和环境划分、面向具体目标的操作步骤。
+<a href="../../reference/">Open the English reference.</a>
